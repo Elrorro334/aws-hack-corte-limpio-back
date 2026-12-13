@@ -1,0 +1,148 @@
+name: CI
+
+on:
+  push:
+    branches-ignore: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+
+jobs:
+  pruebas:
+    name: Pruebas y cobertura
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+      - name: Pruebas, cobertura de 90 % y análisis estático
+        shell: pwsh
+        run: ./scripts/calidad.ps1 -SinMutacion
+      - name: Reporte de cobertura
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: cobertura
+          path: TestResults/cobertura
+          if-no-files-found: ignore
+
+  sonar:
+    name: SonarCloud
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+      - name: Token de SonarCloud
+        run: |
+          if [ -z "$SONAR_TOKEN" ]; then
+            echo "::error::Falta el secreto SONAR_TOKEN; el análisis de SonarCloud no se omite."
+            exit 1
+          fi
+      - name: Análisis con compilación y cobertura real
+        shell: pwsh
+        run: |
+          dotnet tool restore
+          dotnet sonarscanner begin /k:"Elrorro334_aws-hackaton-back" /o:"elrorro334" /d:sonar.host.url="https://sonarcloud.io" /d:sonar.token="$env:SONAR_TOKEN" /d:sonar.coverageReportPaths="TestResults/cobertura/SonarQube.xml" /d:sonar.exclusions="cdk.out/**,**/StrykerOutput/**,TestResults/**" /d:sonar.coverage.exclusions="scripts/**,infra/CorteLimpio.Infra/Program.cs"
+          if ($LASTEXITCODE -ne 0) { throw 'No se pudo iniciar el análisis de SonarCloud.' }
+          ./scripts/calidad.ps1 -SinMutacion
+          dotnet sonarscanner end /d:sonar.token="$env:SONAR_TOKEN"
+          if ($LASTEXITCODE -ne 0) { throw 'El análisis de SonarCloud falló.' }
+
+  mutacion:
+    name: Mutación (Stryker)
+    if: github.ref == 'refs/heads/main' || github.base_ref == 'main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+      - name: Pruebas, cobertura y mutación de 90 %
+        shell: pwsh
+        run: ./scripts/calidad.ps1
+      - name: Reportes de mutación
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mutacion
+          path: tests/**/StrykerOutput/**/reports/*.html
+          if-no-files-found: ignore
+
+  seguridad:
+    name: Secretos, dependencias y SBOM
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Escaneo de secretos (gitleaks)
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+      - name: Dependencias vulnerables
+        shell: pwsh
+        run: ./scripts/vulnerabilidades.ps1
+      - name: SBOM CycloneDX
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          format: cyclonedx-json
+          output-file: sbom.cdx.json
+          upload-artifact: true
+
+  infraestructura:
+    name: Síntesis de CDK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Publicar la API para Lambda
+        shell: pwsh
+        run: ./scripts/publicar-api.ps1
+      - name: cdk synth
+        run: |
+          npm install --global --ignore-scripts aws-cdk@2.1149.0
+          cdk synth --quiet

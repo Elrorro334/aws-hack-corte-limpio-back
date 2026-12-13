@@ -47,6 +47,7 @@ public sealed class ProteccionPersistenciaTests
         Assert.Equal("attribute_not_exists(#pk) OR #expira < :ahora", enviada.ConditionExpression);
         Assert.Equal(Ahora.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture), enviada.ExpressionAttributeValues[":ahora"].N);
         Assert.Equal(ReturnValuesOnConditionCheckFailure.ALL_OLD, enviada.ReturnValuesOnConditionCheckFailure);
+        Assert.Equal(new Dictionary<string, string> { ["#pk"] = "PK", ["#expira"] = "expiraEn" }, enviada.ExpressionAttributeNames);
     }
 
     [Fact]
@@ -77,6 +78,21 @@ public sealed class ProteccionPersistenciaTests
     }
 
     [Fact]
+    public async Task Reservar_ExistenteSinHuella_DevuelveHuellaVacia()
+    {
+        _dynamo.PutItemAsync(Arg.Any<PutItemRequest>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new ConditionalCheckFailedException("existe")
+            {
+                Item = new() { ["huella"] = new AttributeValue { N = "1" } }
+            });
+
+        var previo = await Idempotencia().ReservarAsync("sub-1", "clave", "h", Ct);
+
+        Assert.Equal(string.Empty, previo!.Huella);
+        Assert.Null(previo.CotizacionId);
+    }
+
+    [Fact]
     public async Task Completar_GuardaElIdDeLaCotizacion()
     {
         UpdateItemRequest? enviada = null;
@@ -89,6 +105,7 @@ public sealed class ProteccionPersistenciaTests
         Assert.Equal("SET #cot = :cot", enviada.UpdateExpression);
         Assert.Equal("attribute_exists(#pk)", enviada.ConditionExpression);
         Assert.Equal("C1", enviada.ExpressionAttributeValues[":cot"].S);
+        Assert.Equal(new Dictionary<string, string> { ["#cot"] = "cotizacionId", ["#pk"] = "PK" }, enviada.ExpressionAttributeNames);
     }
 
     [Fact]
@@ -102,6 +119,7 @@ public sealed class ProteccionPersistenciaTests
 
         Assert.Equal(ClavesTabla.PkIdempotencia("sub-1", "clave"), enviada!.Key["PK"].S);
         Assert.Equal("attribute_not_exists(#cot)", enviada.ConditionExpression);
+        Assert.Equal(new Dictionary<string, string> { ["#cot"] = "cotizacionId" }, enviada.ExpressionAttributeNames);
     }
 
     [Fact]
@@ -110,7 +128,13 @@ public sealed class ProteccionPersistenciaTests
         _dynamo.DeleteItemAsync(Arg.Any<DeleteItemRequest>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new ConditionalCheckFailedException("completado"));
 
-        await Idempotencia().LiberarAsync("sub-1", "clave", Ct);
+        var error = await Record.ExceptionAsync(() => Idempotencia().LiberarAsync("sub-1", "clave", Ct));
+
+        Assert.Null(error);
+        await _dynamo.Received(1).DeleteItemAsync(
+            Arg.Is<DeleteItemRequest>(r => r.Key["PK"].S == ClavesTabla.PkIdempotencia("sub-1", "clave")
+                && r.ConditionExpression == "attribute_not_exists(#cot)"),
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -129,6 +153,7 @@ public sealed class ProteccionPersistenciaTests
         Assert.Equal("ADD #conteo :uno SET #expira = if_not_exists(#expira, :expira)", enviada.UpdateExpression);
         Assert.Equal("attribute_not_exists(#conteo) OR #conteo < :limite", enviada.ConditionExpression);
         Assert.Equal("1", enviada.ExpressionAttributeValues[":uno"].N);
+        Assert.Equal(new Dictionary<string, string> { ["#conteo"] = "conteo", ["#expira"] = "expiraEn" }, enviada.ExpressionAttributeNames);
         Assert.Equal("3", enviada.ExpressionAttributeValues[":limite"].N);
         var finMasUnaHora = new DateTimeOffset(2026, 12, 13, 12, 0, 0, TimeSpan.Zero).ToUnixTimeSeconds();
         Assert.Equal(finMasUnaHora.ToString(System.Globalization.CultureInfo.InvariantCulture), enviada.ExpressionAttributeValues[":expira"].N);

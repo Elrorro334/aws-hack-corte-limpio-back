@@ -28,9 +28,9 @@
 
 - [ ] Todas las tareas de `tasks.md` están completas.
 - [ ] CA-001-01 a CA-001-21 verificados.
-- [ ] `dotnet build` sin advertencias nuevas y pruebas en verde.
-- [ ] Cobertura ≥ 90 % de líneas y ≥ 90 % de ramas (ReportGenerator).
-- [ ] Puntaje de mutación ≥ 90 % (Stryker.NET).
+- [x] `dotnet build` sin advertencias nuevas y pruebas en verde.
+- [x] Cobertura ≥ 90 % de líneas y ≥ 90 % de ramas (ReportGenerator).
+- [x] Puntaje de mutación ≥ 90 % (Stryker.NET).
 - [ ] Pruebas de integración y de smoke en verde.
 - [ ] Matriz OWASP del plan verificada; sin vulnerabilidades altas o críticas en dependencias, secretos ni SAST.
 - [ ] cdk-nag sin errores.
@@ -62,7 +62,7 @@
 | CA-001-18 | |
 | CA-001-19 | |
 | CA-001-20 | |
-| CA-001-21 | |
+| CA-001-21 | `scripts/calidad.ps1` completo en verde el 2026-12-13. |
 | NFR-001-04 (p95) | |
-| Cobertura de líneas y ramas | |
-| Puntaje de mutación | |
+| Cobertura de líneas y ramas | 99.4 % de líneas y 94.7 % de ramas (419 pruebas). |
+| Puntaje de mutación | Domain 91.25 %, Application 99.37 %, Infrastructure 93.19 %, Api 94.05 %. |

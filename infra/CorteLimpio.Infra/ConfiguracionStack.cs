@@ -15,6 +15,8 @@ public sealed record ConfiguracionStack
 
     public string? PrefijoDominioCognito { get; init; }
 
+    public string RutaParametros { get; init; } = "/corte-limpio";
+
     public string IvaTasa { get; init; } = "0.16";
 
     public int CuotaBorradoresPorHora { get; init; } = 30;

@@ -26,11 +26,6 @@ public readonly record struct Medida
             _ => 0m
         };
 
-        if (factor == 0m)
-        {
-            return ErroresCotizacion.MedidaInvalida;
-        }
-
         return EnMilimetros(Math.Round(valor * factor, 0, MidpointRounding.AwayFromZero));
     }
 

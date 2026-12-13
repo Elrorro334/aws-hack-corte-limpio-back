@@ -33,8 +33,13 @@ internal sealed class CotizacionesEnMemoria : ICotizacionRepository
 
     public int Actualizaciones { get; private set; }
 
-    public Task<Cotizacion?> ObtenerAsync(string propietarioId, string id, CancellationToken cancellationToken) =>
-        Task.FromResult(Datos.GetValueOrDefault((propietarioId, id)));
+    public int Consultas { get; private set; }
+
+    public Task<Cotizacion?> ObtenerAsync(string propietarioId, string id, CancellationToken cancellationToken)
+    {
+        Consultas++;
+        return Task.FromResult(Datos.GetValueOrDefault((propietarioId, id)));
+    }
 
     public Task AgregarAsync(Cotizacion cotizacion, CancellationToken cancellationToken)
     {

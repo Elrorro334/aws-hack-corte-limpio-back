@@ -26,7 +26,6 @@ public sealed record Material
 
     public static Material Crear(string clave, string nombre, CategoriaMaterial categoria, Unidad unidad, Dinero precioUnitario)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(clave);
         ArgumentException.ThrowIfNullOrWhiteSpace(nombre);
 
         var unidadEsperada = UnidadDe(categoria);

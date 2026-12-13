@@ -7,11 +7,13 @@ namespace CorteLimpio.Infra.Tests;
 
 internal static class PlantillaStack
 {
+    public const string Coleccion = "CDK";
+
     private static readonly Lazy<string> RutaCodigo = new(() =>
     {
-        var ruta = Path.Combine(Path.GetTempPath(), "corte-limpio-infra-tests", "codigo");
+        var ruta = Path.Join(Path.GetTempPath(), "corte-limpio-infra-tests", "codigo");
         Directory.CreateDirectory(ruta);
-        File.WriteAllText(Path.Combine(ruta, "CorteLimpio.Api.dll"), "prueba");
+        File.WriteAllText(Path.Join(ruta, "CorteLimpio.Api.dll"), "prueba");
         return ruta;
     });
 

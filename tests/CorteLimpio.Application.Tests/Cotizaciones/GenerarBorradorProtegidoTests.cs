@@ -148,4 +148,29 @@ public sealed class GenerarBorradorProtegidoTests
     [Fact]
     public async Task ComandoNulo_Lanza() =>
         await Assert.ThrowsAsync<ArgumentNullException>(() => Crear().Handle(null!, Ct));
+
+    [Fact]
+    public async Task HuellaDistintaConCotizacionExistente_409SinDevolverla()
+    {
+        var original = await Crear().Handle(Comando(), Ct);
+        _idempotencia.Previo = new RegistroIdempotencia("otra-huella", original.Valor.Id);
+
+        var resultado = await Crear().Handle(Comando(), Ct);
+
+        Assert.Equal("IDEMPOTENCIA_EN_CONFLICTO", resultado.Error!.Codigo);
+    }
+
+    [Fact]
+    public async Task EnProcesoConMismaHuella_409()
+    {
+        var original = await Crear().Handle(Comando(), Ct);
+        _idempotencia.Previo = new RegistroIdempotencia(GenerarBorradorProtegido.Huella(Comando()), null);
+        var consultasPrevias = _repositorio.Consultas;
+
+        var resultado = await Crear().Handle(Comando(), Ct);
+
+        Assert.True(original.EsExitoso);
+        Assert.Equal("IDEMPOTENCIA_EN_CONFLICTO", resultado.Error!.Codigo);
+        Assert.Equal(consultasPrevias, _repositorio.Consultas);
+    }
 }

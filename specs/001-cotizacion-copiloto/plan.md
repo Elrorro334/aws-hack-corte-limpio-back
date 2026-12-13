@@ -49,7 +49,7 @@ Tabla de caché separada: `PK = clave`, atributo `valor` cifrado por KMS, `expir
 
 | Principio | Cumple | Evidencia |
 |-----------|--------|-----------|
-| P1 Cero secretos | ✅ | Configuración por variables de entorno en CDK; sin llaves. NFR-001-03. |
+| P1 Cero secretos | ✅ | Configuración en SSM Parameter Store creada por CDK (ADR-0011); sin llaves. NFR-001-03. |
 | P2 Todo en AWS | ✅ | Bedrock, Lambda, API Gateway, DynamoDB. |
 | P3 Serverless pago por uso | ✅ | Sin VPC, NAT, caché ni bases provisionadas. NFR-001-02. |
 | P4 Región us-east-2 | ✅ | `Env` del stack fijado a `us-east-2`. NFR-001-01. |
