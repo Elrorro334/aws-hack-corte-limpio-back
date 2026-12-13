@@ -1,0 +1,41 @@
+# Corte Limpio — Backend
+
+Copiloto inteligente de cotización para talleres de vidriería y cancelería. Proyecto de la vertical "Copilotos inteligentes" del Hackathon AWS / Código Facilito.
+
+## Rol de este repositorio
+
+API y la infraestructura en AWS: recibe descripciones en lenguaje natural, las interpreta con Amazon Bedrock, calcula la cotización con el catálogo de precios y la guarda en DynamoDB. Es el dueño del contrato HTTP que consume el frontend.
+
+Repositorio hermano (frontend Next.js): https://github.com/Elrorro334/aws-hack-corte-limpio-front
+
+## Stack
+
+- .NET 10 y ASP.NET Core
+- AWS Lambda (`dotnet10`) detrás de API Gateway HTTP API
+- Amazon Bedrock (Converse API)
+- Amazon DynamoDB on-demand
+- AWS CDK en C#
+- Región `us-east-2`
+
+## Estructura documental
+
+| Ruta | Contenido |
+|------|-----------|
+| `constitution.md` | Principios y reglas no negociables |
+| `AGENTS.md` | Reglas operativas para agentes y orden de lectura |
+| `memory.md` | Estado vivo, entorno y decisiones |
+| `docs/adr/` | Registro de decisiones de arquitectura |
+| `specs/` | Especificaciones SDD, plantillas y registro de requisitos |
+| `specs/001-cotizacion-copiloto/` | Spec activa con su contrato `contracts/openapi.yaml` |
+
+## Ejecutar localmente
+
+```powershell
+dotnet build CorteLimpio.slnx
+```
+
+```powershell
+dotnet run --project src/CorteLimpio.Api
+```
+
+La configuración (modelo de Bedrock, nombre de tabla, orígenes CORS) se entrega por variables de entorno. No hay secretos en este repositorio.
