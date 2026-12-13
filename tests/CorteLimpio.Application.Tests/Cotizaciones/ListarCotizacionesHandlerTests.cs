@@ -126,8 +126,27 @@ public sealed class ListarCotizacionesHandlerTests
 
         Assert.True(resultado.EsFallido);
         Assert.Equal("PARAMETROS_INVALIDOS", resultado.Error!.Codigo);
+        Assert.False(string.IsNullOrWhiteSpace(resultado.Error.Mensaje));
         Assert.Equal(TipoError.Validacion, resultado.Error.Tipo);
         Assert.Equal(0, _repositorio.Listados);
+    }
+
+    [Fact]
+    public async Task NoEmiteCursorCuandoHayMasEsFalsoAunqueHayaUltimoId()
+    {
+        _repositorio.PaginaProgramada = new PaginaCotizaciones([], "01JF0000000000000000000005", HayMas: false);
+
+        var resultado = await CrearHandler().Handle(new ListarCotizacionesQuery(), TestContext.Current.CancellationToken);
+
+        Assert.True(resultado.EsExitoso);
+        Assert.Null(resultado.Valor.SiguienteCursor);
+    }
+
+    [Fact]
+    public async Task ArgumentosNulosLanzanExcepcion()
+    {
+        await Assert.ThrowsAsync<ArgumentNullException>(() => CrearHandler().Handle(null!, TestContext.Current.CancellationToken));
+        Assert.Throws<ArgumentNullException>(() => ((ResumenCotizacion)null!).ADto());
     }
 
     [Theory]

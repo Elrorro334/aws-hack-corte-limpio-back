@@ -37,6 +37,7 @@ public sealed class CotizacionPersistenciaTests
         Assert.Equal("cotizacion", item["tipo"].S);
         Assert.Equal("borrador", item["estado"].S);
         Assert.Equal(original.CreadaEn.ToString("O", System.Globalization.CultureInfo.InvariantCulture), item["creadaEn"].S);
+        Assert.Equal(original.ActualizadaEn!.Value.ToString("O", System.Globalization.CultureInfo.InvariantCulture), item["actualizadaEn"].S);
         Assert.NotNull(item["partidas"].L);
         Assert.NotNull(item["totales"].M);
 
@@ -100,11 +101,50 @@ public sealed class CotizacionPersistenciaTests
     {
         var item = MapeoCotizacion.AItem(Datos.Cotizacion());
         item["archivadaEn"] = new AttributeValue { NULL = true };
+        item["cliente"] = new AttributeValue { NULL = true };
+        item["actualizadaEn"] = new AttributeValue { NULL = true };
 
         var leida = MapeoCotizacion.ACotizacion(item, "sub-123");
 
         Assert.False(leida.EstaArchivada);
         Assert.Null(leida.ArchivadaEn);
+        Assert.Null(leida.Cliente);
+        Assert.Null(leida.ActualizadaEn);
+    }
+
+    [Fact]
+    public void Mapeo_PartidaSinAnchoYConMaterialesFaltantes_ConservaCampos()
+    {
+        var sinPrecio = CalculadoraCotizacion.CalcularPartida(
+            "P3",
+            new EspecificacionPartida(
+                TipoPieza.VentanaCorrediza,
+                null,
+                Medida.EnMilimetros(1200).Valor,
+                1,
+                "linea_desconocida",
+                "natural",
+                "vidrio_desconocido",
+                null,
+                ["¿Cuál es el ancho?"]),
+            Datos.Catalogo());
+        var cot = Cotizacion.CrearBorrador(
+            "01JF0000000000000000000002",
+            "sub-123",
+            null,
+            "ventana sin ancho",
+            [sinPrecio],
+            CalculadoraCotizacion.CalcularTotales([sinPrecio], 0.16m),
+            new DateTimeOffset(2026, 12, 13, 10, 0, 0, TimeSpan.Zero));
+
+        var item = MapeoCotizacion.AItem(cot);
+        var leida = MapeoCotizacion.ACotizacion(item, "sub-123");
+
+        var p = Assert.Single(leida.Partidas);
+        Assert.Null(p.Especificacion.Ancho);
+        Assert.Equal(1200, p.Especificacion.Alto!.Value.Milimetros);
+        Assert.Equal(sinPrecio.MaterialesFaltantes, p.MaterialesFaltantes);
+        Assert.Equal(sinPrecio.Preguntas, p.Preguntas);
     }
 
     [Fact]

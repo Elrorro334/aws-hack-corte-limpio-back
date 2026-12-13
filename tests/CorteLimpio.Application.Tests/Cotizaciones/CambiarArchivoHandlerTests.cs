@@ -177,6 +177,21 @@ public sealed class CambiarArchivoHandlerTests
         Assert.Empty(_logger.Mensajes);
     }
 
+    [Fact]
+    public async Task ArchivarSinSolicitudIdRegistraValorPorDefectoYComandoNuloLanza()
+    {
+        GuardarCotizacion();
+
+        var resultado = await CrearHandler().Handle(
+            new CambiarArchivoCommand(IdValido, Archivada: true, SolicitudId: null),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(resultado.EsExitoso);
+        var log = Assert.Single(_logger.Mensajes);
+        Assert.Contains("sin-solicitud", log, StringComparison.Ordinal);
+        await Assert.ThrowsAsync<ArgumentNullException>(() => CrearHandler().Handle(null!, TestContext.Current.CancellationToken));
+    }
+
     private sealed class LoggerMemoria<T> : ILogger<T>
     {
         public List<string> Mensajes { get; } = [];

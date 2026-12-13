@@ -170,8 +170,13 @@ public sealed class CotizacionListadoPersistenciaTests
         Assert.False(consulta.ScanIndexForward);
         Assert.Equal(21, consulta.Limit);
         Assert.Equal("#pk = :pk AND begins_with(#sk, :cot)", consulta.KeyConditionExpression);
+        Assert.Equal("attribute_not_exists(#arch) OR #arch = :nulo", consulta.FilterExpression);
+        Assert.Equal("PK", consulta.ExpressionAttributeNames["#pk"]);
+        Assert.Equal("SK", consulta.ExpressionAttributeNames["#sk"]);
+        Assert.Equal("archivadaEn", consulta.ExpressionAttributeNames["#arch"]);
         Assert.Equal(ClavesTabla.PkUsuario("usuario-a"), consulta.ExpressionAttributeValues[":pk"].S);
         Assert.Equal("COT#", consulta.ExpressionAttributeValues[":cot"].S);
+        Assert.True(consulta.ExpressionAttributeValues[":nulo"].NULL);
         Assert.Equal(
             "id, cliente, descripcion, estado, partidas, totales, creadaEn, actualizadaEn, archivadaEn",
             consulta.ProjectionExpression);
@@ -314,6 +319,68 @@ public sealed class CotizacionListadoPersistenciaTests
         Assert.Equal(5, pagina.Elementos.Count);
         Assert.False(pagina.HayMas);
         Assert.Null(pagina.UltimoIdEvaluado);
+    }
+
+    [Fact]
+    public async Task LastEvaluatedKeyVacioONoValidoTerminaPaginacionSinCursor()
+    {
+        var dynamo = Substitute.For<IAmazonDynamoDB>();
+        dynamo.QueryAsync(Arg.Any<QueryRequest>(), Arg.Any<CancellationToken>())
+            .Returns(new QueryResponse { Items = [], LastEvaluatedKey = [] });
+        var repo = new DynamoCotizacionRepository(dynamo, Datos.Opciones());
+
+        var paginaVacia = await repo.ListarAsync("usuario-a", archivadas: true, limite: 5, idDesde: null, Ct);
+
+        Assert.Empty(paginaVacia.Elementos);
+        Assert.False(paginaVacia.HayMas);
+        Assert.Null(paginaVacia.UltimoIdEvaluado);
+        await dynamo.Received(1).QueryAsync(
+            Arg.Is<QueryRequest>(r => r.FilterExpression == "attribute_exists(#arch) AND #arch <> :nulo"),
+            Arg.Any<CancellationToken>());
+
+        var dynamoSkInvalida = Substitute.For<IAmazonDynamoDB>();
+        dynamoSkInvalida.QueryAsync(Arg.Any<QueryRequest>(), Arg.Any<CancellationToken>())
+            .Returns(new QueryResponse
+            {
+                Items = [],
+                LastEvaluatedKey = new() { ["PK"] = new AttributeValue { S = "USR#x" }, ["SK"] = new AttributeValue { S = "OTRO#1" } }
+            });
+        var repoSkInvalida = new DynamoCotizacionRepository(dynamoSkInvalida, Datos.Opciones());
+
+        var paginaSinPrefijo = await repoSkInvalida.ListarAsync("usuario-a", archivadas: false, limite: 2, idDesde: null, Ct);
+
+        Assert.False(paginaSinPrefijo.HayMas);
+        Assert.Null(paginaSinPrefijo.UltimoIdEvaluado);
+
+        var dynamoSinSk = Substitute.For<IAmazonDynamoDB>();
+        dynamoSinSk.QueryAsync(Arg.Any<QueryRequest>(), Arg.Any<CancellationToken>())
+            .Returns(new QueryResponse
+            {
+                Items = [],
+                LastEvaluatedKey = new() { ["PK"] = new AttributeValue { S = "USR#x" } }
+            });
+        var repoSinSk = new DynamoCotizacionRepository(dynamoSinSk, Datos.Opciones());
+
+        var paginaSinSk = await repoSinSk.ListarAsync("usuario-a", archivadas: false, limite: 2, idDesde: null, Ct);
+
+        Assert.False(paginaSinSk.HayMas);
+        Assert.Null(paginaSinSk.UltimoIdEvaluado);
+    }
+
+    [Fact]
+    public async Task SiDynamoDevuelveMasElementosQueElObjetivoRecortaAlLimite()
+    {
+        var items = Enumerable.Range(1, 5).Reverse().Select(i => MapeoCotizacion.AItem(CrearCotizacion("usuario-a", i))).ToList();
+        var dynamo = Substitute.For<IAmazonDynamoDB>();
+        dynamo.QueryAsync(Arg.Any<QueryRequest>(), Arg.Any<CancellationToken>())
+            .Returns(new QueryResponse { Items = items, LastEvaluatedKey = null });
+        var repo = new DynamoCotizacionRepository(dynamo, Datos.Opciones());
+
+        var pagina = await repo.ListarAsync("usuario-a", archivadas: false, limite: 2, idDesde: null, Ct);
+
+        Assert.Equal(2, pagina.Elementos.Count);
+        Assert.True(pagina.HayMas);
+        Assert.Equal("01JF0000000000000000000004", pagina.UltimoIdEvaluado);
     }
 
     [Fact]

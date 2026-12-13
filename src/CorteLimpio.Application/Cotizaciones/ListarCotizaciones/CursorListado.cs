@@ -51,18 +51,13 @@ public static class CursorListado
             return Result.Fallo<string>(CursorInvalido);
         }
 
-        var buffer = new byte[Base64Url.GetMaxDecodedLength(texto.Length)];
-        if (!Base64Url.TryDecodeFromChars(texto.AsSpan(), buffer, out var escritos))
-        {
-            return Result.Fallo<string>(CursorInvalido);
-        }
-
         try
         {
-            using var documento = JsonDocument.Parse(buffer.AsMemory(0, escritos));
+            var bytes = Base64Url.DecodeFromChars(texto.AsSpan());
+            using var documento = JsonDocument.Parse(bytes);
             return ExtraerId(documento.RootElement);
         }
-        catch (JsonException)
+        catch (Exception ex) when (ex is FormatException or JsonException)
         {
             return Result.Fallo<string>(CursorInvalido);
         }
