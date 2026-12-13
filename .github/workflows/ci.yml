@@ -5,6 +5,9 @@ on:
     branches-ignore: [main]
   pull_request:
   workflow_call:
+    secrets:
+      SONAR_TOKEN:
+        required: true
 
 permissions:
   contents: read
