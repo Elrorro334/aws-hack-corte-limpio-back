@@ -1,0 +1,46 @@
+# Secretos y configuración local
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+credentials
+credentials.*
+.aws/
+secrets.*.json
+appsettings.*.local.json
+
+# .NET
+bin/
+obj/
+*.user
+*.suo
+*.userprefs
+.vs/
+TestResults/
+*.nupkg
+
+# AWS CDK
+cdk.out/
+cdk.context.local.json
+.cdk.staging/
+
+# Node (por si se usan herramientas JS)
+node_modules/
+.next/
+
+# IDE y sistema
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Temporales
+*.tmp
+*.temp
+*.log
+tmp/
+temp/
