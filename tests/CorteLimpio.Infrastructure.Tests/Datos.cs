@@ -11,6 +11,8 @@ internal static class Datos
     {
         BedrockModelId = "us.anthropic.claude-haiku-4-5-20251001-v1:0",
         TableName = "tabla",
+        CacheTableName = "cache",
+        CuotaBorradoresPorHora = 3,
         IvaTasa = 0.16m,
         CorsOrigins = ["http://localhost:3000"],
         GuardrailId = guardrail,

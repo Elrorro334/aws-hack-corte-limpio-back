@@ -43,7 +43,7 @@ Tabla de caché separada: `PK = clave`, atributo `valor` cifrado por KMS, `expir
 
 ## 4. Contrato
 
-[contracts/openapi.yaml](contracts/openapi.yaml), versión 0.2.0 (agrega seguridad Cognito, 401, 422, 429 e `Idempotency-Key`). El frontend consume una copia sincronizada de este archivo.
+[contracts/openapi.yaml](contracts/openapi.yaml), versión 0.2.1 (0.2.0 agrega seguridad Cognito, 401, 422, 429 e `Idempotency-Key`; 0.2.1 declara el 409 `IDEMPOTENCIA_EN_CONFLICTO` de `POST /v1/cotizaciones/borradores`). El frontend consume una copia sincronizada de este archivo.
 
 ## 5. Constitution Check
 

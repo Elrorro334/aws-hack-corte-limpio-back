@@ -9,7 +9,15 @@ public sealed record ConfiguracionStack
 
     public IReadOnlyList<string> CorsOrigins { get; init; } = ["http://localhost:3000"];
 
+    public IReadOnlyList<string> UrlsCallback { get; init; } = ["http://localhost:3000/api/auth/callback"];
+
+    public IReadOnlyList<string> UrlsLogout { get; init; } = ["http://localhost:3000/sesion-cerrada"];
+
+    public string? PrefijoDominioCognito { get; init; }
+
     public string IvaTasa { get; init; } = "0.16";
+
+    public int CuotaBorradoresPorHora { get; init; } = 30;
 
     public string RutaCodigoLambda { get; init; } = RutaCodigoPredeterminada;
 

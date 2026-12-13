@@ -14,7 +14,8 @@ public static class DependencyInjection
     {
         services.AddScoped<IQueryHandler<ObtenerCatalogoQuery, CatalogoDto>, ObtenerCatalogoHandler>();
         services.AddScoped<IQueryHandler<ObtenerCotizacionQuery, CotizacionDto>, ObtenerCotizacionHandler>();
-        services.AddScoped<ICommandHandler<GenerarBorradorCommand, CotizacionDto>, GenerarBorradorHandler>();
+        services.AddScoped<GenerarBorradorHandler>();
+        services.AddScoped<ICommandHandler<GenerarBorradorCommand, CotizacionDto>, GenerarBorradorProtegido>();
         services.AddScoped<ICommandHandler<ActualizarPartidasCommand, CotizacionDto>, ActualizarPartidasHandler>();
         return services;
     }

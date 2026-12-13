@@ -22,6 +22,11 @@ public static class ResultadoHttp
         ArgumentNullException.ThrowIfNull(contexto);
         ArgumentNullException.ThrowIfNull(error);
 
+        if (error.ReintentarEnSegundos is { } segundos)
+        {
+            contexto.Response.Headers.RetryAfter = segundos.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
         return new ObjectResult(new RespuestaError(error.Codigo, error.Mensaje, contexto.TraceIdentifier))
         {
             StatusCode = Estado(error.Tipo)

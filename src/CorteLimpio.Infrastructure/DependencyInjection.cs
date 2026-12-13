@@ -43,6 +43,8 @@ public static class DependencyInjection
         services.AddScoped<ICatalogoRepository, DynamoCatalogoRepository>();
         services.AddScoped<ICotizacionRepository, DynamoCotizacionRepository>();
         services.AddScoped<ICopilotoCotizacion, BedrockCopilotoCotizacion>();
+        services.AddScoped<IAlmacenIdempotencia, DynamoAlmacenIdempotencia>();
+        services.AddScoped<IControlCuotas, DynamoControlCuotas>();
 
         return services;
     }

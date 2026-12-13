@@ -33,6 +33,7 @@ public sealed class DependencyInjectionTests
         {
             ["BEDROCK_MODEL_ID"] = "modelo",
             ["TABLE_NAME"] = "tabla",
+            ["CACHE_TABLE_NAME"] = "cache",
             ["IVA_TASA"] = "0.16",
             ["CORS_ORIGINS"] = "http://localhost:3000",
             ["AWS_REGION"] = "us-east-2"
@@ -44,6 +45,8 @@ public sealed class DependencyInjectionTests
         Assert.NotNull(alcance.ServiceProvider.GetRequiredService<ICopilotoCotizacion>());
         Assert.NotNull(alcance.ServiceProvider.GetRequiredService<IGeneradorId>());
         Assert.NotNull(alcance.ServiceProvider.GetRequiredService<IReloj>());
+        Assert.NotNull(alcance.ServiceProvider.GetRequiredService<IAlmacenIdempotencia>());
+        Assert.NotNull(alcance.ServiceProvider.GetRequiredService<IControlCuotas>());
         Assert.Equal(0.16m, alcance.ServiceProvider.GetRequiredService<IParametrosCotizacion>().IvaTasa);
         Assert.Equal("us-east-2", alcance.ServiceProvider.GetRequiredService<AWSOptions>().Region.SystemName);
     }

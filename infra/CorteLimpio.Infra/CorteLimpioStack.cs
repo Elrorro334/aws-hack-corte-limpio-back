@@ -16,13 +16,23 @@ public sealed class CorteLimpioStack : Stack
         var seguridad = new Seguridad(this, "Seguridad", configuracion.ConservarDatos);
         Datos = new Datos(this, "Datos", seguridad.Llave, configuracion.ConservarDatos);
         var copiloto = new Copiloto(this, "Copiloto", configuracion.BedrockModelId);
-        Api = new Api(this, "Api", configuracion, Datos, copiloto, seguridad.Llave);
+        Identidad = new Identidad(this, "Identidad", configuracion);
+        Api = new Api(this, "Api", configuracion, Datos, copiloto, seguridad.Llave, Identidad);
+        Firewall = new Firewall(this, "Firewall", Api.RestApi);
 
         _ = new CfnOutput(this, "ApiUrl", new CfnOutputProps { Value = Api.RestApi.Url, Description = "URL base del API" });
         _ = new CfnOutput(this, "TablaPrincipal", new CfnOutputProps { Value = Datos.Principal.TableName });
+        _ = new CfnOutput(this, "CognitoUserPoolId", new CfnOutputProps { Value = Identidad.UserPool.UserPoolId });
+        _ = new CfnOutput(this, "CognitoClientId", new CfnOutputProps { Value = Identidad.Cliente.UserPoolClientId });
+        _ = new CfnOutput(this, "CognitoDominio", new CfnOutputProps { Value = Identidad.Dominio.BaseUrl() });
+        _ = new CfnOutput(this, "CognitoEmisor", new CfnOutputProps { Value = Identidad.Emisor });
     }
 
     public Datos Datos { get; }
 
+    public Identidad Identidad { get; }
+
     public Api Api { get; }
+
+    public Firewall Firewall { get; }
 }

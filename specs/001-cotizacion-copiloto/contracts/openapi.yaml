@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Corte Limpio API
-  version: 0.2.0
+  version: 0.2.1
   description: Contrato del flujo de cotización asistida (spec 001). El backend es dueño de este contrato.
 servers:
   - url: "{apiBaseUrl}"
@@ -77,6 +77,15 @@ paths:
                 $ref: "#/components/schemas/Cotizacion"
         "400":
           $ref: "#/components/responses/SolicitudInvalida"
+        "409":
+          description: El Idempotency-Key ya se usó con otra descripción o la solicitud original sigue en proceso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                codigo: IDEMPOTENCIA_EN_CONFLICTO
+                mensaje: Esta clave de idempotencia ya se usó con otra solicitud o sigue en proceso.
         "422":
           $ref: "#/components/responses/ContenidoNoPermitido"
         "503":

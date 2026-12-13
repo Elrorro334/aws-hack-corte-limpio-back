@@ -18,7 +18,7 @@ builder.Services
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IUsuarioActual, UsuarioActualHttp>();
-builder.Services.AddAuthentication();
+builder.Services.AddAutenticacionCognito(builder.Configuration, builder.Environment);
 builder.Services.AddAuthorization();
 builder.Services.AddExceptionHandler<ManejadorExcepciones>();
 builder.Services.AddProblemDetails();
@@ -47,7 +47,9 @@ builder.Services.AddAWSLambdaHosting(LambdaEventSource.RestApi);
 var app = builder.Build();
 
 app.UseExceptionHandler();
+app.UseEncabezadosSeguridad();
 app.UseCors(PoliticaCors);
+app.UseLimiteCuerpo(EncabezadosSeguridad.LimiteCuerpoBytes);
 app.UseAuthentication();
 app.UseAuthorization();
 

@@ -22,7 +22,7 @@ public sealed class ApiTests : IDisposable
 
     private HttpClient Cliente(string? usuario = "usuario-a")
     {
-        var cliente = _fabrica.CreateClient();
+        var cliente = _fabrica.CrearCliente();
         if (usuario is not null)
         {
             cliente.DefaultRequestHeaders.Add(FabricaApi.EncabezadoUsuario, usuario);
@@ -45,7 +45,7 @@ public sealed class ApiTests : IDisposable
 
     private static async Task<JsonObject> CrearBorrador(HttpClient cliente)
     {
-        using var respuesta = await cliente.PostAsJsonAsync(Borradores, new { descripcion = "2 ventanas", cliente = "Sra. López" }, Ct);
+        using var respuesta = await cliente.PostAsJsonAsync(Borradores, new { descripcion = "2 ventanas", cliente = "Sra. LÃ³pez" }, Ct);
         Assert.Equal(HttpStatusCode.Created, respuesta.StatusCode);
         return await Json(respuesta);
     }
@@ -58,7 +58,7 @@ public sealed class ApiTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
         var cuerpo = await Json(respuesta);
         Assert.Equal("ok", (string?)cuerpo["estado"]);
-        Assert.Equal("0.2.0", (string?)cuerpo["version"]);
+        Assert.Equal("0.2.1", (string?)cuerpo["version"]);
         Assert.Equal(0, _fabrica.Copiloto.Invocaciones);
     }
 
@@ -101,7 +101,7 @@ public sealed class ApiTests : IDisposable
     {
         using var respuesta = await Cliente().PostAsJsonAsync(
             Borradores,
-            new { descripcion = "2 ventanas corredizas de 1.50 x 1.20 aluminio natural línea 2 vidrio claro 6mm", cliente = "Sra. López" },
+            new { descripcion = "2 ventanas corredizas de 1.50 x 1.20 aluminio natural lÃ­nea 2 vidrio claro 6mm", cliente = "Sra. LÃ³pez" },
             Ct);
 
         Assert.Equal(HttpStatusCode.Created, respuesta.StatusCode);
@@ -110,7 +110,7 @@ public sealed class ApiTests : IDisposable
         Assert.True(IdentificadorCotizacion.EsValido(id));
         Assert.Equal($"/v1/cotizaciones/{id}", respuesta.Headers.Location!.OriginalString);
         Assert.Equal("borrador", (string?)cuerpo["estado"]);
-        Assert.Equal("Sra. López", (string?)cuerpo["cliente"]);
+        Assert.Equal("Sra. LÃ³pez", (string?)cuerpo["cliente"]);
         Assert.True(cuerpo.ContainsKey("actualizadaEn"));
         Assert.Null(cuerpo["actualizadaEn"]);
 

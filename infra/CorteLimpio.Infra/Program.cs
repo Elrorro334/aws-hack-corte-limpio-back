@@ -6,12 +6,17 @@ var app = new App();
 
 string? Contexto(string clave) => app.Node.TryGetContext(clave)?.ToString();
 
+static string[] Lista(string valor) => valor.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
 var configuracion = new ConfiguracionStack
 {
     BedrockModelId = Contexto("bedrockModelId") ?? ConfiguracionStack.ModeloPredeterminado,
-    CorsOrigins = (Contexto("corsOrigins") ?? "http://localhost:3000")
-        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+    CorsOrigins = Lista(Contexto("corsOrigins") ?? "http://localhost:3000"),
     IvaTasa = Contexto("ivaTasa") ?? "0.16",
+    CuotaBorradoresPorHora = int.TryParse(Contexto("quotaPerHour"), out var cuota) ? cuota : 30,
+    UrlsCallback = Lista(Contexto("callbackUrls") ?? "http://localhost:3000/api/auth/callback"),
+    UrlsLogout = Lista(Contexto("logoutUrls") ?? "http://localhost:3000/sesion-cerrada"),
+    PrefijoDominioCognito = Contexto("cognitoDomainPrefix"),
     RutaCodigoLambda = Contexto("lambdaCodePath") ?? ConfiguracionStack.RutaCodigoPredeterminada,
     ConcurrenciaReservada = double.TryParse(Contexto("reservedConcurrency"), NumberStyles.Number, CultureInfo.InvariantCulture, out var concurrencia)
         ? (concurrencia > 0 ? concurrencia : null)

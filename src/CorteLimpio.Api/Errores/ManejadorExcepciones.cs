@@ -16,6 +16,10 @@ public sealed partial class ManejadorExcepciones(ILogger<ManejadorExcepciones> l
         {
             error = ErroresApi.NoAutenticado;
         }
+        else if (exception is BadHttpRequestException)
+        {
+            error = ErroresSolicitud.ParaRuta(httpContext);
+        }
         else
         {
             var tipo = exception.GetType().Name;

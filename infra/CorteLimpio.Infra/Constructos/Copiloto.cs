@@ -1,4 +1,5 @@
 using Amazon.CDK;
+using Amazon.CDK.AWS.Bedrock;
 using Amazon.CDK.AWS.IAM;
 using Constructs;
 
@@ -32,6 +33,41 @@ public sealed class Copiloto : Construct
             recursos.Add($"arn:{stack.Partition}:bedrock:{stack.Region}::foundation-model/{modeloBase}");
         }
 
+        var guardrail = new CfnGuardrail(this, "Guardrail", new CfnGuardrailProps
+        {
+            Name = "corte-limpio-copiloto",
+            Description = "Bloquea inyección de prompt y contenido dañino en las descripciones de cotización.",
+            BlockedInputMessaging = "La descripción contiene contenido no permitido.",
+            BlockedOutputsMessaging = "La respuesta del copiloto fue bloqueada.",
+            ContentPolicyConfig = new CfnGuardrail.ContentPolicyConfigProperty
+            {
+                FiltersConfig = new object[]
+                {
+                    Filtro("PROMPT_ATTACK", "HIGH", "NONE"),
+                    Filtro("HATE", "MEDIUM", "MEDIUM"),
+                    Filtro("INSULTS", "MEDIUM", "MEDIUM"),
+                    Filtro("SEXUAL", "MEDIUM", "MEDIUM"),
+                    Filtro("VIOLENCE", "MEDIUM", "MEDIUM"),
+                    Filtro("MISCONDUCT", "MEDIUM", "MEDIUM")
+                }
+            }
+        });
+
+        var version = new CfnGuardrailVersion(this, "VersionGuardrail", new CfnGuardrailVersionProps
+        {
+            GuardrailIdentifier = guardrail.AttrGuardrailId,
+            Description = "Versión fija usada por la Lambda."
+        });
+
+        GuardrailId = guardrail.AttrGuardrailId;
+        GuardrailVersion = version.AttrVersion;
+        PermisoGuardrail = new PolicyStatement(new PolicyStatementProps
+        {
+            Sid = "AplicarGuardrailDelCopiloto",
+            Actions = ["bedrock:ApplyGuardrail"],
+            Resources = [guardrail.AttrGuardrailArn]
+        });
+
         ModeloId = modeloId;
         Permiso = new PolicyStatement(new PolicyStatementProps
         {
@@ -44,4 +80,17 @@ public sealed class Copiloto : Construct
     public string ModeloId { get; }
 
     public PolicyStatement Permiso { get; }
+
+    public string GuardrailId { get; }
+
+    public string GuardrailVersion { get; }
+
+    public PolicyStatement PermisoGuardrail { get; }
+
+    private static CfnGuardrail.ContentFilterConfigProperty Filtro(string tipo, string entrada, string salida) => new()
+    {
+        Type = tipo,
+        InputStrength = entrada,
+        OutputStrength = salida
+    };
 }
