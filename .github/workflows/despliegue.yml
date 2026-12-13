@@ -45,7 +45,7 @@ jobs:
         with:
           node-version: 22
       - name: Credenciales temporales de AWS por OIDC
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: us-east-2
@@ -66,7 +66,8 @@ jobs:
           for requerida in CORS_ORIGINS CALLBACK_URLS LOGOUT_URLS COGNITO_DOMAIN_PREFIX; do
             if [ -z "${!requerida}" ]; then echo "Falta la variable $requerida del entorno produccion."; exit 1; fi
           done
-          npx --yes aws-cdk@2.1149.0 deploy CorteLimpioStack \
+          npm install --global --ignore-scripts aws-cdk@2.1149.0
+          cdk deploy CorteLimpioStack \
             --require-approval never \
             --outputs-file salidas.json \
             -c corsOrigins="$CORS_ORIGINS" \

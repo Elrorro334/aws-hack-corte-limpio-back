@@ -72,7 +72,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Escaneo de secretos (gitleaks)
-        uses: gitleaks/gitleaks-action@v2
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/setup-dotnet@v4
@@ -84,7 +84,7 @@ jobs:
         shell: pwsh
         run: ./scripts/vulnerabilidades.ps1
       - name: SBOM CycloneDX
-        uses: anchore/sbom-action@v0
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           format: cyclonedx-json
           output-file: sbom.cdx.json
@@ -108,4 +108,6 @@ jobs:
         shell: pwsh
         run: ./scripts/publicar-api.ps1
       - name: cdk synth
-        run: npx --yes aws-cdk@2.1149.0 synth --quiet
+        run: |
+          npm install --global --ignore-scripts aws-cdk@2.1149.0
+          cdk synth --quiet

@@ -49,4 +49,4 @@ Si cualquier paso del CI falla, no hay despliegue.
 
 - La cuenta tiene una cuota de 10 ejecuciones concurrentes de Lambda; AWS exige dejar al menos 10 sin reservar, así que con `reservedConcurrency` mayor a 0 el despliegue falla. Para reservar 5 hay que pedir el aumento de la cuota `Concurrent executions` en Service Quotas.
 - El smoke valida `/v1/salud` y que `/v1/catalogo` responda 401 sin token. Las pruebas con sesión requieren un usuario de prueba con MFA y se hacen a mano (T-026).
-- Las acciones de GitHub están fijadas por versión mayor; fijarlas por SHA es una mejora pendiente.
+- Las acciones de terceros (gitleaks, anchore, aws-actions) están fijadas por SHA con su versión en un comentario; las de `actions/*` y `github/*` siguen por versión mayor. El CDK se instala con `npm install --ignore-scripts` en lugar de `npx` para no ejecutar scripts de instalación (reglas S7637 y S6505 de SonarCloud).
