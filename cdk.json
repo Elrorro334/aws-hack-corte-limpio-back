@@ -1,0 +1,8 @@
+{
+  "app": "dotnet run --project infra/CorteLimpio.Infra/CorteLimpio.Infra.csproj",
+  "watch": {
+    "include": ["infra/**"],
+    "exclude": ["**/bin", "**/obj"]
+  },
+  "context": {}
+}
