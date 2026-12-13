@@ -19,12 +19,23 @@ public sealed class SaludSmokeTests
         Assert.SkipWhen(BaseUrl is null, "SMOKE_BASE_URL no está definida; las pruebas de smoke corren después del despliegue.");
     }
 
+    private static HttpClient Cliente(bool conUserAgent = true)
+    {
+        var cliente = new HttpClient { BaseAddress = BaseUrl, Timeout = TimeSpan.FromSeconds(10) };
+        if (conUserAgent)
+        {
+            cliente.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("CorteLimpio-Smoke", "1.0"));
+        }
+
+        return cliente;
+    }
+
     [Fact]
     public async Task Salud_RespondeOk()
     {
         RequiereEntorno();
 
-        using var cliente = new HttpClient { BaseAddress = BaseUrl, Timeout = TimeSpan.FromSeconds(10) };
+        using var cliente = Cliente();
         using var respuesta = await cliente.GetAsync(new Uri("v1/salud", UriKind.Relative), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
@@ -39,7 +50,7 @@ public sealed class SaludSmokeTests
     {
         RequiereEntorno();
 
-        using var cliente = new HttpClient { BaseAddress = BaseUrl, Timeout = TimeSpan.FromSeconds(10) };
+        using var cliente = Cliente();
         using var respuesta = await cliente.GetAsync(new Uri("v1/catalogo", UriKind.Relative), TestContext.Current.CancellationToken);
         var cuerpo = await respuesta.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
@@ -55,7 +66,7 @@ public sealed class SaludSmokeTests
     {
         RequiereEntorno();
 
-        using var cliente = new HttpClient { BaseAddress = BaseUrl, Timeout = TimeSpan.FromSeconds(10) };
+        using var cliente = Cliente();
         using var solicitud = new HttpRequestMessage(new HttpMethod(metodo), new Uri(ruta, UriKind.Relative))
         {
             Content = metodo == "GET" ? null : new StringContent("{}", Encoding.UTF8, "application/json")
@@ -78,11 +89,22 @@ public sealed class SaludSmokeTests
             Base64Url("{\"alg\":\"RS256\",\"kid\":\"falsa\"}"),
             Base64Url($"{{\"sub\":\"intruso\",\"token_use\":\"access\",\"exp\":{DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds()}}}"),
             Base64Url("firma-invalida"));
-        using var cliente = new HttpClient { BaseAddress = BaseUrl, Timeout = TimeSpan.FromSeconds(10) };
+        using var cliente = Cliente();
         cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
         using var respuesta = await cliente.GetAsync(new Uri("v1/catalogo", UriKind.Relative), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, respuesta.StatusCode);
+    }
+
+    [Fact]
+    public async Task Waf_SinUserAgent_Bloquea()
+    {
+        RequiereEntorno();
+
+        using var cliente = Cliente(conUserAgent: false);
+        using var respuesta = await cliente.GetAsync(new Uri("v1/salud", UriKind.Relative), TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Forbidden, respuesta.StatusCode);
     }
 }

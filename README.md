@@ -21,14 +21,48 @@ Clean Architecture ([ADR-0002](docs/adr/0002-clean-architecture.md)):
 | `infra/CorteLimpio.Infra` | Infraestructura con AWS CDK |
 | `tests/` | Pruebas de dominio, aplicación y arquitectura |
 
+## Infraestructura en AWS
+
+![Infraestructura de Corte Limpio en AWS](docs/arquitectura/infraestructura-aws.svg)
+
+Todo se define con AWS CDK en C# (`infra/CorteLimpio.Infra`) y vive en `us-east-2`. No hay recursos con costo por hora: todo es serverless y se cobra por uso.
+
+**Stack `CorteLimpioStack`**
+
+| Servicio | Recurso | Para qué |
+|----------|---------|----------|
+| AWS WAF | Web ACL `corte-limpio` asociada al stage | Reputación de IP, IP anónimas, reglas comunes y entradas maliciosas (grupos administrados de AWS); 1 000 solicitudes por IP cada 5 minutos; cuerpo de hasta 16 KB. |
+| Amazon API Gateway | REST API regional, stage `api` | Rutas `/v1/...`, authorizer de Cognito, validación del cuerpo, throttling de 20 solicitudes por segundo con ráfaga de 40 y respuestas de error con el formato del contrato. |
+| AWS Lambda | Función .NET 10 en ARM64 | Ejecuta la API de ASP.NET Core (1 024 MB, 20 s de timeout). |
+| Amazon Cognito | User Pool, cliente web y dominio | Inicio de sesión con managed login y PKCE, MFA TOTP obligatorio. |
+| Amazon Bedrock | Claude Haiku 4.5 por Converse y un guardrail | Interpreta las descripciones; el guardrail filtra ataques de prompt y contenido dañino. La IA nunca calcula precios. |
+| Amazon DynamoDB | Tabla principal y tabla de caché con TTL | Cotizaciones, catálogo, idempotencia y caché de respuestas del modelo; on-demand. |
+| AWS Systems Manager | Parameter Store bajo `/corte-limpio` | Configuración de la Lambda: modelo, tablas, CORS. |
+| AWS KMS | Llave administrada por el cliente | Cifra las tablas, la caché y los logs. |
+| Amazon CloudWatch Logs | Logs de acceso del API y de Lambda | Retención de una semana, cifrados con KMS. |
+| AWS IAM | Roles de Lambda y de logs de API Gateway | Mínimo privilegio, sin comodines de acción. |
+
+**Stack `CorteLimpioDespliegue`**
+
+| Servicio | Recurso | Para qué |
+|----------|---------|----------|
+| AWS IAM | Proveedor OIDC de GitHub y rol `corte-limpio-despliegue-github` | GitHub Actions obtiene credenciales temporales solo desde el entorno `produccion` de este repositorio; el rol solo puede asumir los roles de bootstrap de CDK. |
+
+El despliegue corre en GitHub Actions con cada push a `main`: CI completo, `cdk deploy` y smoke obligatorio contra el API desplegado. Detalle en [docs/ci-cd.md](docs/ci-cd.md).
+
+URL base del API: `https://x53zup7yw2.execute-api.us-east-2.amazonaws.com/api/` (por ejemplo, `GET {URL}v1/salud`).
+
+El diagrama usa los [iconos oficiales de arquitectura de AWS](https://aws.amazon.com/architecture/icons/) (paquete del 31 de julio de 2025).
+
 ## Stack
 
 - .NET 10 y ASP.NET Core
-- AWS Lambda (`dotnet10`) detrás de API Gateway REST API con AWS WAF
+- AWS Lambda (`dotnet10`, ARM64) detrás de API Gateway REST API con AWS WAF
 - Amazon Cognito (MFA) para autenticación
 - Caché de dos niveles: memoria y DynamoDB con TTL
-- Amazon Bedrock (Converse API)
+- Amazon Bedrock (Converse API) con Claude Haiku 4.5 y guardrail
 - Amazon DynamoDB on-demand
+- AWS Systems Manager Parameter Store para la configuración
 - AWS CDK en C#
 - Región `us-east-2`
 
@@ -64,4 +98,4 @@ Puerta de calidad completa (cobertura ≥ 90 % y mutación ≥ 90 %):
 pwsh scripts/calidad.ps1
 ```
 
-La configuración (modelo de Bedrock, nombre de tabla, orígenes CORS) se entrega por variables de entorno. No hay secretos en este repositorio.
+La configuración (modelo de Bedrock, nombre de tabla, orígenes CORS) se entrega por variables de entorno en local y por Parameter Store en AWS. No hay secretos en este repositorio.
