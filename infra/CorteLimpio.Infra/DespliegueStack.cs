@@ -13,7 +13,7 @@ public sealed class DespliegueStack : Stack
     {
         if (string.IsNullOrWhiteSpace(repositorio) || repositorio.Split('/').Length != 2)
         {
-            throw new ArgumentException("El repositorio debe tener la forma propietario/nombre.", nameof(repositorio));
+            throw new ArgumentException("El repositorio debe tener la forma propietario/nombre o, con sujeto inmutable, propietario@id/nombre@id.", nameof(repositorio));
         }
 
         ArgumentException.ThrowIfNullOrWhiteSpace(entorno);
