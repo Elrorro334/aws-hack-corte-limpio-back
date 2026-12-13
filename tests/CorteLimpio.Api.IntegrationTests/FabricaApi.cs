@@ -148,16 +148,87 @@ public sealed class CotizacionesEnMemoria : ICotizacionRepository
 
     public Exception? FallarCon { get; set; }
 
-    public Task<Cotizacion?> ObtenerAsync(string propietarioId, string id, CancellationToken cancellationToken) =>
-        FallarCon is not null ? Task.FromException<Cotizacion?>(FallarCon) : Task.FromResult(_datos.GetValueOrDefault((propietarioId, id)));
+    public int Llamadas { get; private set; }
+
+    public void ReiniciarContador() => Llamadas = 0;
+
+    public Task<Cotizacion?> ObtenerAsync(string propietarioId, string id, CancellationToken cancellationToken)
+    {
+        Llamadas++;
+        return FallarCon is not null
+            ? Task.FromException<Cotizacion?>(FallarCon)
+            : Task.FromResult(_datos.GetValueOrDefault((propietarioId, id)));
+    }
 
     public Task AgregarAsync(Cotizacion cotizacion, CancellationToken cancellationToken)
     {
+        Llamadas++;
         _datos[(cotizacion.PropietarioId, cotizacion.Id)] = cotizacion;
         return Task.CompletedTask;
     }
 
     public Task ActualizarAsync(Cotizacion cotizacion, CancellationToken cancellationToken) => AgregarAsync(cotizacion, cancellationToken);
+
+    public Task<PaginaCotizaciones> ListarAsync(
+        string propietarioId,
+        bool archivadas,
+        int limite,
+        string? idDesde,
+        CancellationToken cancellationToken)
+    {
+        Llamadas++;
+        if (FallarCon is not null)
+        {
+            return Task.FromException<PaginaCotizaciones>(FallarCon);
+        }
+
+        var coincidentes = _datos.Values
+            .Where(c => string.Equals(c.PropietarioId, propietarioId, StringComparison.Ordinal)
+                && c.EstaArchivada == archivadas
+                && (idDesde is null || string.CompareOrdinal(c.Id, idDesde) < 0))
+            .OrderByDescending(c => c.Id, StringComparer.Ordinal)
+            .Take(limite + 1)
+            .ToList();
+
+        var hayMas = coincidentes.Count > limite;
+        var pagina = coincidentes.Take(limite).Select(ResumenCotizacion.Desde).ToList();
+        var ultimoId = hayMas ? pagina[^1].Id : null;
+
+        return Task.FromResult(new PaginaCotizaciones(pagina, ultimoId, hayMas));
+    }
+
+    public Task<bool> GuardarArchivoAsync(
+        string propietarioId,
+        string id,
+        DateTimeOffset? archivadaEn,
+        DateTimeOffset actualizadaEn,
+        CancellationToken cancellationToken)
+    {
+        Llamadas++;
+        if (FallarCon is not null)
+        {
+            return Task.FromException<bool>(FallarCon);
+        }
+
+        if (!_datos.TryGetValue((propietarioId, id), out var actual))
+        {
+            return Task.FromResult(false);
+        }
+
+        _datos[(propietarioId, id)] = Cotizacion.Rehidratar(
+            actual.Id,
+            actual.PropietarioId,
+            actual.Estado,
+            actual.Cliente,
+            actual.Descripcion,
+            actual.Partidas,
+            actual.Totales,
+            actual.CreadaEn,
+            actualizadaEn,
+            archivadaEn);
+
+        return Task.FromResult(true);
+    }
 }
 
 internal sealed class CatalogoFijo : ICatalogoRepository

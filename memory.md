@@ -10,7 +10,7 @@
 - Spec 003 (Diseño del inicio de sesión de Cognito): Entrega A desplegada en `main` (`run 49143372483`), front T-012 (`lang=es`) integrado en `main` (PR #8), y Entrega B lista en `feature/003-estilo-login-cognito` (T-005 a T-011: `Settings` exportado de Cognito con paleta de Corte Limpio en modo claro, `logo-corte-limpio.png` como `FORM_LOGO`/`LIGHT`/`PNG`, `RecursosIncrustados`, plantilla de 195 481 bytes < 1 MB y `cdk diff` actualizando solo `ManagedLoginBranding` sin reemplazos). Pendiente T-013 (prueba manual E2E con cuenta nueva tras despliegue).
 - Fases 0 a 5 subidas a `origin/chore/estructura-base`; Cognito y JWT sin commit, pendientes de revisión del usuario.
 - También listos WAF (T-029), guardrail (T-038), idempotencia (T-037) y cuotas (T-039).
-- Siguiente paso: el primer `cdk deploy` (T-025) desde `main`, con `callbackUrls`, `logoutUrls` y `corsOrigins` del dominio real del front.
+- Spec 004 (Mis cotizaciones — gestor e historial por usuario): implementada en `feature/004-mis-cotizaciones` (T-001 a T-012, T-015, T-016). Contrato OpenAPI en `0.3.0` (aditivo), `GET /v1/cotizaciones` con paginación por cursor opaco y `Query` descendente (máx. 5 lecturas, sin `Scan`), `PUT /v1/cotizaciones/{id}/archivo` (borrado lógico idempotente, auditoría con hash de `sub` sin PII, bloqueo de edición 409 en archivadas), métodos en API Gateway con Cognito y validador, 9 pruebas smoke en `despliegue.yml`, y paleta del logo en `managed-login-settings.json` (NFR-004-16). Pendientes T-013 y T-014 en producción tras el merge y despliegue.
 
 ## Entorno
 
@@ -22,7 +22,7 @@
 | Repo backend | https://github.com/Elrorro334/aws-hack-corte-limpio-back.git |
 | Repo frontend | https://github.com/Elrorro334/aws-hack-corte-limpio-front.git |
 | Rama principal | `main` (única que despliega) |
-| Rama de trabajo actual | `feature/003-estilo-login-cognito` |
+| Rama de trabajo actual | `feature/004-mis-cotizaciones` |
 | Región AWS | `us-east-2` (US East, Ohio) |
 | Fecha de entrega | 2026-12-14 |
 
@@ -72,6 +72,7 @@
 
 ## Bitácora
 
+- 2026-12-13: Spec 004 (`feature/004-mis-cotizaciones`, T-001 a T-012, T-015 y T-016): contrato 0.3.0 aditivo, archivado reversible en `Cotizacion`, `ResumenCotizacion` con `StringInfo`, `CursorListado` base64url estricto (incluyendo manejo de `FormatException`), handlers de listado/archivo con auditoría sin PII, `MapeoCotizacion` compatible hacia atrás, `DynamoCotizacionRepository.ListarAsync` (Query descendente, tope 5 lecturas) y `GuardarArchivoAsync` (`UpdateItem` condicionado), endpoints con filtro de parámetros desconocidos y límite de 1 KB en `/archivo`, rutas CDK sin cambios de tabla ni IAM, paleta del logo en managed login (`NFR-004-16`), 9 pruebas smoke en `despliegue.yml`. Calidad: 541 pruebas en verde (9 smoke omitidas sin `SMOKE_BASE_URL`), 99.5 % líneas, 95.4 % ramas; mutación focalizada Stryker.NET: Domain 96.88 %, Application 94.26 %, Infrastructure 90.51 %, Api 98.53 %. `cdk diff` de producción sin reemplazos ni cambios de tabla/IAM.
 - 2026-12-13: semilla del catálogo cargada en producción (T-024). `CatalogoPrecios.ClavePerfil` ya no duplica el acabado cuando el modelo devuelve la línea con el acabado incluido (`linea_2_natural` + `natural` buscaba `linea_2_natural_natural` y dejaba la partida sin precio); el prompt (versión 2026-12-13.2) pide la línea sin acabado.
 - 2026-12-13: Spec 003 entrega B (`feature/003-estilo-login-cognito`): `Settings` exportado de Cognito con paleta de Corte Limpio en modo claro y `logo-corte-limpio.png` (85 641 bytes) incrustados con `RecursosIncrustados` (T-005 a T-011); `CorteLimpioStack.template.json` pesa 195 481 bytes (< 1 MB); `cdk diff` solo actualiza `ManagedLoginBranding` sin reemplazos; `scripts/calidad.ps1` en verde (440 pruebas, 99.4 % líneas, 94.9 % ramas, mutación ≥ 91.25 %).
 

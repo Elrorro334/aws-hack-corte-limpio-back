@@ -16,7 +16,8 @@ public sealed class Cotizacion
         IReadOnlyList<Partida> partidas,
         Totales totales,
         DateTimeOffset creadaEn,
-        DateTimeOffset? actualizadaEn)
+        DateTimeOffset? actualizadaEn,
+        DateTimeOffset? archivadaEn)
     {
         Id = id;
         PropietarioId = propietarioId;
@@ -27,6 +28,7 @@ public sealed class Cotizacion
         Totales = totales;
         CreadaEn = creadaEn;
         ActualizadaEn = actualizadaEn;
+        ArchivadaEn = archivadaEn;
     }
 
     public string Id { get; }
@@ -46,6 +48,10 @@ public sealed class Cotizacion
     public DateTimeOffset CreadaEn { get; }
 
     public DateTimeOffset? ActualizadaEn { get; private set; }
+
+    public DateTimeOffset? ArchivadaEn { get; private set; }
+
+    public bool EstaArchivada => ArchivadaEn.HasValue;
 
     public static Cotizacion CrearBorrador(
         string id,
@@ -71,6 +77,7 @@ public sealed class Cotizacion
             partidas,
             totales,
             creadaEn,
+            null,
             null);
     }
 
@@ -83,18 +90,44 @@ public sealed class Cotizacion
         IReadOnlyList<Partida> partidas,
         Totales totales,
         DateTimeOffset creadaEn,
-        DateTimeOffset? actualizadaEn) =>
-        new(id, propietarioId, estado, cliente, descripcion, partidas, totales, creadaEn, actualizadaEn);
+        DateTimeOffset? actualizadaEn,
+        DateTimeOffset? archivadaEn = null) =>
+        new(id, propietarioId, estado, cliente, descripcion, partidas, totales, creadaEn, actualizadaEn, archivadaEn);
 
     public bool PerteneceA(string propietarioId) =>
         string.Equals(PropietarioId, propietarioId, StringComparison.Ordinal);
+
+    public bool Archivar(DateTimeOffset ahora)
+    {
+        if (EstaArchivada)
+        {
+            return false;
+        }
+
+        var utc = ahora.ToUniversalTime();
+        ArchivadaEn = utc;
+        ActualizadaEn = utc;
+        return true;
+    }
+
+    public bool Restaurar(DateTimeOffset ahora)
+    {
+        if (!EstaArchivada)
+        {
+            return false;
+        }
+
+        ArchivadaEn = null;
+        ActualizadaEn = ahora.ToUniversalTime();
+        return true;
+    }
 
     public Result ReemplazarPartidas(IReadOnlyList<Partida> partidas, Totales totales, DateTimeOffset ahora)
     {
         ArgumentNullException.ThrowIfNull(partidas);
         ArgumentNullException.ThrowIfNull(totales);
 
-        if (Estado != EstadoCotizacion.Borrador)
+        if (Estado != EstadoCotizacion.Borrador || EstaArchivada)
         {
             return Result.Fallo(ErroresCotizacion.NoEditable);
         }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Amazon.DynamoDBv2;
 using Amazon.DynamoDBv2.Model;
 using CorteLimpio.Application.Abstractions.Puertos;
@@ -11,6 +12,14 @@ internal sealed class DynamoCotizacionRepository(
     IAmazonDynamoDB dynamo,
     IOptions<OpcionesCorteLimpio> opciones) : ICotizacionRepository
 {
+    public const int MaximoLecturasListado = 5;
+
+    private const string ProyeccionResumen =
+        "id, cliente, descripcion, estado, partidas, totales, creadaEn, actualizadaEn, archivadaEn";
+
+    private const string FiltroActivas = "attribute_not_exists(#arch) OR #arch = :nulo";
+    private const string FiltroArchivadas = "attribute_exists(#arch) AND #arch <> :nulo";
+
     public async Task<Cotizacion?> ObtenerAsync(string propietarioId, string id, CancellationToken cancellationToken)
     {
         var respuesta = await dynamo.GetItemAsync(
@@ -34,6 +43,154 @@ internal sealed class DynamoCotizacionRepository(
 
     public Task ActualizarAsync(Cotizacion cotizacion, CancellationToken cancellationToken) =>
         Guardar(cotizacion, "attribute_exists(#pk)", cancellationToken);
+
+    public async Task<PaginaCotizaciones> ListarAsync(
+        string propietarioId,
+        bool archivadas,
+        int limite,
+        string? idDesde,
+        CancellationToken cancellationToken)
+    {
+        var pk = ClavesTabla.PkUsuario(propietarioId);
+        Dictionary<string, AttributeValue>? claveInicio = idDesde is null
+            ? null
+            : new()
+            {
+                [ClavesTabla.Pk] = new AttributeValue { S = pk },
+                [ClavesTabla.Sk] = new AttributeValue { S = ClavesTabla.SkCotizacion(idDesde) }
+            };
+
+        var objetivo = limite + 1;
+        var resumenes = new List<ResumenCotizacion>(objetivo);
+        var filtro = archivadas ? FiltroArchivadas : FiltroActivas;
+
+        for (var lectura = 0; lectura < MaximoLecturasListado && resumenes.Count < objetivo; lectura++)
+        {
+            var solicitud = new QueryRequest
+            {
+                TableName = opciones.Value.TableName,
+                KeyConditionExpression = "#pk = :pk AND begins_with(#sk, :cot)",
+                FilterExpression = filtro,
+                ProjectionExpression = ProyeccionResumen,
+                ExpressionAttributeNames = new()
+                {
+                    ["#pk"] = ClavesTabla.Pk,
+                    ["#sk"] = ClavesTabla.Sk,
+                    ["#arch"] = "archivadaEn"
+                },
+                ExpressionAttributeValues = new()
+                {
+                    [":pk"] = new AttributeValue { S = pk },
+                    [":cot"] = new AttributeValue { S = ClavesTabla.PrefijoCotizacion },
+                    [":nulo"] = new AttributeValue { NULL = true }
+                },
+                ScanIndexForward = false,
+                Limit = objetivo,
+                ExclusiveStartKey = claveInicio
+            };
+
+            var respuesta = await dynamo.QueryAsync(solicitud, cancellationToken).ConfigureAwait(false);
+
+            if (respuesta.Items is { Count: > 0 })
+            {
+                foreach (var item in respuesta.Items)
+                {
+                    resumenes.Add(ResumenCotizacion.Desde(MapeoCotizacion.ACotizacion(item, propietarioId)));
+                    if (resumenes.Count >= objetivo)
+                    {
+                        break;
+                    }
+                }
+            }
+
+            claveInicio = respuesta.LastEvaluatedKey is { Count: > 0 } ? respuesta.LastEvaluatedKey : null;
+            if (claveInicio is null)
+            {
+                break;
+            }
+        }
+
+        if (resumenes.Count > limite)
+        {
+            var pagina = resumenes.GetRange(0, limite);
+            return new PaginaCotizaciones(pagina, pagina[^1].Id, HayMas: true);
+        }
+
+        if (claveInicio is not null)
+        {
+            var ultimoId = resumenes.Count > 0 ? resumenes[^1].Id : ExtraerIdDeSk(claveInicio);
+            return new PaginaCotizaciones(resumenes, ultimoId, HayMas: ultimoId is not null);
+        }
+
+        return new PaginaCotizaciones(resumenes, UltimoIdEvaluado: null, HayMas: false);
+    }
+
+    public async Task<bool> GuardarArchivoAsync(
+        string propietarioId,
+        string id,
+        DateTimeOffset? archivadaEn,
+        DateTimeOffset actualizadaEn,
+        CancellationToken cancellationToken)
+    {
+        var valores = new Dictionary<string, AttributeValue>
+        {
+            [":act"] = new AttributeValue
+            {
+                S = actualizadaEn.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture)
+            }
+        };
+
+        string expresion;
+        if (archivadaEn is not null)
+        {
+            expresion = "SET #act = :act, #arch = :arch";
+            valores[":arch"] = new AttributeValue
+            {
+                S = archivadaEn.Value.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture)
+            };
+        }
+        else
+        {
+            expresion = "SET #act = :act REMOVE #arch";
+        }
+
+        try
+        {
+            await dynamo.UpdateItemAsync(
+                new UpdateItemRequest
+                {
+                    TableName = opciones.Value.TableName,
+                    Key = new()
+                    {
+                        [ClavesTabla.Pk] = new AttributeValue { S = ClavesTabla.PkUsuario(propietarioId) },
+                        [ClavesTabla.Sk] = new AttributeValue { S = ClavesTabla.SkCotizacion(id) }
+                    },
+                    UpdateExpression = expresion,
+                    ConditionExpression = "attribute_exists(#pk)",
+                    ExpressionAttributeNames = new()
+                    {
+                        ["#pk"] = ClavesTabla.Pk,
+                        ["#act"] = "actualizadaEn",
+                        ["#arch"] = "archivadaEn"
+                    },
+                    ExpressionAttributeValues = valores
+                },
+                cancellationToken).ConfigureAwait(false);
+
+            return true;
+        }
+        catch (ConditionalCheckFailedException)
+        {
+            return false;
+        }
+    }
+
+    private static string? ExtraerIdDeSk(Dictionary<string, AttributeValue> clave) =>
+        clave.TryGetValue(ClavesTabla.Sk, out var sk)
+        && sk.S is not null
+        && sk.S.StartsWith(ClavesTabla.PrefijoCotizacion, StringComparison.Ordinal)
+            ? sk.S[ClavesTabla.PrefijoCotizacion.Length..]
+            : null;
 
     private async Task Guardar(Cotizacion cotizacion, string condicion, CancellationToken cancellationToken)
     {

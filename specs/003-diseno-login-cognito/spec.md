@@ -45,7 +45,7 @@ Cognito ofrece managed login (versión 2), que permite un estilo de marca por cl
 |----|-----------|
 | FR-003-01 | El dominio de Cognito del User Pool DEBERÁ usar managed login (versión 2). |
 | FR-003-02 | El sistema DEBERÁ tener exactamente un estilo de marca ligado al cliente `corte-limpio-web`, con `UseCognitoProvidedValues` en `false` y un documento `Settings` versionado en el repositorio. |
-| FR-003-03 | Las páginas de managed login DEBERÁN usar la paleta del front en modo claro: botón primario `#2563eb` (hover `#1d4ed8`) con texto blanco, fondo de página `#f8fafc`, formulario `#ffffff`, bordes `#e2e8f0`, texto `#0f172a`, texto secundario `#475569`, enlaces `#2563eb` y errores `#dc2626`. |
+| FR-003-03 | ~~Las páginas de managed login DEBERÁN usar la paleta del front en modo claro: botón primario `#2563eb` (hover `#1d4ed8`) con texto blanco, fondo de página `#f8fafc`, formulario `#ffffff`, bordes `#e2e8f0`, texto `#0f172a`, texto secundario `#475569`, enlaces `#2563eb` y errores `#dc2626`.~~ Reemplazado por `NFR-004-16` (paleta del logo en spec 004). |
 | FR-003-04 | El formulario de managed login DEBERÁ mostrar el logo de Corte Limpio (`logo-corte-limpio.png` del front) como asset `FORM_LOGO` en modo `LIGHT`. |
 | FR-003-05 | Cuando el front construya la URL de `/oauth2/authorize`, el sistema DEBERÁ incluir `lang=es` para que las páginas de Cognito se muestren en español. |
 | FR-003-06 | El registro, la verificación del correo, el alta de MFA TOTP, el inicio de sesión y la recuperación de contraseña DEBERÁN seguir funcionando con el estilo nuevo. |

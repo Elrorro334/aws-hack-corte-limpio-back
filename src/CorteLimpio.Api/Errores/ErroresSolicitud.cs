@@ -9,7 +9,13 @@ public static class ErroresSolicitud
     {
         ArgumentNullException.ThrowIfNull(contexto);
 
-        return contexto.Request.Path.Value?.EndsWith("/partidas", StringComparison.OrdinalIgnoreCase) == true
+        var ruta = contexto.Request.Path.Value;
+        if (ruta?.EndsWith("/archivo", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            return ErroresAplicacion.ParametrosInvalidos("Los parámetros enviados no tienen el formato esperado.");
+        }
+
+        return ruta?.EndsWith("/partidas", StringComparison.OrdinalIgnoreCase) == true
             ? ErroresAplicacion.PartidasInvalidas("Las partidas enviadas no tienen el formato esperado.")
             : ErroresAplicacion.DescripcionInvalida;
     }

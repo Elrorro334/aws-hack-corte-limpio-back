@@ -63,4 +63,16 @@ internal static class ModelosSolicitud
             }
         };
     }
+
+    public static JsonSchema CambiarArchivo() => new()
+    {
+        Schema = JsonSchemaVersion.DRAFT4,
+        Type = JsonSchemaType.OBJECT,
+        Required = ["archivada"],
+        AdditionalProperties = false,
+        Properties = new Dictionary<string, IJsonSchema>
+        {
+            ["archivada"] = new JsonSchema { Type = JsonSchemaType.BOOLEAN }
+        }
+    };
 }

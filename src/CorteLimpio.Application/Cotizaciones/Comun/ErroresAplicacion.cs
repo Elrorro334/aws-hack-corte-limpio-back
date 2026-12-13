@@ -20,6 +20,11 @@ public static class ErroresAplicacion
         detalle,
         TipoError.Validacion);
 
+    public static Error ParametrosInvalidos(string detalle) => new(
+        "PARAMETROS_INVALIDOS",
+        detalle,
+        TipoError.Validacion);
+
     public static readonly Error CopilotoNoDisponible = new(
         "COPILOTO_NO_DISPONIBLE",
         "El copiloto no está disponible en este momento. Intenta de nuevo.",

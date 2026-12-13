@@ -22,7 +22,27 @@ public static class MapeoCotizacion
                 cotizacion.Totales.Total.Monto,
                 Dinero.MonedaMxn),
             cotizacion.CreadaEn,
-            cotizacion.ActualizadaEn);
+            cotizacion.ActualizadaEn,
+            cotizacion.EstaArchivada,
+            cotizacion.ArchivadaEn);
+    }
+
+    public static ResumenCotizacionDto ADto(this ResumenCotizacion resumen)
+    {
+        ArgumentNullException.ThrowIfNull(resumen);
+
+        return new ResumenCotizacionDto(
+            resumen.Id,
+            resumen.Cliente,
+            resumen.DescripcionCorta,
+            ClaveEstado(resumen.Estado),
+            resumen.Archivada,
+            resumen.NumeroPartidas,
+            resumen.PartidasPendientes,
+            resumen.Total,
+            resumen.Moneda,
+            resumen.CreadaEn,
+            resumen.ActualizadaEn);
     }
 
     public static PartidaDto ADto(this Partida partida)

@@ -1,8 +1,12 @@
+using System.Globalization;
 using CorteLimpio.Api.Errores;
+using CorteLimpio.Api.Seguridad;
 using CorteLimpio.Application.Abstractions.Mensajeria;
 using CorteLimpio.Application.Cotizaciones.ActualizarPartidas;
+using CorteLimpio.Application.Cotizaciones.CambiarArchivo;
 using CorteLimpio.Application.Cotizaciones.Comun;
 using CorteLimpio.Application.Cotizaciones.GenerarBorrador;
+using CorteLimpio.Application.Cotizaciones.ListarCotizaciones;
 using CorteLimpio.Application.Cotizaciones.ObtenerCotizacion;
 using Microsoft.AspNetCore.Mvc;
 
@@ -12,7 +16,60 @@ namespace CorteLimpio.Api.Cotizaciones;
 [Route("v1/cotizaciones")]
 public sealed class CotizacionesController : ControllerBase
 {
+    [HttpGet]
+    [ParametrosConsultaPermitidos("limite", "cursor", "archivadas")]
+    [ProducesResponseType(typeof(ListaCotizacionesRespuesta), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> Listar(
+        [FromServices] IQueryHandler<ListarCotizacionesQuery, ListaCotizacionesDto> handler,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+
+        var limite = ListarCotizacionesHandler.LimitePorDefecto;
+        if (Request.Query.TryGetValue("limite", out var rawLimite)
+            && !int.TryParse(rawLimite.ToString(), NumberStyles.None, CultureInfo.InvariantCulture, out limite))
+        {
+            return HttpContext.Problema(
+                ErroresAplicacion.ParametrosInvalidos("El parámetro limite debe ser un entero entre 1 y 50."));
+        }
+
+        var archivadas = false;
+        if (Request.Query.TryGetValue("archivadas", out var rawArchivadas))
+        {
+            var texto = rawArchivadas.ToString();
+            if (string.Equals(texto, "true", StringComparison.Ordinal))
+            {
+                archivadas = true;
+            }
+            else if (!string.Equals(texto, "false", StringComparison.Ordinal))
+            {
+                return HttpContext.Problema(
+                    ErroresAplicacion.ParametrosInvalidos("El parámetro archivadas debe ser true o false."));
+            }
+        }
+
+        var cursor = Request.Query.TryGetValue("cursor", out var rawCursor) ? rawCursor.ToString() : null;
+
+        var resultado = await handler
+            .Handle(new ListarCotizacionesQuery(limite, cursor, archivadas), cancellationToken)
+            .ConfigureAwait(false);
+
+        return resultado.EsExitoso
+            ? Ok(ListaCotizacionesRespuesta.Desde(resultado.Valor))
+            : HttpContext.Problema(resultado.Error!);
+    }
+
     [HttpPost("borradores")]
+    [ProducesResponseType(typeof(CotizacionDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status429TooManyRequests)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status503ServiceUnavailable)]
     public async Task<IActionResult> GenerarBorrador(
         [FromBody] GenerarBorradorSolicitud solicitud,
         [FromHeader(Name = "Idempotency-Key")] string? claveIdempotencia,
@@ -32,6 +89,9 @@ public sealed class CotizacionesController : ControllerBase
     }
 
     [HttpGet("{id}")]
+    [ProducesResponseType(typeof(CotizacionDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Obtener(
         string id,
         [FromServices] IQueryHandler<ObtenerCotizacionQuery, CotizacionDto> handler,
@@ -44,6 +104,11 @@ public sealed class CotizacionesController : ControllerBase
     }
 
     [HttpPut("{id}/partidas")]
+    [ProducesResponseType(typeof(CotizacionDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> ActualizarPartidas(
         string id,
         [FromBody] ActualizarPartidasSolicitud solicitud,
@@ -55,6 +120,27 @@ public sealed class CotizacionesController : ControllerBase
 
         var resultado = await handler
             .Handle(new ActualizarPartidasCommand(id, solicitud.Partidas), cancellationToken)
+            .ConfigureAwait(false);
+
+        return resultado.EsExitoso ? Ok(resultado.Valor) : HttpContext.Problema(resultado.Error!);
+    }
+
+    [HttpPut("{id}/archivo")]
+    [ProducesResponseType(typeof(CotizacionDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> CambiarArchivo(
+        string id,
+        [FromBody] CambiarArchivoSolicitud solicitud,
+        [FromServices] ICommandHandler<CambiarArchivoCommand, CotizacionDto> handler,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(solicitud);
+        ArgumentNullException.ThrowIfNull(handler);
+
+        var resultado = await handler
+            .Handle(new CambiarArchivoCommand(id, solicitud.Archivada, HttpContext.TraceIdentifier), cancellationToken)
             .ConfigureAwait(false);
 
         return resultado.EsExitoso ? Ok(resultado.Valor) : HttpContext.Problema(resultado.Error!);

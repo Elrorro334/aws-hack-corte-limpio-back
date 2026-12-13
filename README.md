@@ -52,6 +52,18 @@ El despliegue corre en GitHub Actions con cada push a `main`: CI completo, `cdk 
 
 URL base del API: `https://x53zup7yw2.execute-api.us-east-2.amazonaws.com/api/` (por ejemplo, `GET {URL}v1/salud`).
 
+### Endpoints del contrato (v0.3.0)
+
+| Método | Ruta | Autenticación | Propósito |
+|--------|------|---------------|-----------|
+| `GET` | `/v1/salud` | Pública | Estado y versión del servicio sin dependencias externas. |
+| `GET` | `/v1/catalogo` | Cognito Bearer (`access`) | Catálogo de precios de materiales vigente. |
+| `GET` | `/v1/cotizaciones` | Cognito Bearer (`access`) | Lista paginada de cotizaciones del usuario (`limite`, `cursor`, `archivadas`). |
+| `POST` | `/v1/cotizaciones/borradores` | Cognito Bearer (`access`) + `Idempotency-Key` | Genera un borrador interpretado por Bedrock y calculado con el catálogo. |
+| `GET` | `/v1/cotizaciones/{id}` | Cognito Bearer (`access`) | Consulta el detalle completo de una cotización del propietario. |
+| `PUT` | `/v1/cotizaciones/{id}/partidas` | Cognito Bearer (`access`) | Actualiza partidas y recalcula totales (409 si está archivada). |
+| `PUT` | `/v1/cotizaciones/{id}/archivo` | Cognito Bearer (`access`) | Archiva o restaura una cotización (borrado lógico reversible e idempotente). |
+
 El diagrama usa los [iconos oficiales de arquitectura de AWS](https://aws.amazon.com/architecture/icons/) (paquete del 31 de julio de 2025).
 
 ## Stack
