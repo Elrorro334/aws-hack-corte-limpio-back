@@ -1,0 +1,497 @@
+[
+  {
+    "PutRequest": {
+      "Item": {
+        "PK": {
+          "S": "CATALOGO"
+        },
+        "SK": {
+          "S": "MAT#vidrio#claro_6mm"
+        },
+        "categoria": {
+          "S": "vidrio"
+        },
+        "clave": {
+          "S": "claro_6mm"
+        },
+        "nombre": {
+          "S": "Vidrio claro 6 mm"
+        },
+        "unidad": {
+          "S": "m2"
+        },
+        "precioUnitario": {
+          "N": "520"
+        },
+        "moneda": {
+          "S": "MXN"
+        },
+        "ejemplo": {
+          "BOOL": true
+        }
+      }
+    }
+  },
+  {
+    "PutRequest": {
+      "Item": {
+        "PK": {
+          "S": "CATALOGO"
+        },
+        "SK": {
+          "S": "MAT#vidrio#claro_4mm"
+        },
+        "categoria": {
+          "S": "vidrio"
+        },
+        "clave": {
+          "S": "claro_4mm"
+        },
+        "nombre": {
+          "S": "Vidrio claro 4 mm"
+        },
+        "unidad": {
+          "S": "m2"
+        },
+        "precioUnitario": {
+          "N": "380"
+        },
+        "moneda": {
+          "S": "MXN"
+        },
+        "ejemplo": {
+          "BOOL": true
+        }
+      }
+    }
+  },
+  {
+    "PutRequest": {
+      "Item": {
+        "PK": {
+          "S": "CATALOGO"
+        },
+        "SK": {
+          "S": "MAT#vidrio#esmerilado_6mm"
+        },
+        "categoria": {
+          "S": "vidrio"
+        },
+        "clave": {
+          "S": "esmerilado_6mm"
+        },
+        "nombre": {
+          "S": "Vidrio esmerilado 6 mm"
+        },
+        "unidad": {
+          "S": "m2"
+        },
+        "precioUnitario": {
+          "N": "690"
+        },
+        "moneda": {
+          "S": "MXN"
+        },
+        "ejemplo": {
+          "BOOL": true
+        }
+      }
+    }
+  },
+  {
+    "PutRequest": {
+      "Item": {
+        "PK": {
+          "S": "CATALOGO"
+        },
+        "SK": {
+          "S": "MAT#vidrio#filtrasol_6mm"
+        },
+        "categoria": {
+          "S": "vidrio"
+        },
+        "clave": {
+          "S": "filtrasol_6mm"
+        },
+        "nombre": {
+          "S": "Vidrio filtrasol 6 mm"
+        },
+        "unidad": {
+          "S": "m2"
+        },
+        "precioUnitario": {
+          "N": "640"
+        },
+        "moneda": {
+          "S": "MXN"
+        },
+        "ejemplo": {
+          "BOOL": true
+        }
+      }
+    }
+  },
+  {
+    "PutRequest": {
+      "Item": {
+        "PK": {
+          "S": "CATALOGO"
+        },
+        "SK": {
+          "S": "MAT#perfil#linea_2_natural"
+        },
+        "categoria": {
+          "S": "perfil"
+        },
+        "clave": {
+          "S": "linea_2_natural"
+        },
+        "nombre": {
+          "S": "Perfil línea 2 natural"
+        },
+        "unidad": {
+          "S": "ml"
+        },
+        "precioUnitario": {
+          "N": "145"
+        },
+        "moneda": {
+          "S": "MXN"
+        },
+        "ejemplo": {
+          "BOOL": true
+        }
+      }
+    }
+  },
+  {
+    "PutRequest": {
+      "Item": {
+        "PK": {
+          "S": "CATALOGO"
+        },
+        "SK": {
+          "S": "MAT#perfil#linea_2_blanco"
+        },
+        "categoria": {
+          "S": "perfil"
+        },
+        "clave": {
+          "S": "linea_2_blanco"
+        },
+        "nombre": {
+          "S": "Perfil línea 2 blanco"
+        },
+        "unidad": {
+          "S": "ml"
+        },
+        "precioUnitario": {
+          "N": "165"
+        },
+        "moneda": {
+          "S": "MXN"
+        },
+        "ejemplo": {
+          "BOOL": true
+        }
+      }
+    }
+  },
+  {
+    "PutRequest": {
+      "Item": {
+        "PK": {
+          "S": "CATALOGO"
+        },
+        "SK": {
+          "S": "MAT#perfil#linea_3_natural"
+        },
+        "categoria": {
+          "S": "perfil"
+        },
+        "clave": {
+          "S": "linea_3_natural"
+        },
+        "nombre": {
+          "S": "Perfil línea 3 natural"
+        },
+        "unidad": {
+          "S": "ml"
+        },
+        "precioUnitario": {
+          "N": "210"
+        },
+        "moneda": {
+          "S": "MXN"
+        },
+        "ejemplo": {
+          "BOOL": true
+        }
+      }
+    }
+  },
+  {
+    "PutRequest": {
+      "Item": {
+        "PK": {
+          "S": "CATALOGO"
+        },
+        "SK": {
+          "S": "MAT#perfil#linea_3_negro"
+        },
+        "categoria": {
+          "S": "perfil"
+        },
+        "clave": {
+          "S": "linea_3_negro"
+        },
+        "nombre": {
+          "S": "Perfil línea 3 negro"
+        },
+        "unidad": {
+          "S": "ml"
+        },
+        "precioUnitario": {
+          "N": "245"
+        },
+        "moneda": {
+          "S": "MXN"
+        },
+        "ejemplo": {
+          "BOOL": true
+        }
+      }
+    }
+  },
+  {
+    "PutRequest": {
+      "Item": {
+        "PK": {
+          "S": "CATALOGO"
+        },
+        "SK": {
+          "S": "MAT#perfil#linea_1_3_4_natural"
+        },
+        "categoria": {
+          "S": "perfil"
+        },
+        "clave": {
+          "S": "linea_1_3_4_natural"
+        },
+        "nombre": {
+          "S": "Perfil línea 1¾ natural"
+        },
+        "unidad": {
+          "S": "ml"
+        },
+        "precioUnitario": {
+          "N": "260"
+        },
+        "moneda": {
+          "S": "MXN"
+        },
+        "ejemplo": {
+          "BOOL": true
+        }
+      }
+    }
+  },
+  {
+    "PutRequest": {
+      "Item": {
+        "PK": {
+          "S": "CATALOGO"
+        },
+        "SK": {
+          "S": "MAT#perfil#linea_1_3_4_champagne"
+        },
+        "categoria": {
+          "S": "perfil"
+        },
+        "clave": {
+          "S": "linea_1_3_4_champagne"
+        },
+        "nombre": {
+          "S": "Perfil línea 1¾ champagne"
+        },
+        "unidad": {
+          "S": "ml"
+        },
+        "precioUnitario": {
+          "N": "295"
+        },
+        "moneda": {
+          "S": "MXN"
+        },
+        "ejemplo": {
+          "BOOL": true
+        }
+      }
+    }
+  },
+  {
+    "PutRequest": {
+      "Item": {
+        "PK": {
+          "S": "CATALOGO"
+        },
+        "SK": {
+          "S": "MAT#mano_obra#ventana_corrediza"
+        },
+        "categoria": {
+          "S": "mano_obra"
+        },
+        "clave": {
+          "S": "ventana_corrediza"
+        },
+        "nombre": {
+          "S": "Mano de obra ventana corrediza"
+        },
+        "unidad": {
+          "S": "pieza"
+        },
+        "precioUnitario": {
+          "N": "650"
+        },
+        "moneda": {
+          "S": "MXN"
+        },
+        "ejemplo": {
+          "BOOL": true
+        }
+      }
+    }
+  },
+  {
+    "PutRequest": {
+      "Item": {
+        "PK": {
+          "S": "CATALOGO"
+        },
+        "SK": {
+          "S": "MAT#mano_obra#ventana_fija"
+        },
+        "categoria": {
+          "S": "mano_obra"
+        },
+        "clave": {
+          "S": "ventana_fija"
+        },
+        "nombre": {
+          "S": "Mano de obra ventana fija"
+        },
+        "unidad": {
+          "S": "pieza"
+        },
+        "precioUnitario": {
+          "N": "400"
+        },
+        "moneda": {
+          "S": "MXN"
+        },
+        "ejemplo": {
+          "BOOL": true
+        }
+      }
+    }
+  },
+  {
+    "PutRequest": {
+      "Item": {
+        "PK": {
+          "S": "CATALOGO"
+        },
+        "SK": {
+          "S": "MAT#mano_obra#puerta_abatible"
+        },
+        "categoria": {
+          "S": "mano_obra"
+        },
+        "clave": {
+          "S": "puerta_abatible"
+        },
+        "nombre": {
+          "S": "Mano de obra puerta abatible"
+        },
+        "unidad": {
+          "S": "pieza"
+        },
+        "precioUnitario": {
+          "N": "1200"
+        },
+        "moneda": {
+          "S": "MXN"
+        },
+        "ejemplo": {
+          "BOOL": true
+        }
+      }
+    }
+  },
+  {
+    "PutRequest": {
+      "Item": {
+        "PK": {
+          "S": "CATALOGO"
+        },
+        "SK": {
+          "S": "MAT#mano_obra#cancel_bano"
+        },
+        "categoria": {
+          "S": "mano_obra"
+        },
+        "clave": {
+          "S": "cancel_bano"
+        },
+        "nombre": {
+          "S": "Mano de obra cancel de baño"
+        },
+        "unidad": {
+          "S": "pieza"
+        },
+        "precioUnitario": {
+          "N": "950"
+        },
+        "moneda": {
+          "S": "MXN"
+        },
+        "ejemplo": {
+          "BOOL": true
+        }
+      }
+    }
+  },
+  {
+    "PutRequest": {
+      "Item": {
+        "PK": {
+          "S": "CATALOGO"
+        },
+        "SK": {
+          "S": "MAT#mano_obra#vitrina"
+        },
+        "categoria": {
+          "S": "mano_obra"
+        },
+        "clave": {
+          "S": "vitrina"
+        },
+        "nombre": {
+          "S": "Mano de obra vitrina"
+        },
+        "unidad": {
+          "S": "pieza"
+        },
+        "precioUnitario": {
+          "N": "800"
+        },
+        "moneda": {
+          "S": "MXN"
+        },
+        "ejemplo": {
+          "BOOL": true
+        }
+      }
+    }
+  }
+]
