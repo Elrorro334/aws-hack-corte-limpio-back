@@ -637,25 +637,21 @@ public sealed class CorteLimpioStackTests
     }
 
     [Fact]
-    public void ApiGateway_RolDeLogsSoloParaElLogGroupDeAcceso()
+    public void ApiGateway_RolDeLogsSoloParaElServicioApiGateway()
     {
         var json = PlantillaStack.Json;
         var cuenta = Assert.Single(PlantillaStack.Recursos(json, "AWS::ApiGateway::Account"));
         var rolId = (string)cuenta["Properties"]!["CloudWatchRoleArn"]!["Fn::GetAtt"]![0]!;
-        var rol = json["Resources"]![rolId]!;
-        var confianza = rol["Properties"]!["AssumeRolePolicyDocument"]!["Statement"]![0]!;
-        Assert.Equal("apigateway.amazonaws.com", (string?)confianza["Principal"]!["Service"]);
-        Assert.Null(rol["Properties"]!["ManagedPolicyArns"]);
+        var rol = json["Resources"]![rolId]!["Properties"]!;
+        var confianza = Assert.Single(rol["AssumeRolePolicyDocument"]!["Statement"]!.AsArray())!;
 
-        var politica = Assert.Single(
+        Assert.Equal("sts:AssumeRole", (string?)confianza["Action"]);
+        Assert.Equal("apigateway.amazonaws.com", (string?)confianza["Principal"]!["Service"]);
+        var politica = Assert.Single(rol["ManagedPolicyArns"]!.AsArray())!.ToJsonString();
+        Assert.Contains("service-role/AmazonAPIGatewayPushToCloudWatchLogs", politica, StringComparison.Ordinal);
+        Assert.DoesNotContain(
             PlantillaStack.Recursos(json, "AWS::IAM::Policy"),
             p => p["Properties"]!["Roles"]!.AsArray().Any(r => (string?)r!["Ref"] == rolId));
-        var declaracion = Assert.Single(politica["Properties"]!["PolicyDocument"]!["Statement"]!.AsArray())!;
-        Assert.Equal(
-            ["logs:CreateLogStream", "logs:DescribeLogStreams", "logs:PutLogEvents"],
-            declaracion["Action"]!.AsArray().Select(a => (string)a!).Order(StringComparer.Ordinal));
-        var logGroupId = Assert.Single(PlantillaStack.RecursosConId(json, "AWS::Logs::LogGroup"), l => l.Recurso["Properties"]!["KmsKeyId"] is not null && l.Id.Contains("LogsAcceso", StringComparison.Ordinal)).Id;
-        Assert.Equal(logGroupId, (string?)declaracion["Resource"]!["Fn::GetAtt"]![0]);
     }
 
     [Fact]

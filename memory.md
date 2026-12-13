@@ -56,6 +56,7 @@
 | D19 | ~~Modelo por defecto `us.amazon.nova-2-lite-v1:0`~~. Reemplazada por D20. Modelo `us.amazon.nova-2-lite-v1:0` (probado con Converse en `us-east-2`, 563 ms). Haiku 5.5 dio `AccessDeniedException` en la cuenta y queda como opción futura. Cohere Embed v4 probado: 1536 dimensiones. | ADR-0009 |
 | D20 | Modelo por defecto `us.anthropic.claude-haiku-4-5-20251001-v1:0`: probado con Converse en `us-east-2` (354 ms simple, 1544 ms con `registrar_partidas` forzada, cumpliendo CA-001-01 y CA-001-02). Solo Haiku 5.5 está bloqueado en la cuenta. IAM: perfil de inferencia en `us-east-2` y `foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0` con región `*`. Nova 2 Lite queda como alternativa sin cambiar código. | ADR-0010 |
 | D21 | La configuración de la Lambda vive en SSM Parameter Store bajo `/corte-limpio` (parámetros `String` creados por CDK); la función solo recibe `CONFIG_SSM_PATH` y la lee al arrancar con `GetParametersByPath`. Sin secretos; si aparece uno, irá como `SecureString` con la llave KMS. | ADR-0011 |
+| D22 | El rol de CloudWatch de API Gateway (configuración de la cuenta, necesaria para los logs de acceso del stage) usa la política administrada `AmazonAPIGatewayPushToCloudWatchLogs`. API Gateway rechaza un rol acotado a un solo log group ("The role ARN does not have required permissions configured"). Solo lo asume `apigateway.amazonaws.com` y no tiene comodines de acción. | Despliegue del 2026-12-13 |
 
 ## Bloqueos y riesgos abiertos
 
