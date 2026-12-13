@@ -1,6 +1,6 @@
 # ADR-0007: Modelo de Bedrock para el copiloto
 
-- **Estado:** Aceptado
+- **Estado:** Elección de modelo reemplazada por [ADR-0009](0009-cambio-a-nova-2-lite.md); las reglas de perfiles `us.`, IAM y configuración siguen vigentes
 - **Fecha:** 2026-12-12
 
 ## Contexto

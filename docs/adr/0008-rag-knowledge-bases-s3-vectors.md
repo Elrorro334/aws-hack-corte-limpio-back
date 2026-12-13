@@ -17,14 +17,14 @@ Verificado el 2026-12-12: la API de Amazon S3 Vectors responde en `us-east-2` y 
 | Ingesta | Bedrock Knowledge Base con sincronización bajo demanda. Parser de Bedrock para PDF con tablas y diagramas; chunking jerárquico o semántico según la prueba de calidad de la spec 002. |
 | Embeddings | Cohere Embed v4 (multimodal, buen español). |
 | Almacén vectorial | Amazon S3 Vectors (bucket e índice vectorial en `us-east-2`), pago por uso. |
-| Recuperación | `Retrieve` de la Knowledge Base desde un puerto `IBaseConocimientoTecnico` en Application, implementado en Infrastructure. La generación sigue con el modelo de ADR-0007. |
+| Recuperación | `Retrieve` de la Knowledge Base desde un puerto `IBaseConocimientoTecnico` en Application, implementado en Infrastructure. La generación usa el modelo configurado (ADR-0009). |
 | Seguridad | Los fragmentos recuperados se tratan como contenido no confiable dentro del prompt (LLM01, LLM08); Guardrails con verificación de grounding; las respuestas citan documento y página; solo administradores cargan manuales. |
 | Caché | Resultados de `Retrieve` en la caché de dos niveles por hash de consulta y versión de la base (ADR-0005). |
 
 ## Pendiente de verificar en la spec 002 (tarea T-001)
 
 - Que Knowledge Bases en `us-east-2` acepte Cohere Embed v4 con S3 Vectors como almacén y la dimensión elegida.
-- Si la Knowledge Base admite perfil de inferencia para embeddings o requiere el ID del modelo base.
+- Si la Knowledge Base admite perfil de inferencia para embeddings o requiere el ID del modelo base. La invocación directa de `us.cohere.embed-v4:0` ya se probó en `us-east-2` (1536 dimensiones).
 - Derechos de uso de los manuales: solo se cargan documentos propios, públicos con licencia que lo permita, o con autorización del fabricante. Los manuales no se versionan en el repositorio.
 
 ## Alternativas consideradas
