@@ -25,6 +25,13 @@ jobs:
     name: Pruebas y cobertura
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    services:
+      dynamodb:
+        image: amazon/dynamodb-local:3.3.2@sha256:6ada631ec7aa5fc83446855eb17233e3dad184fec47477e8140c6c569cfe0c86
+        ports:
+          - 8000:8000
+    env:
+      DYNAMODB_LOCAL_URL: http://localhost:8000
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -47,7 +54,13 @@ jobs:
     name: SonarCloud
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    services:
+      dynamodb:
+        image: amazon/dynamodb-local:3.3.2@sha256:6ada631ec7aa5fc83446855eb17233e3dad184fec47477e8140c6c569cfe0c86
+        ports:
+          - 8000:8000
     env:
+      DYNAMODB_LOCAL_URL: http://localhost:8000
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
     steps:
       - uses: actions/checkout@v7
@@ -83,6 +96,13 @@ jobs:
     if: github.ref == 'refs/heads/main' || github.base_ref == 'main'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    services:
+      dynamodb:
+        image: amazon/dynamodb-local:3.3.2@sha256:6ada631ec7aa5fc83446855eb17233e3dad184fec47477e8140c6c569cfe0c86
+        ports:
+          - 8000:8000
+    env:
+      DYNAMODB_LOCAL_URL: http://localhost:8000
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
