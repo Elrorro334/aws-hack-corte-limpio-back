@@ -35,3 +35,40 @@ Estados: Propuesto · Aprobado · Implementado · Verificado · Retirado.
 | NFR-001-08 | Rol de Lambda de mínimo privilegio | 001 | Propuesto | T-023 |
 | NFR-001-09 | Logs estructurados, retención 7 días | 001 | Propuesto | T-016, T-022 |
 | NFR-001-10 | Errores con esquema `Error` en español | 001 | Propuesto | T-001, T-018 |
+| NFR-001-11 | 401 `NO_AUTENTICADO` sin JWT válido | 001 | Propuesto | T-030, T-034 |
+| NFR-001-12 | 404 en cotizaciones ajenas | 001 | Propuesto | T-033 |
+| NFR-001-13 | Idempotencia de borradores | 001 | Propuesto | T-037 |
+| NFR-001-14 | Caché de catálogo y cotizaciones con invalidación | 001 | Propuesto | T-035 |
+| NFR-001-15 | Caché de interpretación del modelo | 001 | Propuesto | T-036 |
+| NFR-001-16 | 422 `CONTENIDO_NO_PERMITIDO` por Guardrails | 001 | Propuesto | T-038 |
+| NFR-001-17 | 429 `LIMITE_EXCEDIDO` | 001 | Propuesto | T-039 |
+| NFR-001-18 | Cumplir los NFR transversales | 001 | Propuesto | T-043 |
+
+## Transversales (aplican a toda spec)
+
+Redactados en EARS. Toda spec los hereda (constitución P12, P13 y P14).
+
+| ID | Requisito | ADR |
+|----|-----------|-----|
+| NFR-T-01 | El sistema DEBERÁ mantener una cobertura de pruebas unitarias e integración de al menos 90 % de líneas y 90 % de ramas. | 0004 |
+| NFR-T-02 | El sistema DEBERÁ mantener un puntaje de mutación de al menos 90 % medido con Stryker.NET. | 0004 |
+| NFR-T-03 | Cuando se despliegue una versión, el sistema DEBERÁ ejecutar pruebas de smoke contra el entorno y DEBERÁ marcar el despliegue como fallido si alguna falla. | 0004 |
+| NFR-T-04 | Las pruebas de integración DEBERÁN ejecutar la Api completa en memoria con DynamoDB Local y Bedrock simulado, sin llamar a AWS real. | 0004 |
+| NFR-T-05 | El sistema DEBERÁ autenticar a los usuarios con Amazon Cognito usando Authorization Code con PKCE y MFA obligatorio. | 0003 |
+| NFR-T-06 | Cuando un usuario acceda a un recurso, el sistema DEBERÁ verificar que le pertenece antes de leerlo o modificarlo. | 0003 |
+| NFR-T-07 | El sistema DEBERÁ filtrar el tráfico con AWS WAF regional usando reglas administradas y una regla de tasa por IP. | 0003 |
+| NFR-T-08 | Si un cliente supera su cuota, entonces el sistema DEBERÁ rechazar las solicitudes excedentes con estado 429. | 0003 |
+| NFR-T-09 | El sistema DEBERÁ cifrar los datos en reposo con una llave KMS administrada por el cliente con rotación y en tránsito con TLS 1.2 o superior. | 0003 |
+| NFR-T-10 | Si una solicitud tiene campos desconocidos, tipos inválidos o un cuerpo mayor a 16 KB, entonces el sistema DEBERÁ rechazarla con estado 400. | 0003 |
+| NFR-T-11 | El sistema DEBERÁ responder con los encabezados HSTS, `X-Content-Type-Options`, `Content-Security-Policy` y `Cache-Control: no-store` en respuestas con datos del usuario. | 0003 |
+| NFR-T-12 | Si ocurre una condición no controlada, entonces el sistema DEBERÁ fallar cerrado y responder 500 genérico con `solicitudId`, sin trazas ni detalles internos. | 0003 |
+| NFR-T-13 | Cuando se cree o modifique un recurso, el sistema DEBERÁ registrar un evento de auditoría sin datos personales y DEBERÁ alertar ante errores 5xx, picos de 4xx y bloqueos de WAF. | 0003 |
+| NFR-T-14 | El sistema DEBERÁ usar dependencias con versión fija, sin vulnerabilidades altas o críticas, y DEBERÁ generar un SBOM por versión. | 0003 |
+| NFR-T-15 | Cuando se proponga un cambio, el sistema DEBERÁ ejecutar escaneo de secretos y análisis estático, y DEBERÁ bloquear el cambio ante hallazgos altos o críticos. | 0003 |
+| NFR-T-16 | El sistema DEBERÁ tratar la salida del modelo como no confiable, validarla contra esquema y aplicar Bedrock Guardrails a la entrada. | 0003 |
+| NFR-T-17 | El sistema DEBERÁ cachear lecturas repetibles en dos niveles con claves aisladas por usuario y DEBERÁ invalidarlas al escribir. | 0005 |
+| NFR-T-18 | Cuando una operación de creación reciba un `Idempotency-Key` repetido, el sistema DEBERÁ devolver el resultado original sin repetir efectos. | 0005 |
+| NFR-T-19 | El sistema DEBERÁ mantener los servicios sin estado y con concurrencia máxima configurada para escalar horizontalmente con techo de costo. | 0005 |
+| NFR-T-20 | El sistema DEBERÁ pasar cdk-nag AwsSolutions sin errores y con toda supresión justificada. | 0003 |
+| NFR-T-21 | Donde existan secretos, el sistema DEBERÁ guardarlos en AWS Secrets Manager o SSM SecureString cifrados con KMS. | 0003 |
+| NFR-T-22 | El sistema DEBERÁ otorgar a cada rol solo las acciones y recursos que necesita, sin comodines de acción. | 0003 |

@@ -14,6 +14,8 @@
 
 - [ ] `CorteLimpio.Architecture.Tests` en verde: Domain y Application sin dependencias de AWS ni ASP.NET Core.
 - [ ] Ningún controlador contiene lógica de negocio; todo pasa por casos de uso de Application.
+- [ ] Ninguna clave de caché con datos de usuario omite el hash del usuario.
+- [ ] Ningún log contiene descripciones completas, tokens ni datos personales.
 - [ ] El modelo nunca recibe ni devuelve precios.
 - [ ] Una partida con datos faltantes nunca tiene valores inventados.
 - [ ] La plantilla de CDK no contiene VPC, NAT Gateway, ElastiCache, RDS ni EC2.
@@ -25,8 +27,13 @@
 ## Definition of Done (DoD)
 
 - [ ] Todas las tareas de `tasks.md` están completas.
-- [ ] CA-001-01 a CA-001-13 verificados.
+- [ ] CA-001-01 a CA-001-21 verificados.
 - [ ] `dotnet build` sin advertencias nuevas y pruebas en verde.
+- [ ] Cobertura ≥ 90 % de líneas y ≥ 90 % de ramas (ReportGenerator).
+- [ ] Puntaje de mutación ≥ 90 % (Stryker.NET).
+- [ ] Pruebas de integración y de smoke en verde.
+- [ ] Matriz OWASP del plan verificada; sin vulnerabilidades altas o críticas en dependencias, secretos ni SAST.
+- [ ] cdk-nag sin errores.
 - [ ] No hay secretos en el diff.
 - [ ] `specs/requirements.md` y `memory.md` actualizados.
 - [ ] Commits pequeños con Conventional Commits.
@@ -48,4 +55,14 @@
 | CA-001-11 | |
 | CA-001-12 | |
 | CA-001-13 | |
+| CA-001-14 | |
+| CA-001-15 | |
+| CA-001-16 | |
+| CA-001-17 | |
+| CA-001-18 | |
+| CA-001-19 | |
+| CA-001-20 | |
+| CA-001-21 | |
 | NFR-001-04 (p95) | |
+| Cobertura de líneas y ramas | |
+| Puntaje de mutación | |

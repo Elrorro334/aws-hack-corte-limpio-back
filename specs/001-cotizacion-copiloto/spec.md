@@ -18,11 +18,13 @@ En talleres de vidriería y cancelería la cotización se hace a mano: el encarg
 - Calcular área de vidrio, metros lineales de perfil, importes, IVA y total con el catálogo de precios persistido.
 - Guardar, consultar y editar cotizaciones en DynamoDB.
 - Consultar el catálogo de precios vigente.
-- Infraestructura serverless con CDK en `us-east-2`.
+- Autenticación con Amazon Cognito y aislamiento de cotizaciones por usuario.
+- Caché en servidor de catálogo, cotizaciones e interpretaciones del modelo.
+- Infraestructura serverless con CDK en `us-east-2`, con WAF, KMS y alarmas.
 
 ### Fuera
 
-- Autenticación de usuarios y multi-taller (spec futura).
+- Multi-taller con varios usuarios y roles por taller (spec futura).
 - Optimización avanzada de cortes y aprovechamiento de tramos (spec futura).
 - Exportación a PDF, envío por WhatsApp o correo (spec futura).
 - Administración del catálogo desde la interfaz (en el MVP se carga por script de semilla).
@@ -62,15 +64,23 @@ En talleres de vidriería y cancelería la cotización se hace a mano: el encarg
 | ID | Requisito |
 |----|-----------|
 | NFR-001-01 | El sistema DEBERÁ desplegar todos sus recursos en la región `us-east-2` mediante AWS CDK en C#. |
-| NFR-001-02 | El sistema DEBERÁ usar solo recursos de pago por uso: API Gateway HTTP API, Lambda, DynamoDB on-demand y Bedrock bajo demanda. |
+| NFR-001-02 | El sistema DEBERÁ usar solo recursos sin cargo por hora: API Gateway REST API, Lambda, DynamoDB on-demand, Cognito y Bedrock bajo demanda, más las excepciones mensuales de WAF y KMS del ADR-0003. |
 | NFR-001-03 | El sistema DEBERÁ leer el modelo de Bedrock, el nombre de la tabla, la tasa de IVA y los orígenes CORS desde variables de entorno, sin valores sensibles en el código. |
 | NFR-001-04 | Cuando se genere un borrador con una descripción de hasta 5 partidas, el sistema DEBERÁ responder en menos de 15 segundos en el percentil 95. |
 | NFR-001-05 | Si Bedrock falla, excede 12 segundos o devuelve una salida que no cumple el esquema, entonces el sistema DEBERÁ responder con estado 503 y el código `COPILOTO_NO_DISPONIBLE`, sin exponer detalles internos. |
 | NFR-001-06 | Si la descripción está vacía o supera 2000 caracteres, entonces el sistema DEBERÁ responder con estado 400 y el código `DESCRIPCION_INVALIDA` sin invocar Bedrock. |
-| NFR-001-07 | El sistema DEBERÁ limitar las solicitudes con throttling de API Gateway y aceptar CORS solo de los orígenes configurados. |
+| NFR-001-07 | El sistema DEBERÁ proteger la API con AWS WAF regional, throttling de API Gateway y CORS limitado a los orígenes configurados. |
 | NFR-001-08 | El rol de la Lambda DEBERÁ tener solo permisos para invocar el modelo configurado y leer y escribir en la tabla del proyecto. |
 | NFR-001-09 | El sistema DEBERÁ registrar logs estructurados con identificador de solicitud y latencia de Bedrock, con retención de 7 días. |
 | NFR-001-10 | Todas las respuestas de error DEBERÁN seguir el esquema `Error` del contrato, con `codigo` y `mensaje` en español. |
+| NFR-001-11 | Si una solicitud a un endpoint distinto de `/v1/salud` no trae un JWT de Cognito válido, entonces el sistema DEBERÁ responder con estado 401 y el código `NO_AUTENTICADO`. |
+| NFR-001-12 | Cuando un usuario consulte o edite una cotización que no le pertenece, el sistema DEBERÁ responder con estado 404 y `COTIZACION_NO_ENCONTRADA`, sin revelar que existe. |
+| NFR-001-13 | Cuando se reciba `POST /v1/cotizaciones/borradores` con un `Idempotency-Key` ya usado por el mismo usuario en las últimas 24 horas, el sistema DEBERÁ devolver la misma cotización sin invocar Bedrock ni crear otra. |
+| NFR-001-14 | Mientras una entrada de caché siga vigente, el sistema DEBERÁ servir el catálogo y las cotizaciones desde la caché de dos niveles, y DEBERÁ invalidar la entrada de una cotización al actualizar sus partidas. |
+| NFR-001-15 | Cuando se repita una descripción con la misma versión de prompt y modelo, el sistema DEBERÁ reutilizar la interpretación en caché sin invocar Bedrock y DEBERÁ recalcular los importes con el catálogo vigente. |
+| NFR-001-16 | Si Amazon Bedrock Guardrails bloquea la descripción, entonces el sistema DEBERÁ responder con estado 422 y el código `CONTENIDO_NO_PERMITIDO`. |
+| NFR-001-17 | Si un cliente excede la cuota de solicitudes, entonces el sistema DEBERÁ responder con estado 429 y el código `LIMITE_EXCEDIDO`. |
+| NFR-001-18 | El sistema DEBERÁ cumplir todos los NFR transversales `NFR-T-*` de `specs/requirements.md`. |
 
 ## 6. Criterios de aceptación
 
@@ -89,6 +99,14 @@ En talleres de vidriería y cancelería la cotización se hace a mano: el encarg
 | CA-001-11 | NFR-001-06 | Dada una descripción de 2001 caracteres, cuando se envía, entonces la respuesta es 400 con `DESCRIPCION_INVALIDA` y no hay invocación a Bedrock en logs. |
 | CA-001-12 | NFR-001-01, NFR-001-02, NFR-001-08 | Cuando se ejecuta `cdk synth`, la plantilla solo contiene recursos permitidos en `us-east-2` y el rol de Lambda no tiene comodines de acción. |
 | CA-001-13 | NFR-001-03 | Una búsqueda de patrones de secretos en el repositorio no encuentra coincidencias. |
+| CA-001-14 | NFR-001-11 | Dada una solicitud sin token o con token expirado a `/v1/catalogo`, la respuesta es 401 con `NO_AUTENTICADO`. |
+| CA-001-15 | NFR-001-12 | Dada una cotización del usuario A, cuando el usuario B la consulta o edita, la respuesta es 404. |
+| CA-001-16 | NFR-001-13 | Dado un `Idempotency-Key` repetido, cuando se envía dos veces el mismo borrador, se devuelve el mismo `id` y Bedrock se invoca una sola vez. |
+| CA-001-17 | NFR-001-14 | Dada una cotización consultada dos veces, la segunda lectura no llega a DynamoDB; tras actualizar partidas, la siguiente lectura refleja el cambio. |
+| CA-001-18 | NFR-001-15 | Dada la misma descripción enviada por segunda vez, Bedrock no se invoca y los importes usan el catálogo vigente. |
+| CA-001-19 | NFR-001-16 | Dada una descripción con un intento de inyección de prompt bloqueado por el guardrail, la respuesta es 422 con `CONTENIDO_NO_PERMITIDO`. |
+| CA-001-20 | NFR-001-17 | Al superar la cuota configurada, la respuesta es 429 con `LIMITE_EXCEDIDO`. |
+| CA-001-21 | NFR-001-18 | `pwsh scripts/calidad.ps1` termina en verde con cobertura y mutación ≥ 90 %, y las pruebas de smoke pasan contra el entorno desplegado. |
 
 ## 7. Preguntas abiertas
 

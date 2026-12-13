@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Corte Limpio API
-  version: 0.1.0
+  version: 0.2.0
   description: Contrato del flujo de cotización asistida (spec 001). El backend es dueño de este contrato.
 servers:
   - url: "{apiBaseUrl}"
@@ -9,6 +9,8 @@ servers:
       apiBaseUrl:
         default: http://localhost:5078
         description: URL base del HTTP API desplegado en us-east-2, entregada por variable de entorno.
+security:
+  - cognito: []
 tags:
   - name: Cotizaciones
   - name: Catalogo
@@ -19,6 +21,7 @@ paths:
       tags: [Salud]
       operationId: obtenerSalud
       summary: Estado del servicio sin dependencias externas
+      security: []
       responses:
         "200":
           description: Servicio disponible
@@ -38,6 +41,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Catalogo"
+        "401":
+          $ref: "#/components/responses/NoAutenticado"
+        "429":
+          $ref: "#/components/responses/LimiteExcedido"
         "500":
           $ref: "#/components/responses/ErrorInterno"
   /v1/cotizaciones/borradores:
@@ -45,6 +52,8 @@ paths:
       tags: [Cotizaciones]
       operationId: generarBorrador
       summary: Interpreta una descripción y guarda un borrador de cotización
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
         content:
@@ -68,8 +77,14 @@ paths:
                 $ref: "#/components/schemas/Cotizacion"
         "400":
           $ref: "#/components/responses/SolicitudInvalida"
+        "422":
+          $ref: "#/components/responses/ContenidoNoPermitido"
         "503":
           $ref: "#/components/responses/CopilotoNoDisponible"
+        "401":
+          $ref: "#/components/responses/NoAutenticado"
+        "429":
+          $ref: "#/components/responses/LimiteExcedido"
         "500":
           $ref: "#/components/responses/ErrorInterno"
   /v1/cotizaciones/{id}:
@@ -88,6 +103,10 @@ paths:
                 $ref: "#/components/schemas/Cotizacion"
         "404":
           $ref: "#/components/responses/NoEncontrada"
+        "401":
+          $ref: "#/components/responses/NoAutenticado"
+        "429":
+          $ref: "#/components/responses/LimiteExcedido"
         "500":
           $ref: "#/components/responses/ErrorInterno"
   /v1/cotizaciones/{id}/partidas:
@@ -120,10 +139,32 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/NoAutenticado"
+        "429":
+          $ref: "#/components/responses/LimiteExcedido"
         "500":
           $ref: "#/components/responses/ErrorInterno"
 components:
+  securitySchemes:
+    cognito:
+      type: oauth2
+      description: Amazon Cognito User Pool. Authorization Code con PKCE; se envía el access token como Bearer.
+      flows:
+        authorizationCode:
+          authorizationUrl: "{cognitoDomain}/oauth2/authorize"
+          tokenUrl: "{cognitoDomain}/oauth2/token"
+          scopes:
+            openid: Identidad del usuario
   parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Clave única por intento de creación. Se respeta durante 24 horas por usuario.
     CotizacionId:
       name: id
       in: path
@@ -133,6 +174,37 @@ components:
         pattern: "^[0-9A-HJKMNP-TV-Z]{26}$"
       description: Identificador ULID de la cotización
   responses:
+    NoAutenticado:
+      description: Falta el token o no es válido
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            codigo: NO_AUTENTICADO
+            mensaje: Inicia sesión para continuar.
+    LimiteExcedido:
+      description: Se superó la cuota de solicitudes
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            codigo: LIMITE_EXCEDIDO
+            mensaje: Demasiadas solicitudes. Intenta más tarde.
+    ContenidoNoPermitido:
+      description: La descripción fue bloqueada por las políticas de contenido
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            codigo: CONTENIDO_NO_PERMITIDO
+            mensaje: La descripción contiene contenido no permitido.
     SolicitudInvalida:
       description: Datos de entrada inválidos
       content:
@@ -178,6 +250,7 @@ components:
           type: string
     GenerarBorradorSolicitud:
       type: object
+      additionalProperties: false
       required: [descripcion]
       properties:
         descripcion:
@@ -189,6 +262,7 @@ components:
           maxLength: 120
     ActualizarPartidasSolicitud:
       type: object
+      additionalProperties: false
       required: [partidas]
       properties:
         partidas:
@@ -199,6 +273,7 @@ components:
             $ref: "#/components/schemas/PartidaEntrada"
     PartidaEntrada:
       type: object
+      additionalProperties: false
       required: [tipoPieza, cantidad]
       properties:
         id:
@@ -329,6 +404,10 @@ components:
             - COTIZACION_NO_ENCONTRADA
             - COTIZACION_NO_EDITABLE
             - COPILOTO_NO_DISPONIBLE
+            - CONTENIDO_NO_PERMITIDO
+            - NO_AUTENTICADO
+            - LIMITE_EXCEDIDO
+            - IDEMPOTENCIA_EN_CONFLICTO
             - ERROR_INTERNO
         mensaje:
           type: string

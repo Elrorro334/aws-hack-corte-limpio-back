@@ -19,7 +19,7 @@ Desarrollo guiado por especificaciones (SDD). Cada funcionalidad vive en `specs/
 
 Se crean solo cuando se decida trabajar en ellas.
 
-- Autenticación de talleres con Amazon Cognito.
+- Multi-taller con roles (la autenticación base ya está en la spec 001).
 - Optimización de cortes de perfiles y hojas de vidrio.
 - Exportación de cotización a PDF y envío al cliente.
 - Administración del catálogo de precios desde la interfaz.
