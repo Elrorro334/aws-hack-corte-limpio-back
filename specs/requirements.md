@@ -82,6 +82,39 @@ Estados: Propuesto · Aprobado · Implementado · Verificado · Retirado.
 | NFR-003-05 | Logo y `Settings` como recursos incrustados | 003 | Implementado | T-006, T-007 |
 | NFR-003-06 | Sin costo por hora ni costo adicional | 003 | Implementado | T-003 |
 
+## Spec 004 (borrador)
+
+| ID | Resumen | Spec | Estado | Tareas |
+|----|---------|------|--------|--------|
+| FR-004-01 | Listar solo las cotizaciones del usuario, de la más reciente a la más antigua | 004 | Propuesto | T-005, T-007, T-008 |
+| FR-004-02 | Paginación con `limite` (1 a 50, 20 por defecto) y `siguienteCursor` | 004 | Propuesto | T-005, T-007 |
+| FR-004-03 | Página siguiente sin repetir ni omitir | 004 | Propuesto | T-007 |
+| FR-004-04 | Resumen con partidas, pendientes, total y descripción corta | 004 | Propuesto | T-003, T-008 |
+| FR-004-05 | `total` tomado de lo guardado, sin recalcular | 004 | Propuesto | T-003 |
+| FR-004-06 | Filtro de activas o archivadas | 004 | Propuesto | T-007, T-008 |
+| FR-004-07 | Lista vacía con 200 y sin cursor | 004 | Propuesto | T-007, T-008 |
+| FR-004-08 | Archivar con `archivadaEn` en UTC | 004 | Propuesto | T-002, T-005, T-008 |
+| FR-004-09 | Restaurar una cotización archivada | 004 | Propuesto | T-002, T-005, T-008 |
+| FR-004-10 | Archivar y restaurar idempotentes | 004 | Propuesto | T-002 |
+| FR-004-11 | `archivada` y `archivadaEn` en la cotización | 004 | Propuesto | T-001, T-006 |
+| FR-004-12 | 409 `COTIZACION_NO_EDITABLE` al editar una archivada | 004 | Propuesto | T-002, T-008 |
+| NFR-004-01 | Partición derivada solo del `sub` del token | 004 | Propuesto | T-005, T-007 |
+| NFR-004-02 | 404 indistinto para cotizaciones ajenas | 004 | Propuesto | T-008 |
+| NFR-004-03 | Cursor opaco validado (base64url, v1, ULID, 128 caracteres) | 004 | Propuesto | T-004 |
+| NFR-004-04 | 400 `PARAMETROS_INVALIDOS` para parámetros inválidos o desconocidos | 004 | Propuesto | T-008 |
+| NFR-004-05 | Cuerpo de archivo estricto de 1 KB | 004 | Propuesto | T-008 |
+| NFR-004-06 | Query por partición con bucle de máximo 5 lecturas, sin Scan | 004 | Propuesto | T-007 |
+| NFR-004-07 | Sin índices ni cambios de tabla ni costo por hora | 004 | Propuesto | T-010 |
+| NFR-004-08 | Ítems anteriores sin atributo se leen como activos | 004 | Propuesto | T-006 |
+| NFR-004-09 | `no-store` y sin caché compartida de la lista | 004 | Propuesto | T-008 |
+| NFR-004-10 | Auditoría de archivar y restaurar sin datos personales | 004 | Propuesto | T-005 |
+| NFR-004-11 | Autorizador, validador y WAF; IAM sin cambios | 004 | Propuesto | T-009, T-010 |
+| NFR-004-12 | p95 menor a 1 s para 20 cotizaciones | 004 | Propuesto | T-014 |
+| NFR-004-13 | Contrato 0.3.0 solo aditivo | 004 | Propuesto | T-001, T-013 |
+| NFR-004-14 | DTOs explícitos, sin entidad ni atributos internos | 004 | Propuesto | T-008 |
+| NFR-004-15 | Fechas con `IReloj` / `TimeProvider` | 004 | Propuesto | T-002, T-005 |
+| NFR-004-16 | Managed login con la paleta del logo | 004 | Propuesto | T-016 |
+
 ## Transversales (aplican a toda spec)
 
 Redactados en EARS. Toda spec los hereda (constitución P12, P13 y P14).
