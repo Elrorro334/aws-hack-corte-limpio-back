@@ -47,8 +47,11 @@ public sealed class BusquedaYResumenApiTests : IDisposable
         return cliente;
     }
 
-    private Task<HttpResponseMessage> Buscar(string json, string? usuario = "usuario-a") =>
-        Cliente(usuario).PostAsync(Busquedas, new StringContent(json, Encoding.UTF8, "application/json"), Ct);
+    private async Task<HttpResponseMessage> Buscar(string json, string? usuario = "usuario-a")
+    {
+        using var contenido = new StringContent(json, Encoding.UTF8, "application/json");
+        return await Cliente(usuario).PostAsync(Busquedas, contenido, Ct);
+    }
 
     private static async Task<JsonObject> Json(HttpResponseMessage respuesta) =>
         (await respuesta.Content.ReadFromJsonAsync<JsonObject>(Ct))!;
@@ -211,8 +214,8 @@ public sealed class BusquedaYResumenApiTests : IDisposable
     [Fact]
     public async Task BusquedaNoAceptaParametrosEnLaUrl()
     {
-        using var respuesta = await Cliente().PostAsync(
-            Busquedas + "?q=martinez", new StringContent("{}", Encoding.UTF8, "application/json"), Ct);
+        using var contenido = new StringContent("{}", Encoding.UTF8, "application/json");
+        using var respuesta = await Cliente().PostAsync(Busquedas + "?q=martinez", contenido, Ct);
 
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
     }
