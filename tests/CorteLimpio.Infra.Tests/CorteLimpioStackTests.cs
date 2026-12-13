@@ -469,6 +469,14 @@ public sealed class CorteLimpioStackTests
     }
 
     [Fact]
+    public void CA_003_08_PlantillaSintetizadaPesaMenosDeUnMegabyte()
+    {
+        var bytes = System.Text.Encoding.UTF8.GetByteCount(PlantillaStack.Json.ToJsonString());
+
+        Assert.True(bytes < 1_000_000, $"La plantilla pesa {bytes} bytes y supera el límite de 1 000 000 bytes.");
+    }
+
+    [Fact]
     public void T_030_SinUrlsDeCallback_Lanza()
     {
         Assert.Throws<ArgumentException>(() => PlantillaStack.Crear(new ConfiguracionStack { UrlsCallback = [] }));
