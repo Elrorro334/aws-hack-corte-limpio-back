@@ -78,7 +78,18 @@ public sealed class Identidad : Construct
         {
             UserPoolId = UserPool.UserPoolId,
             ClientId = Cliente.UserPoolClientId,
-            UseCognitoProvidedValues = true
+            UseCognitoProvidedValues = false,
+            Settings = RecursosIncrustados.Json("managed-login-settings.json"),
+            Assets = new object[]
+            {
+                new CfnManagedLoginBranding.AssetTypeProperty
+                {
+                    Category = "FORM_LOGO",
+                    ColorMode = "LIGHT",
+                    Extension = "PNG",
+                    Bytes = Convert.ToBase64String(RecursosIncrustados.Bytes("logo-corte-limpio.png"))
+                }
+            }
         });
         Marca.Node.AddDependency(Dominio);
 
