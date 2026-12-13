@@ -115,6 +115,36 @@ Estados: Propuesto · Aprobado · Implementado · Verificado · Retirado.
 | NFR-004-15 | Fechas con `IReloj` / `TimeProvider` | 004 | Implementado | T-002, T-005 |
 | NFR-004-16 | Managed login con la paleta del logo | 004 | Implementado | T-016 |
 
+## Spec 005 (borrador)
+
+| ID | Resumen | Spec | Estado | Tareas |
+|----|---------|------|--------|--------|
+| FR-005-01 | Búsqueda con todos los filtros combinados | 005 | Propuesto | T-004, T-008, T-009 |
+| FR-005-02 | Texto en cliente o descripción, normalizado | 005 | Propuesto | T-002, T-004 |
+| FR-005-03 | Filtro de estado | 005 | Propuesto | T-004 |
+| FR-005-04 | Rango de fechas en hora de CDMX | 005 | Propuesto | T-003, T-007 |
+| FR-005-05 | Activas o archivadas | 005 | Propuesto | T-004 |
+| FR-005-06 | Paginación con cursor | 005 | Propuesto | T-006, T-008 |
+| FR-005-07 | `revisionCompleta: false` al llegar al tope | 005 | Propuesto | T-008 |
+| FR-005-08 | Resumen con contadores y mes en curso | 005 | Propuesto | T-005, T-008, T-009 |
+| FR-005-09 | Suma `decimal` de totales guardados | 005 | Propuesto | T-005 |
+| FR-005-10 | Resumen parcial con `completo: false` | 005 | Propuesto | T-008 |
+| FR-005-11 | Usuario sin cotizaciones | 005 | Propuesto | T-005, T-009 |
+| NFR-005-01 | Partición solo del token | 005 | Propuesto | T-007, T-009 |
+| NFR-005-02 | Validación estricta, 400 sin consultar DynamoDB | 005 | Propuesto | T-006, T-009 |
+| NFR-005-03 | Cursor ligado a los filtros | 005 | Propuesto | T-006 |
+| NFR-005-04 | Rango de ULID en la condición de clave, sin Scan | 005 | Propuesto | T-003, T-007 |
+| NFR-005-05 | Texto y estado filtrados en la Lambda | 005 | Propuesto | T-004, T-008 |
+| NFR-005-06 | Tope de 10 lecturas | 005 | Propuesto | T-007 |
+| NFR-005-07 | Sin atributos, índices, migraciones ni cambios de IAM | 005 | Propuesto | T-011 |
+| NFR-005-08 | `private, no-store` y sin caché compartida | 005 | Propuesto | T-009 |
+| NFR-005-09 | Logs sin texto buscado ni datos del cliente | 005 | Propuesto | T-008 |
+| NFR-005-10 | Autorizador, validador y `/resumen` antes de `{id}` | 005 | Propuesto | T-009, T-010 |
+| NFR-005-11 | Fechas con `IReloj` y `TimeZoneInfo` | 005 | Propuesto | T-003, T-005 |
+| NFR-005-12 | p95 de búsqueda y resumen | 005 | Propuesto | T-013 |
+| NFR-005-13 | Contrato 0.4.0 aditivo | 005 | Propuesto | T-001 |
+| NFR-005-14 | DTOs `sealed record` y asincronía con `CancellationToken` | 005 | Propuesto | T-009 |
+
 ## Transversales (aplican a toda spec)
 
 Redactados en EARS. Toda spec los hereda (constitución P12, P13 y P14).
