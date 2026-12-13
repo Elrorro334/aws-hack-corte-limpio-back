@@ -6,7 +6,7 @@
 
 - Fase: arranque. Estructura documental SDD creada y spec `001-cotizacion-copiloto` activa en estado Borrador.
 - Código: fases 0 a 4 de la spec 001 implementadas (T-001 a T-020, más avances parciales de T-024, T-033 y T-038). Domain con `Result`, `Medida`, `Dinero`, catálogo, `Cotizacion` y `CalculadoraCotizacion`; Application con los cuatro casos de uso; Infrastructure con opciones validadas, ULID, repositorios DynamoDB y Bedrock Converse con la herramienta `registrar_partidas`; Api con salud, catálogo, cotizaciones, mapeo de errores, CORS y hosting Lambda. CDK con constructs `Seguridad` (llave KMS), `Datos`, `Copiloto`, `Api` e `Identidad` (T-021 a T-023, T-030); la Lambda valida el JWT de Cognito, aplica encabezados de seguridad y limita el cuerpo a 16 KB (T-034). `cdk synth` correcto y sin desplegar.
-- Calidad: 345 pruebas en verde; cobertura de 99.3 % de líneas y 94.1 % de ramas. Stryker aún no se ha ejecutado.
+- Calidad: 419 pruebas en verde; cobertura de 99.4 % de líneas y 94.7 % de ramas; mutación ≥ 90 % en las cuatro capas (Domain 91.25 %, Application 99.37 %, Infrastructure 93.19 %, Api 94.05 %).
 - Fases 0 a 5 subidas a `origin/chore/estructura-base`; Cognito y JWT sin commit, pendientes de revisión del usuario.
 - También listos WAF (T-029), guardrail (T-038), idempotencia (T-037) y cuotas (T-039).
 - Siguiente paso: el primer `cdk deploy` (T-025) desde `main`, con `callbackUrls`, `logoutUrls` y `corsOrigins` del dominio real del front.
@@ -55,6 +55,7 @@
 | D18 | RAG sobre manuales técnicos de aluminio, vidrio y herrajes como spec 002: Bedrock Knowledge Bases + Cohere Embed v4 (`us.cohere.embed-v4:0`) + Amazon S3 Vectors en `us-east-2`. Sin OpenSearch Serverless por su cargo por hora. Se implementa después de la spec 001. | ADR-0008 (propuesto), spec 002 |
 | D19 | ~~Modelo por defecto `us.amazon.nova-2-lite-v1:0`~~. Reemplazada por D20. Modelo `us.amazon.nova-2-lite-v1:0` (probado con Converse en `us-east-2`, 563 ms). Haiku 5.5 dio `AccessDeniedException` en la cuenta y queda como opción futura. Cohere Embed v4 probado: 1536 dimensiones. | ADR-0009 |
 | D20 | Modelo por defecto `us.anthropic.claude-haiku-4-5-20251001-v1:0`: probado con Converse en `us-east-2` (354 ms simple, 1544 ms con `registrar_partidas` forzada, cumpliendo CA-001-01 y CA-001-02). Solo Haiku 5.5 está bloqueado en la cuenta. IAM: perfil de inferencia en `us-east-2` y `foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0` con región `*`. Nova 2 Lite queda como alternativa sin cambiar código. | ADR-0010 |
+| D21 | La configuración de la Lambda vive en SSM Parameter Store bajo `/corte-limpio` (parámetros `String` creados por CDK); la función solo recibe `CONFIG_SSM_PATH` y la lee al arrancar con `GetParametersByPath`. Sin secretos; si aparece uno, irá como `SecureString` con la llave KMS. | ADR-0011 |
 
 ## Bloqueos y riesgos abiertos
 
@@ -62,11 +63,14 @@
 - Spec 002: verificar que Knowledge Bases acepte Cohere Embed v4 con S3 Vectors en `us-east-2` y definir qué manuales tienen derechos de uso.
 - Confirmar el dominio final del frontend para CORS.
 - El alcance de seguridad y la mutación al 90 % aumentan el trabajo antes del 14 de diciembre; priorizar el flujo de borrador de punta a punta.
-- Pendiente: pipeline de CI que ejecute `scripts/calidad.ps1`, gitleaks y CodeQL.
+- Pendiente del dueño de la cuenta antes del primer despliegue: bootstrap de CDK, stack `CorteLimpioDespliegue`, entorno `produccion` en GitHub y protección de `main` (`docs/ci-cd.md`).
+- Cuota de concurrencia de Lambda en 10: con concurrencia reservada el despliegue falla.
 - Para ejecutar localmente con `dotnet run`, los endpoints que usan AWS necesitan credenciales (`aws login`), una tabla `corte-limpio-dev` (o `TABLE_NAME`) con la semilla, y acceso a Haiku 4.5 en `us-east-2`. Sin `COGNITO_AUTHORITY` en `Development` se usa `USUARIO_DESARROLLO`. Sin credenciales, el borrador responde 500 porque el cliente de Bedrock no se puede construir.
 
 ## Bitácora
 
+- 2026-12-13: CI/CD con GitHub Actions y OIDC (`docs/ci-cd.md`). Verificado en la cuenta: no hay bootstrap de CDK en `us-east-2`, no hay proveedor OIDC de GitHub y la cuota de concurrencia de Lambda es 10, así que el despliegue usa `reservedConcurrency=0` hasta pedir aumento.
+- 2026-12-13: configuración de la Lambda movida de variables de entorno a SSM Parameter Store (ADR-0011).
 - 2026-12-13: WAF regional (T-029), guardrail de Bedrock (T-038), idempotencia de borradores (T-037) y cuota por usuario con 429 (T-039). Contrato 0.2.1 con el 409 `IDEMPOTENCIA_EN_CONFLICTO`; URL de cierre de sesión de Cognito alineada con `/sesion-cerrada` del front.
 - 2026-12-13: Cognito (T-030) con MFA TOTP, cliente público con Authorization Code y autorizador en la REST API; validación del JWT de acceso en la Lambda, encabezados de seguridad y límite de 16 KB (T-034).
 - 2026-12-13: Haiku 4.5 verificado en `us-east-2`; pasa a ser el modelo por defecto (ADR-0010) y el rol IAM se ajusta a su perfil y modelo base.
