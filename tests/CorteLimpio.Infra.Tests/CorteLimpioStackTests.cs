@@ -4,6 +4,7 @@ using Xunit;
 
 namespace CorteLimpio.Infra.Tests;
 
+[Collection(PlantillaStack.Coleccion)]
 public sealed class CorteLimpioStackTests
 {
     private static readonly string[] TiposPermitidos =
@@ -11,6 +12,7 @@ public sealed class CorteLimpioStackTests
         "AWS::KMS::Key",
         "AWS::DynamoDB::GlobalTable",
         "AWS::Lambda::Function",
+        "AWS::SSM::Parameter",
         "AWS::Lambda::Permission",
         "AWS::Logs::LogGroup",
         "AWS::IAM::Role",
@@ -122,15 +124,11 @@ public sealed class CorteLimpioStackTests
             ["ReservedConcurrentExecutions"] = 5,
             ["Environment"] = new Dictionary<string, object>
             {
-                ["Variables"] = Match.ObjectLike(new Dictionary<string, object>
+                ["Variables"] = new Dictionary<string, object>
                 {
                     ["ASPNETCORE_ENVIRONMENT"] = "Production",
-                    ["BEDROCK_MODEL_ID"] = "us.anthropic.claude-haiku-4-5-20251001-v1:0",
-                    ["IVA_TASA"] = "0.16",
-                    ["CORS_ORIGINS"] = "http://localhost:3000",
-                    ["TABLE_NAME"] = Match.AnyValue(),
-                    ["CACHE_TABLE_NAME"] = Match.AnyValue()
-                })
+                    ["CONFIG_SSM_PATH"] = "/corte-limpio"
+                }
             }
         });
     }
@@ -459,11 +457,8 @@ public sealed class CorteLimpioStackTests
     [Fact]
     public void T_034_LambdaRecibeEmisorYClienteDeCognito()
     {
-        var funcion = Assert.Single(PlantillaStack.Recursos(PlantillaStack.Json, "AWS::Lambda::Function"));
-        var variables = funcion["Properties"]!["Environment"]!["Variables"]!.AsObject();
-
-        Assert.Contains("cognito-idp.us-east-2.amazonaws.com", variables["COGNITO_AUTHORITY"]!.ToJsonString(), StringComparison.Ordinal);
-        Assert.NotNull(variables["COGNITO_CLIENT_ID"]);
+        Assert.Contains("cognito-idp.us-east-2.amazonaws.com", Parametro(PlantillaStack.Json, "COGNITO_AUTHORITY").ToJsonString(), StringComparison.Ordinal);
+        Assert.Contains("Ref", Parametro(PlantillaStack.Json, "COGNITO_CLIENT_ID").ToJsonString(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -552,9 +547,8 @@ public sealed class CorteLimpioStackTests
     [Fact]
     public void T_038_LambdaUsaLaVersionFijaDelGuardrailConPermisoAcotado()
     {
-        var variables = Assert.Single(PlantillaStack.Recursos(PlantillaStack.Json, "AWS::Lambda::Function"))["Properties"]!["Environment"]!["Variables"]!;
-        Assert.Contains("Fn::GetAtt", variables["BEDROCK_GUARDRAIL_ID"]!.ToJsonString(), StringComparison.Ordinal);
-        Assert.Contains("Version", variables["BEDROCK_GUARDRAIL_VERSION"]!.ToJsonString(), StringComparison.Ordinal);
+        Assert.Contains("Fn::GetAtt", Parametro(PlantillaStack.Json, "BEDROCK_GUARDRAIL_ID").ToJsonString(), StringComparison.Ordinal);
+        Assert.Contains("Version", Parametro(PlantillaStack.Json, "BEDROCK_GUARDRAIL_VERSION").ToJsonString(), StringComparison.Ordinal);
 
         var declaraciones = PlantillaStack.Recursos(PlantillaStack.Json, "AWS::IAM::Policy")
             .SelectMany(p => p["Properties"]!["PolicyDocument"]!["Statement"]!.AsArray())
@@ -567,17 +561,77 @@ public sealed class CorteLimpioStackTests
     [Fact]
     public void T_039_LambdaRecibeCuotaYTablaDeCache()
     {
-        var variables = Assert.Single(PlantillaStack.Recursos(PlantillaStack.Json, "AWS::Lambda::Function"))["Properties"]!["Environment"]!["Variables"]!;
-        Assert.Equal("30", (string?)variables["CUOTA_BORRADORES_POR_HORA"]);
-        Assert.NotNull(variables["CACHE_TABLE_NAME"]);
+        Assert.Equal("30", (string?)Parametro(PlantillaStack.Json, "CUOTA_BORRADORES_POR_HORA"));
+        Assert.Contains("Ref", Parametro(PlantillaStack.Json, "CACHE_TABLE_NAME").ToJsonString(), StringComparison.Ordinal);
 
-        var (plantilla, _) = PlantillaStack.Crear(new ConfiguracionStack { CuotaBorradoresPorHora = 5 });
+        var (_, json) = PlantillaStack.Crear(new ConfiguracionStack { CuotaBorradoresPorHora = 5 });
+        Assert.Equal("5", (string?)Parametro(json, "CUOTA_BORRADORES_POR_HORA"));
+    }
+
+    private static System.Text.Json.Nodes.JsonNode Parametro(System.Text.Json.Nodes.JsonObject json, string clave, string ruta = "/corte-limpio") =>
+        PlantillaStack.Recursos(json, "AWS::SSM::Parameter")
+            .Single(p => (string?)p["Properties"]!["Name"] == $"{ruta}/{clave}")["Properties"]!["Value"]!;
+
+    [Fact]
+    public void Configuracion_TodaEnSsmBajoLaRutaDelProyecto()
+    {
+        var parametros = PlantillaStack.Recursos(PlantillaStack.Json, "AWS::SSM::Parameter")
+            .Select(p => p["Properties"]!.AsObject())
+            .ToList();
+
+        Assert.Equal(
+            ["BEDROCK_GUARDRAIL_ID", "BEDROCK_GUARDRAIL_VERSION", "BEDROCK_MODEL_ID", "CACHE_TABLE_NAME", "COGNITO_AUTHORITY", "COGNITO_CLIENT_ID", "CORS_ORIGINS", "CUOTA_BORRADORES_POR_HORA", "IVA_TASA", "TABLE_NAME"],
+            parametros.Select(p => ((string)p["Name"]!)["/corte-limpio/".Length..]).Order(StringComparer.Ordinal));
+        Assert.All(parametros, p =>
+        {
+            Assert.Equal("String", (string?)p["Type"]);
+            Assert.Equal("Standard", (string?)p["Tier"]);
+        });
+
+        Assert.Equal("us.anthropic.claude-haiku-4-5-20251001-v1:0", (string?)Parametro(PlantillaStack.Json, "BEDROCK_MODEL_ID"));
+        Assert.Equal("0.16", (string?)Parametro(PlantillaStack.Json, "IVA_TASA"));
+        Assert.Equal("http://localhost:3000", (string?)Parametro(PlantillaStack.Json, "CORS_ORIGINS"));
+        Assert.Contains("Ref", Parametro(PlantillaStack.Json, "TABLE_NAME").ToJsonString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Configuracion_LambdaDependeDeLosParametros()
+    {
+        var funcion = Assert.Single(PlantillaStack.Recursos(PlantillaStack.Json, "AWS::Lambda::Function"));
+        var dependencias = funcion["DependsOn"]!.AsArray().Select(d => (string)d!).ToList();
+        var ids = PlantillaStack.Json.AsObject()["Resources"]!.AsObject()
+            .Where(r => (string?)r.Value!["Type"] == "AWS::SSM::Parameter")
+            .Select(r => r.Key);
+
+        Assert.All(ids, id => Assert.Contains(id, dependencias));
+    }
+
+    [Fact]
+    public void Configuracion_PermisoSoloParaLeerLaRutaDelProyecto()
+    {
+        var declaracion = Assert.Single(
+            PlantillaStack.Recursos(PlantillaStack.Json, "AWS::IAM::Policy")
+                .SelectMany(p => p["Properties"]!["PolicyDocument"]!["Statement"]!.AsArray()),
+            d => (string?)d!["Sid"] == "LeerConfiguracionSsm")!;
+
+        Assert.Equal("ssm:GetParametersByPath", (string?)declaracion["Action"]);
+        var recurso = declaracion["Resource"]!.ToJsonString();
+        Assert.Contains(":parameter/corte-limpio", recurso, StringComparison.Ordinal);
+        Assert.DoesNotContain("*", recurso, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Configuracion_RutaPersonalizable()
+    {
+        var (plantilla, json) = PlantillaStack.Crear(new ConfiguracionStack { RutaParametros = "/corte-limpio-demo" });
+
         plantilla.HasResourceProperties("AWS::Lambda::Function", new Dictionary<string, object>
         {
             ["Environment"] = new Dictionary<string, object>
             {
-                ["Variables"] = Match.ObjectLike(new Dictionary<string, object> { ["CUOTA_BORRADORES_POR_HORA"] = "5" })
+                ["Variables"] = Match.ObjectLike(new Dictionary<string, object> { ["CONFIG_SSM_PATH"] = "/corte-limpio-demo" })
             }
         });
+        Assert.Equal("0.16", (string?)Parametro(json, "IVA_TASA", "/corte-limpio-demo"));
     }
 }

@@ -3,6 +3,7 @@ using Amazon.CDK.AWS.APIGateway;
 using Amazon.CDK.AWS.IAM;
 using Amazon.CDK.AWS.KMS;
 using Amazon.CDK.AWS.Lambda;
+using Amazon.CDK.AWS.SSM;
 using Amazon.CDK.AWS.Logs;
 using Constructs;
 
@@ -48,16 +49,7 @@ public sealed class Api : Construct
             Environment = new Dictionary<string, string>
             {
                 ["ASPNETCORE_ENVIRONMENT"] = "Production",
-                ["BEDROCK_MODEL_ID"] = copiloto.ModeloId,
-                ["TABLE_NAME"] = datos.Principal.TableName,
-                ["CACHE_TABLE_NAME"] = datos.Cache.TableName,
-                ["IVA_TASA"] = configuracion.IvaTasa,
-                ["CORS_ORIGINS"] = string.Join(',', configuracion.CorsOrigins),
-                ["CUOTA_BORRADORES_POR_HORA"] = configuracion.CuotaBorradoresPorHora.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                ["BEDROCK_GUARDRAIL_ID"] = copiloto.GuardrailId,
-                ["BEDROCK_GUARDRAIL_VERSION"] = copiloto.GuardrailVersion,
-                ["COGNITO_AUTHORITY"] = identidad.Emisor,
-                ["COGNITO_CLIENT_ID"] = identidad.Cliente.UserPoolClientId
+                ["CONFIG_SSM_PATH"] = configuracion.RutaParametros
             }
         });
 
@@ -81,6 +73,40 @@ public sealed class Api : Construct
             Actions = ["kms:Decrypt", "kms:Encrypt", "kms:GenerateDataKey", "kms:DescribeKey"],
             Resources = [llave.KeyArn]
         }));
+        var valores = new Dictionary<string, string>
+        {
+            ["BEDROCK_MODEL_ID"] = copiloto.ModeloId,
+            ["TABLE_NAME"] = datos.Principal.TableName,
+            ["CACHE_TABLE_NAME"] = datos.Cache.TableName,
+            ["IVA_TASA"] = configuracion.IvaTasa,
+            ["CORS_ORIGINS"] = string.Join(',', configuracion.CorsOrigins),
+            ["CUOTA_BORRADORES_POR_HORA"] = configuracion.CuotaBorradoresPorHora.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["BEDROCK_GUARDRAIL_ID"] = copiloto.GuardrailId,
+            ["BEDROCK_GUARDRAIL_VERSION"] = copiloto.GuardrailVersion,
+            ["COGNITO_AUTHORITY"] = identidad.Emisor,
+            ["COGNITO_CLIENT_ID"] = identidad.Cliente.UserPoolClientId
+        };
+
+        foreach (var (clave, valor) in valores)
+        {
+            var parametro = new StringParameter(this, $"Parametro{clave}", new StringParameterProps
+            {
+                ParameterName = $"{configuracion.RutaParametros}/{clave}",
+                StringValue = valor,
+                Tier = ParameterTier.STANDARD,
+                Description = "Configuración de la API de Corte Limpio."
+            });
+            Funcion.Node.AddDependency(parametro);
+        }
+
+        var stack = Stack.Of(this);
+        Funcion.AddToRolePolicy(new PolicyStatement(new PolicyStatementProps
+        {
+            Sid = "LeerConfiguracionSsm",
+            Actions = ["ssm:GetParametersByPath"],
+            Resources = [$"arn:{stack.Partition}:ssm:{stack.Region}:{stack.Account}:parameter{configuracion.RutaParametros}"]
+        }));
+
         Funcion.AddToRolePolicy(copiloto.Permiso);
         Funcion.AddToRolePolicy(copiloto.PermisoGuardrail);
 

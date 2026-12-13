@@ -7,6 +7,8 @@ namespace CorteLimpio.Infra.Tests;
 
 internal static class PlantillaStack
 {
+    public const string Coleccion = "CDK";
+
     private static readonly Lazy<string> RutaCodigo = new(() =>
     {
         var ruta = Path.Combine(Path.GetTempPath(), "corte-limpio-infra-tests", "codigo");

@@ -12,6 +12,7 @@ var configuracion = new ConfiguracionStack
 {
     BedrockModelId = Contexto("bedrockModelId") ?? ConfiguracionStack.ModeloPredeterminado,
     CorsOrigins = Lista(Contexto("corsOrigins") ?? "http://localhost:3000"),
+    RutaParametros = Contexto("ssmPath") ?? "/corte-limpio",
     IvaTasa = Contexto("ivaTasa") ?? "0.16",
     CuotaBorradoresPorHora = int.TryParse(Contexto("quotaPerHour"), out var cuota) ? cuota : 30,
     UrlsCallback = Lista(Contexto("callbackUrls") ?? "http://localhost:3000/api/auth/callback"),
@@ -32,5 +33,15 @@ _ = new CorteLimpioStack(app, "CorteLimpioStack", new StackProps
     },
     Description = "Corte Limpio: copiloto de cotización serverless"
 }, configuracion);
+
+_ = new DespliegueStack(app, "CorteLimpioDespliegue", new StackProps
+{
+    Env = new Amazon.CDK.Environment
+    {
+        Account = System.Environment.GetEnvironmentVariable("CDK_DEFAULT_ACCOUNT"),
+        Region = "us-east-2"
+    },
+    Description = "Corte Limpio: rol de despliegue con OIDC para GitHub Actions"
+}, Contexto("githubRepo") ?? "Elrorro334/aws-hack-corte-limpio-back", Contexto("githubEnvironment") ?? "produccion");
 
 app.Synth();

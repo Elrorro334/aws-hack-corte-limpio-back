@@ -1,0 +1,52 @@
+# CI/CD
+
+Las pruebas corren en todas las ramas y solo `main` despliega (ADR-0006, P15). El despliegue usa OIDC: GitHub no guarda llaves de AWS.
+
+## Workflows
+
+| Archivo | Cuándo corre | Qué hace |
+|---------|--------------|----------|
+| `.github/workflows/ci.yml` | `push` a cualquier rama salvo `main`, todo `pull_request`, y llamado desde el despliegue | Pruebas, cobertura de 90 % y analizadores (`scripts/calidad.ps1 -SinMutacion`); gitleaks; dependencias vulnerables (`scripts/vulnerabilidades.ps1`); SBOM CycloneDX; `cdk synth`. En PR hacia `main` y en `main` también corre la mutación con Stryker (90 %). |
+| `.github/workflows/codeql.yml` | `push`, `pull_request` y cada lunes | Análisis de seguridad de C# con CodeQL. |
+| `.github/workflows/despliegue.yml` | `push` a `main` (o manual) | Corre el CI completo, incluida la mutación; si pasa, toma credenciales temporales por OIDC en el entorno `produccion`, publica la API, hace `cdk deploy CorteLimpioStack` y corre el smoke contra la URL desplegada. |
+
+Si cualquier paso del CI falla, no hay despliegue.
+
+## Preparación única (la hace el dueño de la cuenta)
+
+1. **Bootstrap de CDK** en `us-east-2`, con credenciales de administrador:
+
+   ```
+   npx aws-cdk@2.1149.0 bootstrap aws://<cuenta>/us-east-2
+   ```
+
+2. **Rol de despliegue con OIDC** (stack `CorteLimpioDespliegue`):
+
+   ```
+   npx aws-cdk@2.1149.0 deploy CorteLimpioDespliegue
+   ```
+
+   Crea el proveedor OIDC de GitHub y el rol `corte-limpio-despliegue-github`. El rol solo lo puede asumir este repositorio desde el entorno `produccion` de GitHub (`sub = repo:<propietario>/<repo>:environment:produccion`) y solo puede asumir los roles de bootstrap de CDK. La salida `RolDespliegueArn` es el valor de `AWS_DEPLOY_ROLE_ARN`. Otro repositorio o entorno se pasa con `-c githubRepo=... -c githubEnvironment=...`.
+
+3. **Entorno `produccion` en GitHub** (Settings → Environments):
+   - Deployment branches: solo `main`.
+   - Variables (no son secretos):
+
+     | Variable | Ejemplo |
+     |----------|---------|
+     | `AWS_DEPLOY_ROLE_ARN` | Salida `RolDespliegueArn` |
+     | `CORS_ORIGINS` | `https://main.<id>.amplifyapp.com,http://localhost:3000` |
+     | `CALLBACK_URLS` | `https://main.<id>.amplifyapp.com/api/auth/callback,http://localhost:3000/api/auth/callback` |
+     | `LOGOUT_URLS` | `https://main.<id>.amplifyapp.com/sesion-cerrada,http://localhost:3000/sesion-cerrada` |
+     | `COGNITO_DOMAIN_PREFIX` | Prefijo único global del dominio de Cognito, sin el ID de la cuenta |
+     | `RESERVED_CONCURRENCY` | `0` mientras la cuota de concurrencia de Lambda de la cuenta sea 10 |
+
+   No se necesita ningún secreto de GitHub.
+
+4. **Protección de `main`** (Settings → Rules o Branches): exigir PR, exigir que pasen los checks del CI y de CodeQL, sin `push` directo, sin `force push` y sin borrado.
+
+## Notas
+
+- La cuenta tiene una cuota de 10 ejecuciones concurrentes de Lambda; AWS exige dejar al menos 10 sin reservar, así que con `reservedConcurrency` mayor a 0 el despliegue falla. Para reservar 5 hay que pedir el aumento de la cuota `Concurrent executions` en Service Quotas.
+- El smoke valida `/v1/salud` y que `/v1/catalogo` responda 401 sin token. Las pruebas con sesión requieren un usuario de prueba con MFA y se hacen a mano (T-026).
+- Las acciones de GitHub están fijadas por versión mayor; fijarlas por SHA es una mejora pendiente.

@@ -1,0 +1,82 @@
+name: Despliegue
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: despliegue-produccion
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    name: CI completo
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  desplegar:
+    name: cdk deploy y smoke
+    needs: ci
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    environment:
+      name: produccion
+      url: ${{ steps.salidas.outputs.api_url }}
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      DOTNET_NOLOGO: "true"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Credenciales temporales de AWS por OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-2
+          role-session-name: corte-limpio-${{ github.run_id }}
+      - name: Publicar la API para Lambda
+        shell: pwsh
+        run: ./scripts/publicar-api.ps1
+      - name: cdk deploy
+        env:
+          CORS_ORIGINS: ${{ vars.CORS_ORIGINS }}
+          CALLBACK_URLS: ${{ vars.CALLBACK_URLS }}
+          LOGOUT_URLS: ${{ vars.LOGOUT_URLS }}
+          COGNITO_DOMAIN_PREFIX: ${{ vars.COGNITO_DOMAIN_PREFIX }}
+          RESERVED_CONCURRENCY: ${{ vars.RESERVED_CONCURRENCY }}
+        run: |
+          set -euo pipefail
+          for requerida in CORS_ORIGINS CALLBACK_URLS LOGOUT_URLS COGNITO_DOMAIN_PREFIX; do
+            if [ -z "${!requerida}" ]; then echo "Falta la variable $requerida del entorno produccion."; exit 1; fi
+          done
+          npx --yes aws-cdk@2.1149.0 deploy CorteLimpioStack \
+            --require-approval never \
+            --outputs-file salidas.json \
+            -c corsOrigins="$CORS_ORIGINS" \
+            -c callbackUrls="$CALLBACK_URLS" \
+            -c logoutUrls="$LOGOUT_URLS" \
+            -c cognitoDomainPrefix="$COGNITO_DOMAIN_PREFIX" \
+            -c reservedConcurrency="${RESERVED_CONCURRENCY:-0}"
+      - name: Salidas del stack
+        id: salidas
+        run: echo "api_url=$(jq -r '.CorteLimpioStack.ApiUrl' salidas.json)" >> "$GITHUB_OUTPUT"
+      - name: Smoke contra el entorno desplegado
+        env:
+          SMOKE_BASE_URL: ${{ steps.salidas.outputs.api_url }}
+        run: dotnet test --project tests/CorteLimpio.Smoke.Tests

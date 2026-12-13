@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Amazon.Lambda.AspNetCoreServer.Hosting;
+using CorteLimpio.Api.Configuracion;
 using CorteLimpio.Api.Errores;
 using CorteLimpio.Api.Seguridad;
 using CorteLimpio.Application;
@@ -11,6 +12,7 @@ using Microsoft.AspNetCore.Mvc;
 const string PoliticaCors = "frontend";
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Configuration.AgregarParametrosSsm(builder.Configuration);
 
 builder.Services
     .AddApplication()

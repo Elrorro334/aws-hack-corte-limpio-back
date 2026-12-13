@@ -28,3 +28,4 @@ Reglas:
 | [0008](0008-rag-knowledge-bases-s3-vectors.md) | RAG con Bedrock Knowledge Bases y Amazon S3 Vectors | Propuesto | 2026-12-12 |
 | [0009](0009-cambio-a-nova-2-lite.md) | Amazon Nova 2 Lite como modelo por defecto | Elección de modelo reemplazada por 0010 | 2026-12-12 |
 | [0010](0010-cambio-a-claude-haiku-4-5.md) | Claude Haiku 4.5 como modelo por defecto | Aceptado | 2026-12-13 |
+| [0011](0011-configuracion-en-ssm-parameter-store.md) | Configuración de la API en SSM Parameter Store | Aceptado | 2026-12-13 |

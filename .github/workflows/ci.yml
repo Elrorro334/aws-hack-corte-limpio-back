@@ -1,0 +1,111 @@
+name: CI
+
+on:
+  push:
+    branches-ignore: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+
+jobs:
+  pruebas:
+    name: Pruebas y cobertura
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+      - name: Pruebas, cobertura de 90 % y análisis estático
+        shell: pwsh
+        run: ./scripts/calidad.ps1 -SinMutacion
+      - name: Reporte de cobertura
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cobertura
+          path: TestResults/cobertura
+          if-no-files-found: ignore
+
+  mutacion:
+    name: Mutación (Stryker)
+    if: github.ref == 'refs/heads/main' || github.base_ref == 'main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+      - name: Pruebas, cobertura y mutación de 90 %
+        shell: pwsh
+        run: ./scripts/calidad.ps1
+      - name: Reportes de mutación
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutacion
+          path: tests/**/StrykerOutput/**/reports/*.html
+          if-no-files-found: ignore
+
+  seguridad:
+    name: Secretos, dependencias y SBOM
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Escaneo de secretos (gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+      - name: Dependencias vulnerables
+        shell: pwsh
+        run: ./scripts/vulnerabilidades.ps1
+      - name: SBOM CycloneDX
+        uses: anchore/sbom-action@v0
+        with:
+          format: cyclonedx-json
+          output-file: sbom.cdx.json
+          upload-artifact: true
+
+  infraestructura:
+    name: Síntesis de CDK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Publicar la API para Lambda
+        shell: pwsh
+        run: ./scripts/publicar-api.ps1
+      - name: cdk synth
+        run: npx --yes aws-cdk@2.1149.0 synth --quiet
