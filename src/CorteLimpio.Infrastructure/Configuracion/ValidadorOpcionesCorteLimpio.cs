@@ -18,6 +18,16 @@ internal sealed class ValidadorOpcionesCorteLimpio : IValidateOptions<OpcionesCo
             fallas.Add($"Falta la variable {OpcionesCorteLimpio.ClaveTabla}.");
         }
 
+        if (string.IsNullOrWhiteSpace(options.CacheTableName))
+        {
+            fallas.Add($"Falta la variable {OpcionesCorteLimpio.ClaveTablaCache}.");
+        }
+
+        if (options.CuotaBorradoresPorHora is null or < 1 or > 1000)
+        {
+            fallas.Add($"La variable {OpcionesCorteLimpio.ClaveCuota} debe ser un entero entre 1 y 1000.");
+        }
+
         if (options.IvaTasa is null or < 0m or > 1m)
         {
             fallas.Add($"La variable {OpcionesCorteLimpio.ClaveIva} debe ser un decimal entre 0 y 1.");

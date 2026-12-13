@@ -3,4 +3,5 @@ using CorteLimpio.Application.Cotizaciones.Comun;
 
 namespace CorteLimpio.Application.Cotizaciones.GenerarBorrador;
 
-public sealed record GenerarBorradorCommand(string? Descripcion, string? Cliente) : ICommand<CotizacionDto>;
+public sealed record GenerarBorradorCommand(string? Descripcion, string? Cliente, string? ClaveIdempotencia = null)
+    : ICommand<CotizacionDto>;

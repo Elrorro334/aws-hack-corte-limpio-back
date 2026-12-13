@@ -19,16 +19,12 @@ public sealed class GenerarBorradorHandler(
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        var descripcion = command.Descripcion?.Trim();
-        if (string.IsNullOrEmpty(descripcion) || descripcion.Length > Cotizacion.LongitudMaximaDescripcion)
+        if (Validar(command) is { } error)
         {
-            return ErroresAplicacion.DescripcionInvalida;
+            return error;
         }
 
-        if (command.Cliente is { Length: > Cotizacion.LongitudMaximaCliente })
-        {
-            return ErroresAplicacion.ClienteInvalido;
-        }
+        var descripcion = command.Descripcion!.Trim();
 
         var catalogo = await catalogoRepository.ObtenerAsync(cancellationToken).ConfigureAwait(false);
         var interpretacion = await copiloto.InterpretarAsync(descripcion, catalogo, cancellationToken).ConfigureAwait(false);
@@ -53,5 +49,16 @@ public sealed class GenerarBorradorHandler(
         await cotizacionRepository.AgregarAsync(cotizacion, cancellationToken).ConfigureAwait(false);
 
         return cotizacion.ADto();
+    }
+
+    internal static Error? Validar(GenerarBorradorCommand command)
+    {
+        var descripcion = command.Descripcion?.Trim();
+        if (string.IsNullOrEmpty(descripcion) || descripcion.Length > Cotizacion.LongitudMaximaDescripcion)
+        {
+            return ErroresAplicacion.DescripcionInvalida;
+        }
+
+        return command.Cliente is { Length: > Cotizacion.LongitudMaximaCliente } ? ErroresAplicacion.ClienteInvalido : null;
     }
 }

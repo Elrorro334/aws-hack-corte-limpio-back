@@ -19,6 +19,7 @@ public sealed class OpcionesTests
     {
         ["BEDROCK_MODEL_ID"] = " modelo ",
         ["TABLE_NAME"] = "tabla",
+        ["CACHE_TABLE_NAME"] = "cache",
         ["IVA_TASA"] = "0.16",
         ["CORS_ORIGINS"] = "https://a.example.com, http://localhost:3000 ,"
     };
@@ -33,6 +34,8 @@ public sealed class OpcionesTests
         Assert.Equal(0.16m, opciones.IvaTasa);
         Assert.Equal(["https://a.example.com", "http://localhost:3000"], opciones.CorsOrigins);
         Assert.Null(opciones.GuardrailId);
+        Assert.Equal("cache", opciones.CacheTableName);
+        Assert.Equal(30, opciones.CuotaBorradoresPorHora);
         Assert.True(new ValidadorOpcionesCorteLimpio().Validate(null, opciones).Succeeded);
     }
 
@@ -58,6 +61,11 @@ public sealed class OpcionesTests
     [InlineData("CORS_ORIGINS", "https://a.example.com?x=1", "CORS_ORIGINS")]
     [InlineData("CORS_ORIGINS", "ftp://a.example.com", "CORS_ORIGINS")]
     [InlineData("BEDROCK_GUARDRAIL_ID", "gr-1", "BEDROCK_GUARDRAIL_VERSION")]
+    [InlineData("CACHE_TABLE_NAME", null, "CACHE_TABLE_NAME")]
+    [InlineData("CUOTA_BORRADORES_POR_HORA", "0", "CUOTA_BORRADORES_POR_HORA")]
+    [InlineData("CUOTA_BORRADORES_POR_HORA", "1001", "CUOTA_BORRADORES_POR_HORA")]
+    [InlineData("CUOTA_BORRADORES_POR_HORA", "-5", "CUOTA_BORRADORES_POR_HORA")]
+    [InlineData("CUOTA_BORRADORES_POR_HORA", "diez", "CUOTA_BORRADORES_POR_HORA")]
     public void Validar_FallaConMensajeClaro(string clave, string? valor, string mensajeEsperado)
     {
         var valores = Validos();
@@ -100,5 +108,19 @@ public sealed class OpcionesTests
         Assert.Equal(0.16m, new ParametrosCotizacion(Datos.Opciones()).IvaTasa);
         Assert.Throws<InvalidOperationException>(
             () => new ParametrosCotizacion(Options.Create(new OpcionesCorteLimpio())).IvaTasa);
+    }
+
+    [Theory]
+    [InlineData("1", 1)]
+    [InlineData("1000", 1000)]
+    public void Leer_CuotaEnLimites_EsValida(string cuota, int esperada)
+    {
+        var valores = Validos();
+        valores["CUOTA_BORRADORES_POR_HORA"] = cuota;
+
+        var opciones = Leer(valores);
+
+        Assert.Equal(esperada, opciones.CuotaBorradoresPorHora);
+        Assert.True(new ValidadorOpcionesCorteLimpio().Validate(null, opciones).Succeeded);
     }
 }

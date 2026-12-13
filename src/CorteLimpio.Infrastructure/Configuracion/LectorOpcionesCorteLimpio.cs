@@ -9,6 +9,11 @@ internal static class LectorOpcionesCorteLimpio
     {
         opciones.BedrockModelId = Texto(configuracion, OpcionesCorteLimpio.ClaveModelo);
         opciones.TableName = Texto(configuracion, OpcionesCorteLimpio.ClaveTabla);
+        opciones.CacheTableName = Texto(configuracion, OpcionesCorteLimpio.ClaveTablaCache);
+        var cuota = Texto(configuracion, OpcionesCorteLimpio.ClaveCuota);
+        opciones.CuotaBorradoresPorHora = cuota is null
+            ? OpcionesCorteLimpio.CuotaPredeterminada
+            : int.TryParse(cuota, NumberStyles.None, CultureInfo.InvariantCulture, out var valor) ? valor : null;
         opciones.IvaTasa = decimal.TryParse(
             Texto(configuracion, OpcionesCorteLimpio.ClaveIva),
             NumberStyles.Number,

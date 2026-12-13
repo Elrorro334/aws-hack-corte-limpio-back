@@ -12,12 +12,20 @@ internal static class ClavesTabla
     public const string PrefijoUsuario = "USR#";
     public const string PrefijoCotizacion = "COT#";
 
-    public static string PkUsuario(string propietarioId)
+    public const string ExpiraEn = "expiraEn";
+
+    public static string PkUsuario(string propietarioId) => PrefijoUsuario + HashUsuario(propietarioId);
+
+    public static string HashUsuario(string propietarioId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(propietarioId);
-        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(propietarioId));
-        return PrefijoUsuario + Convert.ToHexStringLower(hash);
+        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(propietarioId)));
     }
+
+    public static string PkIdempotencia(string propietarioId, string clave) => $"IDEM#{HashUsuario(propietarioId)}#{clave}";
+
+    public static string PkCuota(string propietarioId, DateTimeOffset ventana) =>
+        $"CUOTA#{HashUsuario(propietarioId)}#{ventana.UtcDateTime:yyyyMMddHH}";
 
     public static string SkCotizacion(string id) => PrefijoCotizacion + id;
 

@@ -25,6 +25,24 @@ public static class ErroresAplicacion
         "El copiloto no está disponible en este momento. Intenta de nuevo.",
         TipoError.NoDisponible);
 
+    public static readonly Error ClaveIdempotenciaInvalida = new(
+        "DESCRIPCION_INVALIDA",
+        "El encabezado Idempotency-Key es obligatorio y debe ser un UUID.",
+        TipoError.Validacion);
+
+    public static readonly Error IdempotenciaEnConflicto = new(
+        "IDEMPOTENCIA_EN_CONFLICTO",
+        "Esta clave de idempotencia ya se usó con otra solicitud o sigue en proceso.",
+        TipoError.Conflicto);
+
+    public static Error LimiteExcedido(TimeSpan reintentarEn) => new(
+        "LIMITE_EXCEDIDO",
+        "Demasiadas solicitudes. Intenta más tarde.",
+        TipoError.LimiteExcedido)
+    {
+        ReintentarEnSegundos = Math.Max(1, (int)Math.Ceiling(reintentarEn.TotalSeconds))
+    };
+
     public static readonly Error ContenidoNoPermitido = new(
         "CONTENIDO_NO_PERMITIDO",
         "La descripción contiene contenido no permitido.",

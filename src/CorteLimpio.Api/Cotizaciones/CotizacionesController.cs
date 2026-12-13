@@ -15,6 +15,7 @@ public sealed class CotizacionesController : ControllerBase
     [HttpPost("borradores")]
     public async Task<IActionResult> GenerarBorrador(
         [FromBody] GenerarBorradorSolicitud solicitud,
+        [FromHeader(Name = "Idempotency-Key")] string? claveIdempotencia,
         [FromServices] ICommandHandler<GenerarBorradorCommand, CotizacionDto> handler,
         CancellationToken cancellationToken)
     {
@@ -22,7 +23,7 @@ public sealed class CotizacionesController : ControllerBase
         ArgumentNullException.ThrowIfNull(handler);
 
         var resultado = await handler
-            .Handle(new GenerarBorradorCommand(solicitud.Descripcion, solicitud.Cliente), cancellationToken)
+            .Handle(new GenerarBorradorCommand(solicitud.Descripcion, solicitud.Cliente, claveIdempotencia), cancellationToken)
             .ConfigureAwait(false);
 
         return resultado.EsExitoso

@@ -1,4 +1,8 @@
 using System.Security.Claims;
+using System.Security.Cryptography;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+using Microsoft.IdentityModel.Tokens;
 using System.Text.Encodings.Web;
 using CorteLimpio.Application.Abstractions.Puertos;
 using CorteLimpio.Domain.Catalogo;
@@ -19,6 +23,21 @@ public sealed class FabricaApi : WebApplicationFactory<Program>
 {
     public const string EncabezadoUsuario = "X-Usuario-Prueba";
     public const string OrigenPermitido = "https://app.example.com";
+    public const string Emisor = "https://cognito-idp.us-east-2.amazonaws.com/us-east-2_Prueba";
+    public const string ClienteId = "cliente-prueba";
+
+    public static readonly RsaSecurityKey Llave = new(RSA.Create(2048)) { KeyId = "llave-prueba" };
+
+    public bool UsarJwt { get; set; }
+
+    public IdempotenciaEnMemoria Idempotencia { get; } = new();
+
+    public CuotasProgramables Cuotas { get; } = new();
+
+    public HttpClient CrearCliente(bool claveAutomatica = true) =>
+        claveAutomatica ? CreateDefaultClient(new ClaveIdempotenciaAutomatica()) : CreateClient();
+
+    public bool ConfigurarCognito { get; set; } = true;
 
     public string Entorno { get; set; } = "Testing";
 
@@ -33,9 +52,15 @@ public sealed class FabricaApi : WebApplicationFactory<Program>
         builder.UseEnvironment(Entorno);
         builder.UseSetting("BEDROCK_MODEL_ID", "modelo-prueba");
         builder.UseSetting("TABLE_NAME", "tabla-prueba");
+        builder.UseSetting("CACHE_TABLE_NAME", "cache-pruebas");
         builder.UseSetting("IVA_TASA", "0.16");
         builder.UseSetting("CORS_ORIGINS", OrigenPermitido);
         builder.UseSetting("USUARIO_DESARROLLO", "usuario-dev");
+        if (ConfigurarCognito)
+        {
+            builder.UseSetting("COGNITO_AUTHORITY", Emisor);
+            builder.UseSetting("COGNITO_CLIENT_ID", ClienteId);
+        }
 
         builder.ConfigureTestServices(servicios =>
         {
@@ -45,6 +70,22 @@ public sealed class FabricaApi : WebApplicationFactory<Program>
             servicios.AddSingleton<ICopilotoCotizacion>(Copiloto);
             servicios.AddSingleton<ICotizacionRepository>(Cotizaciones);
             servicios.AddSingleton<ICatalogoRepository, CatalogoFijo>();
+            servicios.RemoveAll<IAlmacenIdempotencia>();
+            servicios.RemoveAll<IControlCuotas>();
+            servicios.AddSingleton<IAlmacenIdempotencia>(Idempotencia);
+            servicios.AddSingleton<IControlCuotas>(Cuotas);
+            if (UsarJwt)
+            {
+                servicios.Configure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, opciones =>
+                {
+                    var configuracion = new OpenIdConnectConfiguration { Issuer = Emisor };
+                    configuracion.SigningKeys.Add(Llave);
+                    opciones.Authority = null;
+                    opciones.Configuration = configuracion;
+                });
+                return;
+            }
+
             servicios.AddAuthentication(EsquemaPrueba.Nombre)
                 .AddScheme<AuthenticationSchemeOptions, EsquemaPrueba>(EsquemaPrueba.Nombre, _ => { });
         });
@@ -128,4 +169,55 @@ internal sealed class CatalogoFijo : ICatalogoRepository
         Material.Crear("ventana_corrediza", "Mano de obra ventana corrediza", CategoriaMaterial.ManoObra, Unidad.Pieza, Dinero.Mxn(600m)),
         Material.Crear("cancel_bano", "Mano de obra cancel de baño", CategoriaMaterial.ManoObra, Unidad.Pieza, Dinero.Mxn(900m))
     ]));
+}
+
+internal sealed class ClaveIdempotenciaAutomatica : DelegatingHandler
+{
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        if (request.Method == HttpMethod.Post && !request.Headers.Contains("Idempotency-Key"))
+        {
+            request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
+        }
+
+        return base.SendAsync(request, cancellationToken);
+    }
+}
+
+public sealed class IdempotenciaEnMemoria : IAlmacenIdempotencia
+{
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<(string, string), RegistroIdempotencia> _datos = new();
+
+    public Task<RegistroIdempotencia?> ReservarAsync(string propietarioId, string clave, string huella, CancellationToken cancellationToken) =>
+        Task.FromResult(_datos.TryAdd((propietarioId, clave), new RegistroIdempotencia(huella, null))
+            ? null
+            : _datos[(propietarioId, clave)]);
+
+    public Task CompletarAsync(string propietarioId, string clave, string cotizacionId, CancellationToken cancellationToken)
+    {
+        _datos[(propietarioId, clave)] = _datos[(propietarioId, clave)] with { CotizacionId = cotizacionId };
+        return Task.CompletedTask;
+    }
+
+    public Task LiberarAsync(string propietarioId, string clave, CancellationToken cancellationToken)
+    {
+        if (_datos.TryGetValue((propietarioId, clave), out var registro) && registro.CotizacionId is null)
+        {
+            _datos.TryRemove((propietarioId, clave), out _);
+        }
+
+        return Task.CompletedTask;
+    }
+}
+
+public sealed class CuotasProgramables : IControlCuotas
+{
+    private int _consumidas;
+
+    public int Limite { get; set; } = int.MaxValue;
+
+    public Task<ResultadoCuota> ConsumirAsync(string propietarioId, CancellationToken cancellationToken) =>
+        Task.FromResult(Interlocked.Increment(ref _consumidas) <= Limite
+            ? new ResultadoCuota(true, TimeSpan.Zero)
+            : new ResultadoCuota(false, TimeSpan.FromSeconds(90.2)));
 }

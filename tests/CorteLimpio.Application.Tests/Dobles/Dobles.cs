@@ -59,6 +59,8 @@ internal sealed class CopilotoFalso : ICopilotoCotizacion
 
     public string? UltimaDescripcion { get; private set; }
 
+    public Exception? Lanzar { get; set; }
+
     public Task<Result<IReadOnlyList<EspecificacionPartida>>> InterpretarAsync(
         string descripcion,
         CatalogoPrecios catalogo,
@@ -66,7 +68,7 @@ internal sealed class CopilotoFalso : ICopilotoCotizacion
     {
         Invocaciones++;
         UltimaDescripcion = descripcion;
-        return Task.FromResult(Respuesta);
+        return Lanzar is null ? Task.FromResult(Respuesta) : Task.FromException<Result<IReadOnlyList<EspecificacionPartida>>>(Lanzar);
     }
 }
 
@@ -104,4 +106,45 @@ internal static class Especificaciones
         vidrio,
         null,
         []);
+}
+
+internal sealed class IdempotenciaFalsa : IAlmacenIdempotencia
+{
+    public RegistroIdempotencia? Previo { get; set; }
+
+    public List<string> Eventos { get; } = [];
+
+    public string? UltimaHuella { get; private set; }
+
+    public Task<RegistroIdempotencia?> ReservarAsync(string propietarioId, string clave, string huella, CancellationToken cancellationToken)
+    {
+        UltimaHuella = huella;
+        Eventos.Add($"reservar:{propietarioId}:{clave}");
+        return Task.FromResult(Previo);
+    }
+
+    public Task CompletarAsync(string propietarioId, string clave, string cotizacionId, CancellationToken cancellationToken)
+    {
+        Eventos.Add($"completar:{cotizacionId}");
+        return Task.CompletedTask;
+    }
+
+    public Task LiberarAsync(string propietarioId, string clave, CancellationToken cancellationToken)
+    {
+        Eventos.Add("liberar");
+        return Task.CompletedTask;
+    }
+}
+
+internal sealed class CuotasFalsas : IControlCuotas
+{
+    public ResultadoCuota Resultado { get; set; } = new(true, TimeSpan.Zero);
+
+    public int Consumos { get; private set; }
+
+    public Task<ResultadoCuota> ConsumirAsync(string propietarioId, CancellationToken cancellationToken)
+    {
+        Consumos++;
+        return Task.FromResult(Resultado);
+    }
 }
