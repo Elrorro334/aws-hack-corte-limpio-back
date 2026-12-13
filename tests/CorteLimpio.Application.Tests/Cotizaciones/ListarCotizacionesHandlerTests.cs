@@ -146,7 +146,8 @@ public sealed class ListarCotizacionesHandlerTests
     public async Task ArgumentosNulosLanzanExcepcion()
     {
         await Assert.ThrowsAsync<ArgumentNullException>(() => CrearHandler().Handle(null!, TestContext.Current.CancellationToken));
-        Assert.Throws<ArgumentNullException>(() => ((ResumenCotizacion)null!).ADto());
+        ResumenCotizacion resumenNulo = null!;
+        Assert.Throws<ArgumentNullException>(() => resumenNulo.ADto());
     }
 
     [Theory]

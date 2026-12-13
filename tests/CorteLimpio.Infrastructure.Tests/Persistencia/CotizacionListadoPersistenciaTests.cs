@@ -117,12 +117,17 @@ public sealed class CotizacionListadoPersistenciaTests
     private static bool CumpleFiltro(Dictionary<string, AttributeValue> item, string? filtro)
     {
         var esArchivada = item.TryGetValue("archivadaEn", out var val) && val.NULL != true && !string.IsNullOrEmpty(val.S);
-        return filtro switch
+        if (filtro is null)
         {
-            var f when f is not null && f.Contains("attribute_not_exists", StringComparison.Ordinal) => !esArchivada,
-            var f when f is not null && f.Contains("attribute_exists", StringComparison.Ordinal) => esArchivada,
-            _ => true
-        };
+            return true;
+        }
+
+        if (filtro.Contains("attribute_not_exists", StringComparison.Ordinal))
+        {
+            return !esArchivada;
+        }
+
+        return !filtro.Contains("attribute_exists", StringComparison.Ordinal) || esArchivada;
     }
 
     private static Dictionary<string, AttributeValue> Proyectar(Dictionary<string, AttributeValue> item, string? proyeccion)
@@ -132,17 +137,12 @@ public sealed class CotizacionListadoPersistenciaTests
             return new(item);
         }
 
-        var campos = proyeccion.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-        var resultado = new Dictionary<string, AttributeValue>();
-        foreach (var campo in campos)
-        {
-            if (item.TryGetValue(campo, out var valor))
-            {
-                resultado[campo] = valor;
-            }
-        }
-
-        return resultado;
+        return proyeccion
+            .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Distinct(StringComparer.Ordinal)
+            .Select(campo => (Campo: campo, Existe: item.TryGetValue(campo, out var valor), Valor: valor))
+            .Where(par => par.Existe)
+            .ToDictionary(par => par.Campo, par => par.Valor!, StringComparer.Ordinal);
     }
 
     [Fact]

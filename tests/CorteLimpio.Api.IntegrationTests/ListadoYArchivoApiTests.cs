@@ -354,8 +354,8 @@ public sealed class ListadoYArchivoApiTests : IDisposable
         Assert.Equal(HttpStatusCode.Created, creadaResp.StatusCode);
         var creada = await Json(creadaResp);
         Assert.False((bool)creada["archivada"]!);
-        Assert.True(creada.ContainsKey("archivadaEn"));
-        Assert.Null(creada["archivadaEn"]);
+        Assert.True(creada.TryGetPropertyValue("archivadaEn", out var archivadaEn));
+        Assert.Null(archivadaEn);
 
         var id = (string)creada["id"]!;
         using var obtenidaResp = await cliente.GetAsync(new Uri($"/v1/cotizaciones/{id}", UriKind.Relative), Ct);

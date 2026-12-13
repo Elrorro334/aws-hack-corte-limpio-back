@@ -96,23 +96,10 @@ public static class CursorListado
             : Result.Fallo<string>(CursorInvalido);
     }
 
-    private static bool EsBase64Url(string texto)
-    {
-        foreach (var c in texto)
-        {
-            var valido = (c is >= 'A' and <= 'Z')
-                || (c is >= 'a' and <= 'z')
-                || (c is >= '0' and <= '9')
-                || c == '-'
-                || c == '_';
-            if (!valido)
-            {
-                return false;
-            }
-        }
+    private static bool EsBase64Url(string texto) => texto.All(EsCaracterBase64Url);
 
-        return true;
-    }
+    private static bool EsCaracterBase64Url(char c) =>
+        c is (>= 'A' and <= 'Z') or (>= 'a' and <= 'z') or (>= '0' and <= '9') or '-' or '_';
 
     private sealed record PayloadCursor(int v, string id);
 }
