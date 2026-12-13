@@ -65,6 +65,23 @@ Estados: Propuesto · Aprobado · Implementado · Verificado · Retirado.
 | NFR-002-07 | Auditoría de manuales usados sin texto del usuario | 002 | Propuesto | T-007, T-008 |
 | NFR-002-08 | Cumplir los NFR transversales | 002 | Propuesto | Todas |
 
+## Spec 003 (borrador)
+
+| ID | Resumen | Spec | Estado | Tareas |
+|----|---------|------|--------|--------|
+| FR-003-01 | Dominio de Cognito con managed login (versión 2) | 003 | Propuesto | T-001 |
+| FR-003-02 | Un estilo de marca para el cliente web con `Settings` versionado | 003 | Propuesto | T-002, T-005, T-009 |
+| FR-003-03 | Paleta del front en modo claro | 003 | Propuesto | T-008 |
+| FR-003-04 | Logo de Corte Limpio en el formulario | 003 | Propuesto | T-006, T-009 |
+| FR-003-05 | `lang=es` en la URL de autorización | 003 | Propuesto | T-012 |
+| FR-003-06 | Registro, MFA, inicio de sesión y recuperación funcionan con el estilo nuevo | 003 | Propuesto | T-013 |
+| NFR-003-01 | Solo CDK, sin cambios en consola | 003 | Propuesto | T-004, T-011 |
+| NFR-003-02 | Sin reemplazo de dominio, User Pool ni cliente | 003 | Propuesto | T-003, T-011 |
+| NFR-003-03 | Sin cambios al User Pool ni al cliente | 003 | Propuesto | T-003, T-011 |
+| NFR-003-04 | Plantilla menor a 1 MB | 003 | Propuesto | T-010 |
+| NFR-003-05 | Logo y `Settings` como recursos incrustados | 003 | Propuesto | T-006, T-007 |
+| NFR-003-06 | Sin costo por hora ni costo adicional | 003 | Propuesto | T-003 |
+
 ## Transversales (aplican a toda spec)
 
 Redactados en EARS. Toda spec los hereda (constitución P12, P13 y P14).
