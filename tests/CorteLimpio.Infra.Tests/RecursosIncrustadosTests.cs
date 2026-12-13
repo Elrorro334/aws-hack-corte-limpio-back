@@ -43,4 +43,41 @@ public sealed class RecursosIncrustadosTests
     {
         Assert.Throws<ArgumentException>(() => RecursosIncrustados.Bytes(" "));
     }
+
+    [Fact]
+    public void CA_003_03_SettingsUsaPaletaDeCorteLimpioYEsquemaClaro()
+    {
+        var settings = RecursosIncrustados.Json("managed-login-settings.json");
+
+        static object Valor(Dictionary<string, object> raiz, params string[] ruta)
+        {
+            object actual = raiz;
+            foreach (var segmento in ruta)
+            {
+                actual = Assert.IsType<Dictionary<string, object>>(actual)[segmento];
+            }
+
+            return actual;
+        }
+
+        Assert.Equal("LIGHT", Valor(settings, "categories", "global", "colorSchemeMode"));
+        Assert.Equal(true, Valor(settings, "components", "form", "logo", "enabled"));
+        Assert.Equal(false, Valor(settings, "components", "pageBackground", "image", "enabled"));
+        Assert.Equal("2563ebff", Valor(settings, "components", "primaryButton", "lightMode", "defaults", "backgroundColor"));
+        Assert.Equal("1d4ed8ff", Valor(settings, "components", "primaryButton", "lightMode", "hover", "backgroundColor"));
+        Assert.Equal("ffffffff", Valor(settings, "components", "primaryButton", "lightMode", "defaults", "textColor"));
+        Assert.Equal("f8fafcff", Valor(settings, "components", "pageBackground", "lightMode", "color"));
+        Assert.Equal("ffffffff", Valor(settings, "components", "form", "lightMode", "backgroundColor"));
+        Assert.Equal("e2e8f0ff", Valor(settings, "components", "form", "lightMode", "borderColor"));
+        Assert.Equal("e2e8f0ff", Valor(settings, "componentClasses", "input", "lightMode", "defaults", "borderColor"));
+        Assert.Equal("0f172aff", Valor(settings, "components", "pageText", "lightMode", "headingColor"));
+        Assert.Equal("0f172aff", Valor(settings, "components", "pageText", "lightMode", "bodyColor"));
+        Assert.Equal("0f172aff", Valor(settings, "componentClasses", "inputLabel", "lightMode", "textColor"));
+        Assert.Equal("475569ff", Valor(settings, "components", "pageText", "lightMode", "descriptionColor"));
+        Assert.Equal("475569ff", Valor(settings, "componentClasses", "inputDescription", "lightMode", "textColor"));
+        Assert.Equal("2563ebff", Valor(settings, "componentClasses", "link", "lightMode", "defaults", "textColor"));
+        Assert.Equal("dc2626ff", Valor(settings, "components", "alert", "lightMode", "error", "borderColor"));
+        Assert.Equal("dc2626ff", Valor(settings, "componentClasses", "statusIndicator", "lightMode", "error", "borderColor"));
+        Assert.Equal("dc2626ff", Valor(settings, "componentClasses", "statusIndicator", "lightMode", "error", "indicatorColor"));
+    }
 }
