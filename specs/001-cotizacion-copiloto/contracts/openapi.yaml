@@ -1,0 +1,336 @@
+openapi: 3.1.0
+info:
+  title: Corte Limpio API
+  version: 0.1.0
+  description: Contrato del flujo de cotización asistida (spec 001). El backend es dueño de este contrato.
+servers:
+  - url: "{apiBaseUrl}"
+    variables:
+      apiBaseUrl:
+        default: http://localhost:5078
+        description: URL base del HTTP API desplegado en us-east-2, entregada por variable de entorno.
+tags:
+  - name: Cotizaciones
+  - name: Catalogo
+  - name: Salud
+paths:
+  /v1/salud:
+    get:
+      tags: [Salud]
+      operationId: obtenerSalud
+      summary: Estado del servicio sin dependencias externas
+      responses:
+        "200":
+          description: Servicio disponible
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Salud"
+  /v1/catalogo:
+    get:
+      tags: [Catalogo]
+      operationId: obtenerCatalogo
+      summary: Materiales y precios vigentes
+      responses:
+        "200":
+          description: Catálogo vigente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Catalogo"
+        "500":
+          $ref: "#/components/responses/ErrorInterno"
+  /v1/cotizaciones/borradores:
+    post:
+      tags: [Cotizaciones]
+      operationId: generarBorrador
+      summary: Interpreta una descripción y guarda un borrador de cotización
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerarBorradorSolicitud"
+            example:
+              descripcion: 2 ventanas corredizas de 1.50 x 1.20 aluminio natural línea 2 vidrio claro 6mm
+              cliente: Sra. López
+      responses:
+        "201":
+          description: Borrador creado
+          headers:
+            Location:
+              schema:
+                type: string
+              description: Ruta de la cotización creada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cotizacion"
+        "400":
+          $ref: "#/components/responses/SolicitudInvalida"
+        "503":
+          $ref: "#/components/responses/CopilotoNoDisponible"
+        "500":
+          $ref: "#/components/responses/ErrorInterno"
+  /v1/cotizaciones/{id}:
+    get:
+      tags: [Cotizaciones]
+      operationId: obtenerCotizacion
+      summary: Obtiene una cotización por identificador
+      parameters:
+        - $ref: "#/components/parameters/CotizacionId"
+      responses:
+        "200":
+          description: Cotización encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cotizacion"
+        "404":
+          $ref: "#/components/responses/NoEncontrada"
+        "500":
+          $ref: "#/components/responses/ErrorInterno"
+  /v1/cotizaciones/{id}/partidas:
+    put:
+      tags: [Cotizaciones]
+      operationId: actualizarPartidas
+      summary: Reemplaza las partidas de un borrador y recalcula totales
+      parameters:
+        - $ref: "#/components/parameters/CotizacionId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ActualizarPartidasSolicitud"
+      responses:
+        "200":
+          description: Cotización recalculada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cotizacion"
+        "400":
+          $ref: "#/components/responses/SolicitudInvalida"
+        "404":
+          $ref: "#/components/responses/NoEncontrada"
+        "409":
+          description: La cotización no está en estado borrador
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          $ref: "#/components/responses/ErrorInterno"
+components:
+  parameters:
+    CotizacionId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: "^[0-9A-HJKMNP-TV-Z]{26}$"
+      description: Identificador ULID de la cotización
+  responses:
+    SolicitudInvalida:
+      description: Datos de entrada inválidos
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            codigo: DESCRIPCION_INVALIDA
+            mensaje: La descripción debe tener entre 1 y 2000 caracteres.
+    NoEncontrada:
+      description: La cotización no existe
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            codigo: COTIZACION_NO_ENCONTRADA
+            mensaje: No existe una cotización con ese identificador.
+    CopilotoNoDisponible:
+      description: El copiloto no pudo interpretar la solicitud
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            codigo: COPILOTO_NO_DISPONIBLE
+            mensaje: El copiloto no está disponible en este momento. Intenta de nuevo.
+    ErrorInterno:
+      description: Error no controlado
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+  schemas:
+    Salud:
+      type: object
+      required: [estado, version]
+      properties:
+        estado:
+          type: string
+          enum: [ok]
+        version:
+          type: string
+    GenerarBorradorSolicitud:
+      type: object
+      required: [descripcion]
+      properties:
+        descripcion:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        cliente:
+          type: string
+          maxLength: 120
+    ActualizarPartidasSolicitud:
+      type: object
+      required: [partidas]
+      properties:
+        partidas:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/PartidaEntrada"
+    PartidaEntrada:
+      type: object
+      required: [tipoPieza, cantidad]
+      properties:
+        id:
+          type: string
+        tipoPieza:
+          $ref: "#/components/schemas/TipoPieza"
+        anchoMm:
+          type: [integer, "null"]
+          minimum: 1
+        altoMm:
+          type: [integer, "null"]
+          minimum: 1
+        cantidad:
+          type: integer
+          minimum: 1
+        lineaAluminio:
+          type: [string, "null"]
+        acabado:
+          type: [string, "null"]
+        vidrio:
+          type: [string, "null"]
+        notas:
+          type: [string, "null"]
+          maxLength: 500
+    Partida:
+      allOf:
+        - $ref: "#/components/schemas/PartidaEntrada"
+        - type: object
+          required: [id, estado, preguntas, materialesFaltantes]
+          properties:
+            estado:
+              type: string
+              enum: [completa, incompleta, sin_precio]
+            preguntas:
+              type: array
+              items:
+                type: string
+            materialesFaltantes:
+              type: array
+              items:
+                type: string
+            areaVidrioM2:
+              type: [number, "null"]
+            metrosLinealesPerfil:
+              type: [number, "null"]
+            importe:
+              type: [number, "null"]
+    TipoPieza:
+      type: string
+      enum: [ventana_corrediza, ventana_fija, puerta_abatible, cancel_bano, vitrina]
+    Totales:
+      type: object
+      required: [subtotal, ivaTasa, iva, total, moneda]
+      properties:
+        subtotal:
+          type: number
+        ivaTasa:
+          type: number
+          example: 0.16
+        iva:
+          type: number
+        total:
+          type: number
+        moneda:
+          type: string
+          enum: [MXN]
+    Cotizacion:
+      type: object
+      required: [id, estado, descripcion, partidas, totales, creadaEn]
+      properties:
+        id:
+          type: string
+        estado:
+          type: string
+          enum: [borrador]
+        cliente:
+          type: [string, "null"]
+        descripcion:
+          type: string
+        partidas:
+          type: array
+          items:
+            $ref: "#/components/schemas/Partida"
+        totales:
+          $ref: "#/components/schemas/Totales"
+        creadaEn:
+          type: string
+          format: date-time
+        actualizadaEn:
+          type: [string, "null"]
+          format: date-time
+    Material:
+      type: object
+      required: [clave, nombre, categoria, unidad, precioUnitario, moneda]
+      properties:
+        clave:
+          type: string
+        nombre:
+          type: string
+        categoria:
+          type: string
+          enum: [vidrio, perfil, mano_obra]
+        unidad:
+          type: string
+          enum: [m2, ml, pieza]
+        precioUnitario:
+          type: number
+        moneda:
+          type: string
+          enum: [MXN]
+    Catalogo:
+      type: object
+      required: [materiales]
+      properties:
+        materiales:
+          type: array
+          items:
+            $ref: "#/components/schemas/Material"
+    Error:
+      type: object
+      required: [codigo, mensaje]
+      properties:
+        codigo:
+          type: string
+          enum:
+            - DESCRIPCION_INVALIDA
+            - PARTIDAS_INVALIDAS
+            - COTIZACION_NO_ENCONTRADA
+            - COTIZACION_NO_EDITABLE
+            - COPILOTO_NO_DISPONIBLE
+            - ERROR_INTERNO
+        mensaje:
+          type: string
+        solicitudId:
+          type: string
