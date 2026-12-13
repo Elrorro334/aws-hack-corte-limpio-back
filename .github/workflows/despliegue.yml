@@ -77,7 +77,11 @@ jobs:
             -c reservedConcurrency="${RESERVED_CONCURRENCY:-0}"
       - name: Salidas del stack
         id: salidas
-        run: echo "api_url=$(jq -r '.CorteLimpioStack.ApiUrl' salidas.json)" >> "$GITHUB_OUTPUT"
+        run: |
+          set -euo pipefail
+          api_url=$(jq -er '.CorteLimpioStack.ApiUrl' salidas.json)
+          case "$api_url" in https://*) ;; *) echo "El despliegue no devolvió una URL https del API."; exit 1 ;; esac
+          echo "api_url=$api_url" >> "$GITHUB_OUTPUT"
       - name: Smoke contra el entorno desplegado
         env:
           SMOKE_BASE_URL: ${{ steps.salidas.outputs.api_url }}
