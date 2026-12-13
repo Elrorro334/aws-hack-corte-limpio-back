@@ -1,12 +1,14 @@
 # memory.md — Estado vivo del proyecto (backend)
 
-Última actualización: 2026-12-12
+Última actualización: 2026-12-13
 
 ## Estado actual
 
 - Fase: arranque. Estructura documental SDD creada y spec `001-cotizacion-copiloto` activa en estado Borrador.
-- Código: solución en Clean Architecture con `Domain`, `Application`, `Infrastructure`, `Api`, el proyecto CDK `infra/CorteLimpio.Infra` (stack vacío en `us-east-2`) y pruebas de arquitectura en verde. La Api aún expone el `WeatherForecast` de plantilla.
-- Siguiente paso: ejecutar `specs/001-cotizacion-copiloto/tasks.md` desde T-001.
+- Código: fases 0 a 4 de la spec 001 implementadas (T-001 a T-020, más avances parciales de T-024, T-033 y T-038). Domain con `Result`, `Medida`, `Dinero`, catálogo, `Cotizacion` y `CalculadoraCotizacion`; Application con los cuatro casos de uso; Infrastructure con opciones validadas, ULID, repositorios DynamoDB y Bedrock Converse con la herramienta `registrar_partidas`; Api con salud, catálogo, cotizaciones, mapeo de errores, CORS y hosting Lambda. CDK con constructs `Seguridad` (llave KMS), `Datos`, `Copiloto` y `Api` (T-021 a T-023); `cdk synth` correcto y sin desplegar.
+- Calidad: 276 pruebas en verde; cobertura de 99.4 % de líneas y 94.4 % de ramas. Stryker aún no se ha ejecutado.
+- Cambios sin commit en el árbol de trabajo de `chore/estructura-base`, pendientes de revisión del usuario.
+- Siguiente paso: T-030 (Cognito) y T-034 (validación JWT) para que el API desplegado sea usable; luego T-029 (WAF), T-037 (idempotencia) y el primer `cdk deploy` (T-025) desde `main`.
 
 ## Entorno
 
@@ -50,17 +52,23 @@
 
 | D17 | ~~Modelo `us.anthropic.claude-haiku-5-5`~~. Reemplazada por D19. Siguen vigentes: solo perfiles `us.`, nunca `global.`, y el modelo va en el contexto de CDK `bedrockModelId`. | ADR-0007 |
 | D18 | RAG sobre manuales técnicos de aluminio, vidrio y herrajes como spec 002: Bedrock Knowledge Bases + Cohere Embed v4 (`us.cohere.embed-v4:0`) + Amazon S3 Vectors en `us-east-2`. Sin OpenSearch Serverless por su cargo por hora. Se implementa después de la spec 001. | ADR-0008 (propuesto), spec 002 |
-| D19 | Modelo por defecto `us.amazon.nova-2-lite-v1:0` (probado con Converse en `us-east-2`, 563 ms). Haiku 5.5 dio `AccessDeniedException` en la cuenta y queda como opción futura. Cohere Embed v4 probado: 1536 dimensiones. | ADR-0009 |
+| D19 | ~~Modelo por defecto `us.amazon.nova-2-lite-v1:0`~~. Reemplazada por D20. Modelo `us.amazon.nova-2-lite-v1:0` (probado con Converse en `us-east-2`, 563 ms). Haiku 5.5 dio `AccessDeniedException` en la cuenta y queda como opción futura. Cohere Embed v4 probado: 1536 dimensiones. | ADR-0009 |
+| D20 | Modelo por defecto `us.anthropic.claude-haiku-4-5-20251001-v1:0`: probado con Converse en `us-east-2` (354 ms simple, 1544 ms con `registrar_partidas` forzada, cumpliendo CA-001-01 y CA-001-02). Solo Haiku 5.5 está bloqueado en la cuenta. IAM: perfil de inferencia en `us-east-2` y `foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0` con región `*`. Nova 2 Lite queda como alternativa sin cambiar código. | ADR-0010 |
 
 ## Bloqueos y riesgos abiertos
 
-- Acceso a Anthropic Haiku 5.5 denegado en la cuenta (`AccessDeniedException`); se usa Nova 2 Lite. Validar con Nova la extracción en español (CA-001-01, CA-001-02).
+- Acceso a Anthropic Haiku 5.5 denegado en la cuenta (`AccessDeniedException`); se usa Haiku 4.5 (ADR-0010), que ya pasó una prueba manual de CA-001-01 y CA-001-02. Falta repetirla de punta a punta en T-026.
 - Spec 002: verificar que Knowledge Bases acepte Cohere Embed v4 con S3 Vectors en `us-east-2` y definir qué manuales tienen derechos de uso.
 - Confirmar el dominio final del frontend para CORS.
 - El alcance de seguridad y la mutación al 90 % aumentan el trabajo antes del 14 de diciembre; priorizar el flujo de borrador de punta a punta.
 - Pendiente: pipeline de CI que ejecute `scripts/calidad.ps1`, gitleaks y CodeQL.
+- Para ejecutar localmente con `dotnet run`, los endpoints que usan AWS necesitan credenciales (`aws login`), una tabla `corte-limpio-dev` (o `TABLE_NAME`) con la semilla, y acceso a Nova 2 Lite en `us-east-2`. Sin credenciales, el borrador responde 500 porque el cliente de Bedrock no se puede construir.
 
 ## Bitácora
+
+- 2026-12-13: Haiku 4.5 verificado en `us-east-2`; pasa a ser el modelo por defecto (ADR-0010) y el rol IAM se ajusta a su perfil y modelo base.
+- 2026-12-13: constructs de CDK `Seguridad`, `Datos`, `Copiloto` y `Api` con pruebas de plantilla y `scripts/publicar-api.ps1`; permisos IAM explícitos sin comodines.
+- 2026-12-13: implementación de las fases 0 a 4 de la spec 001 con pruebas. Se corrigió `scripts/calidad.ps1`: el patrón de archivos de cobertura no encontraba nada, `-minimumCoverageThresholds` no existe en ReportGenerator 5.6.3 y el proyecto de smoke no tenía `coverlet.MTP`.
 
 - 2026-12-12: estructura documental SDD, ADR-0001 y spec 001 creadas. Remote `origin` configurado.
 - 2026-12-12: reestructura a Clean Architecture (ADR-0002) con proyecto CDK y pruebas de arquitectura.

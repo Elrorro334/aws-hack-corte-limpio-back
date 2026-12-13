@@ -1,6 +1,22 @@
-@CorteLimpio_Api_HostAddress = http://localhost:5078
+@api = http://localhost:5078
 
-GET {{CorteLimpio_Api_HostAddress}}/weatherforecast/
+GET {{api}}/v1/salud
 Accept: application/json
+
+###
+
+GET {{api}}/v1/catalogo
+Accept: application/json
+
+###
+
+POST {{api}}/v1/cotizaciones/borradores
+Content-Type: application/json
+Idempotency-Key: 6f1c2b8e-0d4a-4c1e-9a52-3b7f1f0c9d11
+
+{
+  "descripcion": "2 ventanas corredizas de 1.50 x 1.20 aluminio natural línea 2 vidrio claro 6mm",
+  "cliente": "Sra. López"
+}
 
 ###

@@ -3,6 +3,13 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
   <ItemGroup>
+    <PackageVersion Include="Amazon.Lambda.AspNetCoreServer.Hosting" Version="2.2.1" />
+    <PackageVersion Include="AWSSDK.BedrockRuntime" Version="4.1.1.4" />
+    <PackageVersion Include="AWSSDK.DynamoDBv2" Version="4.1.0.7" />
+    <PackageVersion Include="AWSSDK.Extensions.NETCore.Setup" Version="4.1.0.7" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.0" />
+    <PackageVersion Include="NSubstitute" Version="6.2.0" />
     <PackageVersion Include="Amazon.CDK.Lib" Version="2.279.0" />
     <PackageVersion Include="Constructs" Version="10.8.1" />
     <PackageVersion Include="coverlet.MTP" Version="10.1.1" />

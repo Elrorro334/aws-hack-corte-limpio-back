@@ -1,4 +1,4 @@
-param(
+﻿param(
     [int]$Umbral = 90,
     [switch]$SinMutacion
 )
@@ -15,8 +15,12 @@ try {
     dotnet test --solution CorteLimpio.slnx -- --coverlet --coverlet-output-format cobertura --results-directory $resultados
     if ($LASTEXITCODE -ne 0) { throw 'Pruebas fallidas.' }
 
-    dotnet reportgenerator "-reports:$resultados/**/*.cobertura.xml" "-targetdir:$resultados/cobertura" '-reporttypes:Html;TextSummary' "-assemblyfilters:+CorteLimpio.*;-*.Tests;-*.IntegrationTests" "-minimumCoverageThresholds:lineCoverage=$Umbral;branchCoverage=$Umbral"
-    if ($LASTEXITCODE -ne 0) { throw "Cobertura por debajo de $Umbral %." }
+    dotnet reportgenerator "-reports:$resultados/**/coverage.cobertura*.xml" "-targetdir:$resultados/cobertura" '-reporttypes:Html;TextSummary;JsonSummary' "-assemblyfilters:+CorteLimpio.*;-*.Tests;-*.IntegrationTests"
+    if ($LASTEXITCODE -ne 0) { throw 'No se pudo generar el reporte de cobertura.' }
+
+    $resumen = (Get-Content (Join-Path $resultados 'cobertura/Summary.json') -Raw | ConvertFrom-Json).summary
+    Write-Host "Cobertura: líneas $($resumen.linecoverage) %, ramas $($resumen.branchcoverage) %."
+    if ($resumen.linecoverage -lt $Umbral -or $resumen.branchcoverage -lt $Umbral) { throw "Cobertura por debajo de $Umbral %." }
 
     if (-not $SinMutacion) {
         foreach ($proyecto in 'CorteLimpio.Domain.Tests', 'CorteLimpio.Application.Tests', 'CorteLimpio.Infrastructure.Tests', 'CorteLimpio.Api.IntegrationTests') {

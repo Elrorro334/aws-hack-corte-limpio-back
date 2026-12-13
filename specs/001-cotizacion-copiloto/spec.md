@@ -110,6 +110,6 @@ En talleres de vidriería y cancelería la cotización se hace a mano: el encarg
 
 ## 7. Preguntas abiertas
 
-- Resuelta: el modelo es `us.amazon.nova-2-lite-v1:0` (ADR-0009), entregado en `BEDROCK_MODEL_ID` sin cambiar código. Haiku 5.5 queda como opción futura.
+- Resuelta: el modelo es `us.anthropic.claude-haiku-4-5-20251001-v1:0` (ADR-0010, reemplaza la elección de ADR-0009), entregado en `BEDROCK_MODEL_ID` sin cambiar código. Nova 2 Lite queda como alternativa y Haiku 5.5 como opción futura.
 - Precios reales del catálogo de semilla: se usan valores de ejemplo marcados como tales hasta tener precios del taller.
 - Regla exacta de metros lineales de perfil por tipo de pieza: el MVP usa el perímetro más travesaños según el tipo; se afina con el taller.

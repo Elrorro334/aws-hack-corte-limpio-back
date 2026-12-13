@@ -1,3 +1,9 @@
+using CorteLimpio.Application.Abstractions.Mensajeria;
+using CorteLimpio.Application.Catalogo.ObtenerCatalogo;
+using CorteLimpio.Application.Cotizaciones.ActualizarPartidas;
+using CorteLimpio.Application.Cotizaciones.Comun;
+using CorteLimpio.Application.Cotizaciones.GenerarBorrador;
+using CorteLimpio.Application.Cotizaciones.ObtenerCotizacion;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CorteLimpio.Application;
@@ -6,6 +12,10 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
+        services.AddScoped<IQueryHandler<ObtenerCatalogoQuery, CatalogoDto>, ObtenerCatalogoHandler>();
+        services.AddScoped<IQueryHandler<ObtenerCotizacionQuery, CotizacionDto>, ObtenerCotizacionHandler>();
+        services.AddScoped<ICommandHandler<GenerarBorradorCommand, CotizacionDto>, GenerarBorradorHandler>();
+        services.AddScoped<ICommandHandler<ActualizarPartidasCommand, CotizacionDto>, ActualizarPartidasHandler>();
         return services;
     }
 }
