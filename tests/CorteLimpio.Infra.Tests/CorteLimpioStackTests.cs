@@ -163,7 +163,7 @@ public sealed class CorteLimpioStackTests
         });
         Plantilla.AssertRecursoCon("AWS::ApiGateway::Stage", new Dictionary<string, object>
         {
-            ["StageName"] = "v1",
+            ["StageName"] = "api",
             ["AccessLogSetting"] = Match.ObjectLike(new Dictionary<string, object> { ["DestinationArn"] = Match.AnyValue() }),
             ["MethodSettings"] = new object[]
             {
