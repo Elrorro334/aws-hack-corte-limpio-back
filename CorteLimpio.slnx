@@ -11,6 +11,10 @@
   <Folder Name="/tests/">
     <Project Path="tests/CorteLimpio.Domain.Tests/CorteLimpio.Domain.Tests.csproj" />
     <Project Path="tests/CorteLimpio.Application.Tests/CorteLimpio.Application.Tests.csproj" />
+    <Project Path="tests/CorteLimpio.Infrastructure.Tests/CorteLimpio.Infrastructure.Tests.csproj" />
+    <Project Path="tests/CorteLimpio.Api.IntegrationTests/CorteLimpio.Api.IntegrationTests.csproj" />
+    <Project Path="tests/CorteLimpio.Infra.Tests/CorteLimpio.Infra.Tests.csproj" />
     <Project Path="tests/CorteLimpio.Architecture.Tests/CorteLimpio.Architecture.Tests.csproj" />
+    <Project Path="tests/CorteLimpio.Smoke.Tests/CorteLimpio.Smoke.Tests.csproj" />
   </Folder>
 </Solution>

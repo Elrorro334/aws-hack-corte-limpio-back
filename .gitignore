@@ -20,6 +20,8 @@ obj/
 *.userprefs
 .vs/
 TestResults/
+StrykerOutput/
+coverage/
 *.nupkg
 
 # AWS CDK
