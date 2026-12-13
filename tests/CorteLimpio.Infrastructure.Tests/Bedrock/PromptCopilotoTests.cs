@@ -12,6 +12,7 @@ public sealed class PromptCopilotoTests
         var sistema = PromptCopiloto.Sistema(Datos.Catalogo());
 
         Assert.Contains("Nunca inventes datos", sistema, StringComparison.Ordinal);
+        Assert.Contains("La línea va sin el acabado: linea_2, no linea_2_natural.", sistema, StringComparison.Ordinal);
         Assert.Contains("claro_6mm", sistema, StringComparison.Ordinal);
         Assert.Contains("linea_2_natural", sistema, StringComparison.Ordinal);
         Assert.Contains("cancel_bano", sistema, StringComparison.Ordinal);
