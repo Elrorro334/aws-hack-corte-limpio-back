@@ -8,7 +8,7 @@ Rama: `feature/005-busqueda-filtros-resumen` desde `main` **con la spec 004 ya i
 
 | ID | Tarea | Requisitos | Verificación | Estado |
 |----|-------|------------|--------------|--------|
-| T-001 | Aplicar la sección 4 del plan al contrato y subirlo a 0.4.0; en `specs/README.md`, cambiar la versión reservada de la spec 002 a 0.5.0. | NFR-005-13 | Linter OpenAPI 3.1 en verde; los esquemas nuevos tienen `additionalProperties: false`. | ☐ |
+| T-001 | Aplicar la sección 4 del plan al contrato y subirlo a 0.4.0; en `specs/README.md`, cambiar la versión reservada de la spec 002 a 0.5.0. | NFR-005-13 | Linter OpenAPI 3.1 en verde; los esquemas nuevos tienen `additionalProperties: false`. | ☑ |
 | T-002 | `TextoBusqueda.Normalizar`. | FR-005-02 | Pruebas: acentos, ñ, mayúsculas, espacios múltiples y tabuladores, emoji, texto vacío, cadena de 80 caracteres. | ☐ |
 | T-003 | `RangoUlid.Desde` y `Hasta` con `TimeZoneInfo` de `America/Mexico_City`. | FR-005-04, NFR-005-04, 11 | Pruebas con `FakeTimeProvider`: 30-nov 23:59:59.999 y 01-dic 00:00:00.000 de CDMX; fin de año; el ULID mínimo y el máximo ordenan correctamente frente a ULIDs reales del día. | ☐ |
 | T-004 | `FiltroCotizaciones.Cumple` y `EstadoCotizacionResumen`. | FR-005-01 a 05 | Pruebas por filtro y combinadas (CA-005-01, CA-005-02, CA-005-04 en dominio). | ☐ |
