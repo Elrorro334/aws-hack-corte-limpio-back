@@ -1,8 +1,16 @@
 {
   "app": "dotnet run --project infra/CorteLimpio.Infra/CorteLimpio.Infra.csproj",
   "watch": {
-    "include": ["infra/**"],
-    "exclude": ["**/bin", "**/obj"]
+    "include": [
+      "infra/**"
+    ],
+    "exclude": [
+      "**/bin",
+      "**/obj"
+    ]
   },
-  "context": {}
+  "context": {
+    "bedrockModelId": "us.anthropic.claude-haiku-5-5",
+    "bedrockEmbeddingModelId": "us.cohere.embed-v4:0"
+  }
 }

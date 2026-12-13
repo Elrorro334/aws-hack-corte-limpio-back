@@ -48,9 +48,13 @@
 | D15 | Se aceptan cargos fijos mensuales mínimos de AWS WAF y KMS como excepción justificada a P3. | ADR-0003 |
 | D16 | Todo cambio va en ramas `tipo/NNN-descripcion` con PR a `main`; `main` protegida e historia lineal; solo la integración a `main` ejecuta `cdk deploy` (OIDC) seguido de smoke. La estructura inicial vive en `chore/estructura-base`; `main` local quedó en el commit base `dab8c59`. | ADR-0006, constitución P15 |
 
+| D17 | Modelo del copiloto: `us.anthropic.claude-haiku-5-5` (perfil `ACTIVE` en `us-east-2`, verificado 2026-12-12) en el contexto de CDK `bedrockModelId`; alternativa `us.amazon.nova-2-lite-v1:0`. Solo perfiles `us.`, nunca `global.`. | ADR-0007 |
+| D18 | RAG sobre manuales técnicos de aluminio, vidrio y herrajes como spec 002: Bedrock Knowledge Bases + Cohere Embed v4 (`us.cohere.embed-v4:0`) + Amazon S3 Vectors en `us-east-2`. Sin OpenSearch Serverless por su cargo por hora. Se implementa después de la spec 001. | ADR-0008 (propuesto), spec 002 |
+
 ## Bloqueos y riesgos abiertos
 
-- Confirmar que la cuenta tenga habilitado el acceso al modelo de Bedrock elegido en `us-east-2`.
+- Confirmar en la consola de Bedrock el acceso al modelo de Anthropic (formulario de caso de uso), además del perfil `ACTIVE`.
+- Spec 002: verificar que Knowledge Bases acepte Cohere Embed v4 con S3 Vectors en `us-east-2` y definir qué manuales tienen derechos de uso.
 - Confirmar el dominio final del frontend para CORS.
 - El alcance de seguridad y la mutación al 90 % aumentan el trabajo antes del 14 de diciembre; priorizar el flujo de borrador de punta a punta.
 - Pendiente: pipeline de CI que ejecute `scripts/calidad.ps1`, gitleaks y CodeQL.
@@ -59,4 +63,5 @@
 
 - 2026-12-12: estructura documental SDD, ADR-0001 y spec 001 creadas. Remote `origin` configurado.
 - 2026-12-12: reestructura a Clean Architecture (ADR-0002) con proyecto CDK y pruebas de arquitectura.
+- 2026-12-12: modelo `us.anthropic.claude-haiku-5-5` fijado (ADR-0007); spec 002 de RAG en borrador (ADR-0008).
 - 2026-12-12: ADR-0003 (seguridad), ADR-0004 (pruebas) y ADR-0005 (caché); principios P12 a P14; proyectos de pruebas de infraestructura, integración, CDK y smoke.

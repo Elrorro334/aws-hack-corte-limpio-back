@@ -110,6 +110,6 @@ En talleres de vidriería y cancelería la cotización se hace a mano: el encarg
 
 ## 7. Preguntas abiertas
 
-- ¿Qué modelo de Bedrock se habilitará en la cuenta (familia Claude o Amazon Nova)? Se define en `BEDROCK_MODEL_ID` sin cambiar código.
+- Resuelta: el modelo es `us.anthropic.claude-haiku-5-5` (ADR-0007), entregado en `BEDROCK_MODEL_ID` sin cambiar código.
 - Precios reales del catálogo de semilla: se usan valores de ejemplo marcados como tales hasta tener precios del taller.
 - Regla exacta de metros lineales de perfil por tipo de pieza: el MVP usa el perímetro más travesaños según el tipo; se afina con el taller.

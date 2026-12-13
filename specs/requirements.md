@@ -44,6 +44,27 @@ Estados: Propuesto · Aprobado · Implementado · Verificado · Retirado.
 | NFR-001-17 | 429 `LIMITE_EXCEDIDO` | 001 | Propuesto | T-039 |
 | NFR-001-18 | Cumplir los NFR transversales | 001 | Propuesto | T-043 |
 
+## Spec 002 (borrador)
+
+| ID | Resumen | Spec | Estado | Tareas |
+|----|---------|------|--------|--------|
+| FR-002-01 | Carga de manuales por administrador y sincronización | 002 | Propuesto | T-005 |
+| FR-002-02 | 403 `ACCESO_DENEGADO` para no administradores | 002 | Propuesto | T-005 |
+| FR-002-03 | Recuperar fragmentos por partida | 002 | Propuesto | T-006, T-007 |
+| FR-002-04 | Advertencias técnicas con cita | 002 | Propuesto | T-007 |
+| FR-002-05 | Sin advertencia si no hay fragmento relevante | 002 | Propuesto | T-006, T-007 |
+| FR-002-06 | Consulta técnica con citas | 002 | Propuesto | T-008, T-009 |
+| FR-002-07 | Respuesta explícita sin respaldo | 002 | Propuesto | T-008 |
+| FR-002-08 | Reemplazo de versiones de manual | 002 | Propuesto | T-010 |
+| NFR-002-01 | Knowledge Bases + Cohere Embed v4 + S3 Vectors en `us-east-2` | 002 | Propuesto | T-001, T-002 |
+| NFR-002-02 | Cifrado KMS y bloqueo público | 002 | Propuesto | T-002 |
+| NFR-002-03 | Fragmentos no confiables y Guardrails con grounding | 002 | Propuesto | T-008 |
+| NFR-002-04 | p95 del borrador menor a 15 s con recuperación | 002 | Propuesto | T-012 |
+| NFR-002-05 | Caché de recuperación | 002 | Propuesto | T-006 |
+| NFR-002-06 | 85 % de acierto y 0 respuestas sin cita | 002 | Propuesto | T-011 |
+| NFR-002-07 | Auditoría de manuales usados sin texto del usuario | 002 | Propuesto | T-007, T-008 |
+| NFR-002-08 | Cumplir los NFR transversales | 002 | Propuesto | Todas |
+
 ## Transversales (aplican a toda spec)
 
 Redactados en EARS. Toda spec los hereda (constitución P12, P13 y P14).
