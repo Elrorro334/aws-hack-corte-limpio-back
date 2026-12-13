@@ -27,6 +27,8 @@ No se escribe código sin haber leído la spec activa y su plan.
 | Capa | Tecnología |
 |------|------------|
 | Lenguaje y framework | .NET 10, ASP.NET Core (controladores) |
+| Arquitectura | Clean Architecture (ADR-0002) |
+| Pruebas | xUnit v3, NetArchTest |
 | Cómputo | AWS Lambda, runtime administrado `dotnet10` |
 | Entrada HTTP | Amazon API Gateway HTTP API |
 | IA | Amazon Bedrock (Converse API), modelo configurable por variable de entorno |
@@ -34,15 +36,34 @@ No se escribe código sin haber leído la spec activa y su plan.
 | IaC | AWS CDK en C# (`infra/`) |
 | Región | `us-east-2` |
 
-## 4. Estructura del repositorio
+## 4. Estructura del repositorio (Clean Architecture, ADR-0002)
 
 ```
 CorteLimpio.slnx
-src/CorteLimpio.Api/        API ASP.NET Core
-infra/                      App de AWS CDK (C#), se crea en la spec 001
-docs/adr/                   Decisiones de arquitectura
-specs/                      Especificaciones SDD
+Directory.Build.props             Reglas comunes (net10.0, nullable, advertencias como error)
+Directory.Packages.props          Versiones centralizadas de paquetes
+global.json                       Ejecutor de pruebas Microsoft.Testing.Platform
+cdk.json                          Entrada de AWS CDK
+src/CorteLimpio.Domain/           Entidades, objetos de valor, reglas y cálculos. Sin dependencias.
+src/CorteLimpio.Application/      Casos de uso, puertos, DTOs, validación. Depende solo de Domain.
+src/CorteLimpio.Infrastructure/   Adaptadores de Bedrock, DynamoDB y configuración.
+src/CorteLimpio.Api/              Raíz de composición, controladores delgados, hosting en Lambda.
+infra/CorteLimpio.Infra/          AWS CDK en C#, un construct por responsabilidad.
+tests/CorteLimpio.Domain.Tests/
+tests/CorteLimpio.Application.Tests/
+tests/CorteLimpio.Architecture.Tests/   Verifica la regla de dependencia.
+docs/adr/                         Decisiones de arquitectura
+specs/                            Especificaciones SDD
 ```
+
+### Regla de dependencia
+
+- `Domain` no referencia ningún otro proyecto ni paquetes de AWS o ASP.NET Core.
+- `Application` referencia solo `Domain` y define interfaces (puertos) para todo lo externo.
+- `Infrastructure` implementa los puertos de `Application`.
+- `Api` compone todo y no contiene lógica de negocio.
+- Dentro de cada capa se organiza por módulo (`Cotizaciones/`, `Catalogo/`, …). Un módulo nuevo es una carpeta nueva en cada capa.
+- `CorteLimpio.Architecture.Tests` debe pasar siempre.
 
 ## 5. Restricciones
 
@@ -57,6 +78,10 @@ specs/                      Especificaciones SDD
 
 ```powershell
 dotnet build CorteLimpio.slnx
+```
+
+```powershell
+dotnet test --solution CorteLimpio.slnx
 ```
 
 ```powershell

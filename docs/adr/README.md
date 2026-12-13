@@ -19,3 +19,4 @@ Reglas:
 | ADR | Título | Estado | Fecha |
 |-----|--------|--------|-------|
 | [0001](0001-arquitectura-serverless-aws-cdk.md) | Arquitectura serverless en AWS con CDK en C# | Aceptado | 2026-12-12 |
+| [0002](0002-clean-architecture.md) | Clean Architecture en el backend | Aceptado | 2026-12-12 |

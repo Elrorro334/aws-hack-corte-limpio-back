@@ -20,6 +20,7 @@ Corte Limpio es un copiloto inteligente para talleres de vidriería y cancelerí
 | P8 | Commits pequeños y frecuentes | Un commit por unidad lógica de cambio, con mensaje en formato Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`). Nada de commits masivos al final. |
 | P9 | Contrato primero | El contrato HTTP en `specs/NNN-*/contracts/openapi.yaml` es la fuente de verdad entre backend y frontend. El backend es dueño del contrato y el frontend lo consume. |
 | P10 | Simplicidad para el MVP | Se construye lo mínimo que demuestra valor en la demo. Lo demás se registra como spec futura, no como código especulativo. |
+| P11 | Clean Architecture | Ambos repos se organizan en capas con la regla de dependencia hacia adentro: el dominio no depende de frameworks, AWS, HTTP ni UI; los casos de uso dependen solo del dominio y de puertos; los adaptadores implementan esos puertos. Cada funcionalidad nueva es un módulo nuevo. La regla se verifica con pruebas o reglas de lint automáticas. |
 
 ## 3. Reglas del hackatón
 

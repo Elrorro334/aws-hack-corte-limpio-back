@@ -39,6 +39,7 @@ Referencia a `contracts/openapi.yaml` y cambios respecto a la versión anterior.
 | P8 Commits pequeños | ☐ | … |
 | P9 Contrato primero | ☐ | … |
 | P10 Simplicidad | ☐ | … |
+| P11 Clean Architecture | ☐ | … |
 
 ## 6. Riesgos y mitigaciones
 

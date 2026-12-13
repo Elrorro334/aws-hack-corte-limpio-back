@@ -5,7 +5,7 @@
 ## Estado actual
 
 - Fase: arranque. Estructura documental SDD creada y spec `001-cotizacion-copiloto` activa en estado Borrador.
-- Código: proyecto ASP.NET Core .NET 10 de plantilla en `src/CorteLimpio.Api` (aún con `WeatherForecast` de ejemplo). Sin infraestructura CDK todavía.
+- Código: solución en Clean Architecture con `Domain`, `Application`, `Infrastructure`, `Api`, el proyecto CDK `infra/CorteLimpio.Infra` (stack vacío en `us-east-2`) y pruebas de arquitectura en verde. La Api aún expone el `WeatherForecast` de plantilla.
 - Siguiente paso: ejecutar `specs/001-cotizacion-copiloto/tasks.md` desde T-001.
 
 ## Entorno
@@ -39,6 +39,7 @@
 | D8 | Moneda MXN, IVA configurable con valor inicial 16 %. | Spec 001 |
 | D9 | El MVP de la spec 001 no tiene autenticación. Se protege con throttling de API Gateway y CORS restringido al dominio del frontend. Autenticación con Amazon Cognito queda como spec futura. | ADR-0001 |
 | D10 | Normalización Git: el proyecto vivía en una subcarpeta `aws-hack-corte-limpio-back.git` (sin repositorio real). Se movió a `src/CorteLimpio.Api`, el namespace pasó a `CorteLimpio.Api` y la raíz Git es `aws-hackaton-back`. La carpeta original quedó respaldada fuera del repo en `C:\Users\Rodrigo\Desktop\aws-hackaton\_respaldo-back-original`. | Sesión 2026-12-12 |
+| D11 | Clean Architecture con proyectos Domain, Application, Infrastructure y Api, organizados por módulo, con la regla de dependencia verificada por NetArchTest. Casos de uso con handlers propios y `Result<T>`, sin MediatR. Se eliminó el Dockerfile de plantilla porque el despliegue es en Lambda. | ADR-0002, constitución P11 |
 
 ## Bloqueos y riesgos abiertos
 
@@ -48,3 +49,4 @@
 ## Bitácora
 
 - 2026-12-12: estructura documental SDD, ADR-0001 y spec 001 creadas. Remote `origin` configurado.
+- 2026-12-12: reestructura a Clean Architecture (ADR-0002) con proyecto CDK y pruebas de arquitectura.

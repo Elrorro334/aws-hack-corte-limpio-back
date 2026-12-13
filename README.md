@@ -8,6 +8,19 @@ API y la infraestructura en AWS: recibe descripciones en lenguaje natural, las i
 
 Repositorio hermano (frontend Next.js): https://github.com/Elrorro334/aws-hack-corte-limpio-front
 
+## Arquitectura
+
+Clean Architecture ([ADR-0002](docs/adr/0002-clean-architecture.md)):
+
+| Proyecto | Rol |
+|----------|-----|
+| `src/CorteLimpio.Domain` | Entidades y reglas de negocio, sin dependencias |
+| `src/CorteLimpio.Application` | Casos de uso y puertos |
+| `src/CorteLimpio.Infrastructure` | Adaptadores de Bedrock y DynamoDB |
+| `src/CorteLimpio.Api` | API HTTP y composición |
+| `infra/CorteLimpio.Infra` | Infraestructura con AWS CDK |
+| `tests/` | Pruebas de dominio, aplicación y arquitectura |
+
 ## Stack
 
 - .NET 10 y ASP.NET Core
@@ -32,6 +45,10 @@ Repositorio hermano (frontend Next.js): https://github.com/Elrorro334/aws-hack-c
 
 ```powershell
 dotnet build CorteLimpio.slnx
+```
+
+```powershell
+dotnet test --solution CorteLimpio.slnx
 ```
 
 ```powershell
