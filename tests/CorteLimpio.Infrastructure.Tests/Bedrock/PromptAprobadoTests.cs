@@ -8,7 +8,7 @@ public sealed class PromptAprobadoTests
 {
     private static void AssertAprobado(string nombre, string recibido)
     {
-        var ruta = Path.Combine(AppContext.BaseDirectory, "Bedrock", "Aprobados", nombre);
+        var ruta = Path.Join(AppContext.BaseDirectory, "Bedrock", "Aprobados", nombre);
         var normalizado = recibido.Replace("\r\n", "\n", StringComparison.Ordinal);
         if (!File.Exists(ruta))
         {
