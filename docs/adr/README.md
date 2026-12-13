@@ -1,0 +1,21 @@
+# Registro de decisiones de arquitectura (ADR)
+
+Cada decisión relevante se documenta en un archivo `NNNN-titulo-corto.md` con el formato:
+
+1. **Estado:** Propuesto · Aceptado · Reemplazado por ADR-NNNN · Obsoleto
+2. **Contexto:** problema y restricciones.
+3. **Decisión:** qué se eligió.
+4. **Alternativas consideradas:** y por qué se descartaron.
+5. **Consecuencias:** positivas, negativas y acciones derivadas.
+
+Reglas:
+
+- Los ADR no se editan una vez aceptados. Para cambiar una decisión se crea un ADR nuevo que reemplaza al anterior.
+- Toda decisión aceptada se resume en `memory.md` con su ID `Dn`.
+- Un ADR que modifique la constitución debe decirlo explícitamente.
+
+## Índice
+
+| ADR | Título | Estado | Fecha |
+|-----|--------|--------|-------|
+| [0001](0001-arquitectura-serverless-aws-cdk.md) | Arquitectura serverless en AWS con CDK en C# | Aceptado | 2026-12-12 |
