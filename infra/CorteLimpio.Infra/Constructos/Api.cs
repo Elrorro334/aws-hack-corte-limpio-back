@@ -122,14 +122,9 @@ public sealed class Api : Construct
         var rolLogsApi = new Role(this, "RolLogsApiGateway", new RoleProps
         {
             AssumedBy = new ServicePrincipal("apigateway.amazonaws.com"),
-            Description = "API Gateway escribe solo en el log group de acceso de Corte Limpio."
+            Description = "Rol de CloudWatch de API Gateway para la cuenta; solo lo asume el servicio API Gateway.",
+            ManagedPolicies = [ManagedPolicy.FromAwsManagedPolicyName("service-role/AmazonAPIGatewayPushToCloudWatchLogs")]
         });
-        rolLogsApi.AddToPolicy(new PolicyStatement(new PolicyStatementProps
-        {
-            Sid = "EscribirLogsDeAcceso",
-            Actions = ["logs:CreateLogStream", "logs:PutLogEvents", "logs:DescribeLogStreams"],
-            Resources = [logsAcceso.LogGroupArn]
-        }));
 
         CuentaApiGateway = new CfnAccount(this, "CuentaApiGateway", new CfnAccountProps
         {
