@@ -23,7 +23,8 @@ public static class ContextoCdk
             UrlsLogout = Lista(contexto("logoutUrls") ?? "http://localhost:3000/sesion-cerrada"),
             PrefijoDominioCognito = contexto("cognitoDomainPrefix"),
             RutaCodigoLambda = contexto("lambdaCodePath") ?? ConfiguracionStack.RutaCodigoPredeterminada,
-            ConcurrenciaReservada = ConcurrenciaReservada(contexto("reservedConcurrency"))
+            ConcurrenciaReservada = ConcurrenciaReservada(contexto("reservedConcurrency")),
+            CorreoAlertas = string.IsNullOrWhiteSpace(contexto("alertasCorreo")) ? null : contexto("alertasCorreo")
         };
     }
 

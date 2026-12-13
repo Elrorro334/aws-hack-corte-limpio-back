@@ -35,6 +35,11 @@ public sealed class CorteLimpioStackTests
         "AWS::WAFv2::WebACLAssociation",
         "AWS::Bedrock::Guardrail",
         "AWS::Bedrock::GuardrailVersion",
+        "AWS::SNS::Topic",
+        "AWS::SNS::TopicPolicy",
+        "AWS::SNS::Subscription",
+        "AWS::CloudWatch::Alarm",
+        "AWS::Logs::MetricFilter",
         "AWS::CDK::Metadata"
     ];
 
