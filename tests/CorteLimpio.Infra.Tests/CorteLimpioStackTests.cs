@@ -25,6 +25,7 @@ public sealed class CorteLimpioStackTests
         "AWS::ApiGateway::Model",
         "AWS::ApiGateway::RequestValidator",
         "AWS::ApiGateway::GatewayResponse",
+        "AWS::ApiGateway::Account",
         "AWS::ApiGateway::Authorizer",
         "AWS::Cognito::UserPool",
         "AWS::Cognito::UserPoolClient",
@@ -633,5 +634,37 @@ public sealed class CorteLimpioStackTests
             }
         });
         Assert.Equal("0.16", (string?)Parametro(json, "IVA_TASA", "/corte-limpio-demo"));
+    }
+
+    [Fact]
+    public void ApiGateway_RolDeLogsSoloParaElLogGroupDeAcceso()
+    {
+        var json = PlantillaStack.Json;
+        var cuenta = Assert.Single(PlantillaStack.Recursos(json, "AWS::ApiGateway::Account"));
+        var rolId = (string)cuenta["Properties"]!["CloudWatchRoleArn"]!["Fn::GetAtt"]![0]!;
+        var rol = json["Resources"]![rolId]!;
+        var confianza = rol["Properties"]!["AssumeRolePolicyDocument"]!["Statement"]![0]!;
+        Assert.Equal("apigateway.amazonaws.com", (string?)confianza["Principal"]!["Service"]);
+        Assert.Null(rol["Properties"]!["ManagedPolicyArns"]);
+
+        var politica = Assert.Single(
+            PlantillaStack.Recursos(json, "AWS::IAM::Policy"),
+            p => p["Properties"]!["Roles"]!.AsArray().Any(r => (string?)r!["Ref"] == rolId));
+        var declaracion = Assert.Single(politica["Properties"]!["PolicyDocument"]!["Statement"]!.AsArray())!;
+        Assert.Equal(
+            ["logs:CreateLogStream", "logs:DescribeLogStreams", "logs:PutLogEvents"],
+            declaracion["Action"]!.AsArray().Select(a => (string)a!).Order(StringComparer.Ordinal));
+        var logGroupId = Assert.Single(PlantillaStack.RecursosConId(json, "AWS::Logs::LogGroup"), l => l.Recurso["Properties"]!["KmsKeyId"] is not null && l.Id.Contains("LogsAcceso", StringComparison.Ordinal)).Id;
+        Assert.Equal(logGroupId, (string?)declaracion["Resource"]!["Fn::GetAtt"]![0]);
+    }
+
+    [Fact]
+    public void ApiGateway_StageEsperaLaConfiguracionDeLogsDeLaCuenta()
+    {
+        var json = PlantillaStack.Json;
+        var cuentaId = Assert.Single(PlantillaStack.RecursosConId(json, "AWS::ApiGateway::Account")).Id;
+        var stage = Assert.Single(PlantillaStack.Recursos(json, "AWS::ApiGateway::Stage"));
+
+        Assert.Contains(cuentaId, stage["DependsOn"]!.AsArray().Select(d => (string)d!));
     }
 }

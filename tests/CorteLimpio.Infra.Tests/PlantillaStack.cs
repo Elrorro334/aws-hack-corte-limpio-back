@@ -40,4 +40,9 @@ internal static class PlantillaStack
         json["Resources"]!.AsObject()
             .Select(par => par.Value!.AsObject())
             .Where(recurso => (string?)recurso["Type"] == tipo);
+
+    public static IEnumerable<(string Id, JsonObject Recurso)> RecursosConId(JsonObject json, string tipo) =>
+        json["Resources"]!.AsObject()
+            .Where(par => (string?)par.Value!["Type"] == tipo)
+            .Select(par => (par.Key, par.Value!.AsObject()));
 }
