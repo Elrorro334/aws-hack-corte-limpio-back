@@ -12,6 +12,7 @@ namespace CorteLimpio.Infra.Constructos;
 public sealed class Api : Construct
 {
     private const string Json = "application/json";
+    public const string Etapa = "api";
 
     public const double LimiteTasa = 20;
     public const double LimiteRafaga = 40;
@@ -141,7 +142,7 @@ public sealed class Api : Construct
             CloudWatchRole = false,
             DeployOptions = new StageOptions
             {
-                StageName = "v1",
+                StageName = Etapa,
                 ThrottlingRateLimit = LimiteTasa,
                 ThrottlingBurstLimit = LimiteRafaga,
                 AccessLogDestination = new LogGroupLogDestination(logsAcceso),

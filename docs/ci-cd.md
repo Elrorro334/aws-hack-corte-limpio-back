@@ -52,6 +52,7 @@ Si cualquier paso del CI falla, no hay despliegue. Ningún control se omite en s
 ## Notas
 
 - La cuenta tiene una cuota de 10 ejecuciones concurrentes de Lambda; AWS exige dejar al menos 10 sin reservar, así que con `reservedConcurrency` mayor a 0 el despliegue falla. Para reservar 5 hay que pedir el aumento de la cuota `Concurrent executions` en Service Quotas.
+- El stage de API Gateway se llama `api` y la versión vive en las rutas: `ApiUrl` termina en `/api/` y la salud queda en `{ApiUrl}v1/salud`.
 - El smoke valida `/v1/salud` y que `/v1/catalogo` responda 401 sin token. Las pruebas con sesión requieren un usuario de prueba con MFA y se hacen a mano (T-026).
 - SonarCloud excluye de la cobertura `scripts/**` (PowerShell que el propio CI ejecuta en cada corrida) e `infra/CorteLimpio.Infra/Program.cs` (solo arma los stacks; su lógica está en `ContextoCdk`, con pruebas, y el job `Síntesis de CDK` lo ejecuta en cada corrida). Siguen analizados por las reglas de calidad y seguridad.
 - Las acciones de terceros (gitleaks, anchore, aws-actions) están fijadas por SHA con su versión en un comentario; las de `actions/*` y `github/*` van por versión mayor, todas en Node 24. El CDK se instala con `npm install --ignore-scripts` en lugar de `npx` para no ejecutar scripts de instalación (reglas S7637 y S6505 de SonarCloud).
