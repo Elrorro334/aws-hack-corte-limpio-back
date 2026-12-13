@@ -229,6 +229,34 @@ public sealed class CotizacionesEnMemoria : ICotizacionRepository
 
         return Task.FromResult(true);
     }
+
+    public List<int> TamanosLeidos { get; } = [];
+
+    public Task<LecturaCotizaciones> LeerAsync(
+        string propietarioId,
+        RangoUlid? rango,
+        string? idDesde,
+        int tamano,
+        CancellationToken cancellationToken)
+    {
+        Llamadas++;
+        if (FallarCon is not null)
+        {
+            return Task.FromException<LecturaCotizaciones>(FallarCon);
+        }
+
+        TamanosLeidos.Add(tamano);
+        var restantes = _datos.Values
+            .Where(c => string.Equals(c.PropietarioId, propietarioId, StringComparison.Ordinal)
+                && (rango is null || rango.Contiene(c.Id))
+                && (idDesde is null || string.CompareOrdinal(c.Id, idDesde) < 0))
+            .OrderByDescending(c => c.Id, StringComparer.Ordinal)
+            .ToList();
+
+        var pagina = restantes.Take(tamano).ToList();
+        var siguiente = restantes.Count > tamano ? pagina[^1].Id : null;
+        return Task.FromResult(new LecturaCotizaciones(pagina, siguiente));
+    }
 }
 
 internal sealed class CatalogoFijo : ICatalogoRepository

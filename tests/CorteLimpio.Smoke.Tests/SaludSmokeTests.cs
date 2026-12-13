@@ -58,25 +58,40 @@ public sealed class SaludSmokeTests
         Assert.Contains("NO_AUTENTICADO", cuerpo, StringComparison.Ordinal);
     }
 
+    private const int IntentosPropagacion = 6;
+    private static readonly TimeSpan EsperaPropagacion = TimeSpan.FromSeconds(10);
+
     [Theory]
     [InlineData("GET", "v1/cotizaciones")]
     [InlineData("POST", "v1/cotizaciones/borradores")]
     [InlineData("GET", "v1/cotizaciones/01JF0000000000000000000001")]
     [InlineData("PUT", "v1/cotizaciones/01JF0000000000000000000001/partidas")]
     [InlineData("PUT", "v1/cotizaciones/01JF0000000000000000000001/archivo")]
+    [InlineData("POST", "v1/cotizaciones/busquedas")]
+    [InlineData("GET", "v1/cotizaciones/resumen")]
     public async Task Cotizaciones_SinToken_NoAutenticado(string metodo, string ruta)
     {
         RequiereEntorno();
 
         using var cliente = Cliente();
-        using var solicitud = new HttpRequestMessage(new HttpMethod(metodo), new Uri(ruta, UriKind.Relative))
+        var estado = HttpStatusCode.Forbidden;
+        for (var intento = 0; intento < IntentosPropagacion && estado == HttpStatusCode.Forbidden; intento++)
         {
-            Content = metodo == "GET" ? null : new StringContent("{}", Encoding.UTF8, "application/json")
-        };
-        solicitud.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
-        using var respuesta = await cliente.SendAsync(solicitud, TestContext.Current.CancellationToken);
+            if (intento > 0)
+            {
+                await Task.Delay(EsperaPropagacion, TestContext.Current.CancellationToken);
+            }
 
-        Assert.Equal(HttpStatusCode.Unauthorized, respuesta.StatusCode);
+            using var solicitud = new HttpRequestMessage(new HttpMethod(metodo), new Uri(ruta, UriKind.Relative))
+            {
+                Content = metodo == "GET" ? null : new StringContent("{}", Encoding.UTF8, "application/json")
+            };
+            solicitud.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
+            using var respuesta = await cliente.SendAsync(solicitud, TestContext.Current.CancellationToken);
+            estado = respuesta.StatusCode;
+        }
+
+        Assert.Equal(HttpStatusCode.Unauthorized, estado);
     }
 
     [Fact]
