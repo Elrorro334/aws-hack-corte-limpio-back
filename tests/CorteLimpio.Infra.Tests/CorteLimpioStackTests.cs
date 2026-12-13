@@ -425,6 +425,17 @@ public sealed class CorteLimpioStackTests
     }
 
     [Fact]
+    public void CA_003_01_DominioUsaManagedLoginVersion2()
+    {
+        Plantilla.AssertRecursoCon("AWS::Cognito::UserPoolDomain", new Dictionary<string, object>
+        {
+            ["ManagedLoginVersion"] = 2
+        });
+        var dominio = Assert.Single(PlantillaStack.Recursos(PlantillaStack.Json, "AWS::Cognito::UserPoolDomain"));
+        Assert.Equal(2, (int)dominio["Properties"]!["ManagedLoginVersion"]!);
+    }
+
+    [Fact]
     public void T_030_SinUrlsDeCallback_Lanza()
     {
         Assert.Throws<ArgumentException>(() => PlantillaStack.Crear(new ConfiguracionStack { UrlsCallback = [] }));

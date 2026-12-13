@@ -70,7 +70,8 @@ public sealed class Identidad : Construct
 
         Dominio = UserPool.AddDomain("Dominio", new UserPoolDomainOptions
         {
-            CognitoDomain = new CognitoDomainOptions { DomainPrefix = prefijo }
+            CognitoDomain = new CognitoDomainOptions { DomainPrefix = prefijo },
+            ManagedLoginVersion = ManagedLoginVersion.NEWER_MANAGED_LOGIN
         });
 
         Emisor = $"https://cognito-idp.{stack.Region}.amazonaws.com/{UserPool.UserPoolId}";
