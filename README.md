@@ -59,6 +59,8 @@ URL base del API: `https://x53zup7yw2.execute-api.us-east-2.amazonaws.com/api/` 
 | `GET` | `/v1/salud` | Pública | Estado y versión del servicio sin dependencias externas. |
 | `GET` | `/v1/catalogo` | Cognito Bearer (`access`) | Catálogo de precios de materiales vigente. |
 | `GET` | `/v1/cotizaciones` | Cognito Bearer (`access`) | Lista paginada de cotizaciones del usuario (`limite`, `cursor`, `archivadas`). |
+| `POST` | `/v1/cotizaciones/busquedas` | Cognito Bearer (`access`) | Busca y filtra cotizaciones del usuario por texto, estado, fechas y archivadas (cuerpo JSON, máx. 2 KB). |
+| `GET` | `/v1/cotizaciones/resumen` | Cognito Bearer (`access`) | Contadores de activas, archivadas y por completar, y total cotizado del mes en Ciudad de México. |
 | `POST` | `/v1/cotizaciones/borradores` | Cognito Bearer (`access`) + `Idempotency-Key` | Genera un borrador interpretado por Bedrock y calculado con el catálogo. |
 | `GET` | `/v1/cotizaciones/{id}` | Cognito Bearer (`access`) | Consulta el detalle completo de una cotización del propietario. |
 | `PUT` | `/v1/cotizaciones/{id}/partidas` | Cognito Bearer (`access`) | Actualiza partidas y recalcula totales (409 si está archivada). |
