@@ -26,22 +26,22 @@ Si cualquier paso del CI falla, no hay despliegue.
    npx aws-cdk@2.1149.0 deploy CorteLimpioDespliegue
    ```
 
-   Crea el proveedor OIDC de GitHub y el rol `corte-limpio-despliegue-github`. El rol solo lo puede asumir este repositorio desde el entorno `produccion` de GitHub (`sub = repo:<propietario>/<repo>:environment:produccion`) y solo puede asumir los roles de bootstrap de CDK. La salida `RolDespliegueArn` es el valor de `AWS_DEPLOY_ROLE_ARN`. Otro repositorio o entorno se pasa con `-c githubRepo=... -c githubEnvironment=...`.
+   Crea el proveedor OIDC de GitHub y el rol `corte-limpio-despliegue-github`. El rol solo lo puede asumir este repositorio desde el entorno `produccion` de GitHub (`sub = repo:<propietario>/<repo>:environment:produccion`) y solo puede asumir los roles de bootstrap de CDK. La salida `RolDespliegueArn` es el valor del secreto `AWS_DEPLOY_ROLE_ARN`. Otro repositorio o entorno se pasa con `-c githubRepo=... -c githubEnvironment=...`.
 
 3. **Entorno `produccion` en GitHub** (Settings → Environments):
    - Deployment branches: solo `main`.
-   - Variables (no son secretos):
+   - Secreto del entorno: `AWS_DEPLOY_ROLE_ARN` con la salida `RolDespliegueArn`. No es una credencial, pero contiene el ID de la cuenta y el repositorio es público; como secreto no aparece en los logs, y `mask-aws-account-id` enmascara el ID en el resto de la salida del despliegue.
+   - Variables:
 
      | Variable | Ejemplo |
      |----------|---------|
-     | `AWS_DEPLOY_ROLE_ARN` | Salida `RolDespliegueArn` |
      | `CORS_ORIGINS` | `https://main.<id>.amplifyapp.com,http://localhost:3000` |
      | `CALLBACK_URLS` | `https://main.<id>.amplifyapp.com/api/auth/callback,http://localhost:3000/api/auth/callback` |
      | `LOGOUT_URLS` | `https://main.<id>.amplifyapp.com/sesion-cerrada,http://localhost:3000/sesion-cerrada` |
      | `COGNITO_DOMAIN_PREFIX` | Prefijo único global del dominio de Cognito, sin el ID de la cuenta |
      | `RESERVED_CONCURRENCY` | `0` mientras la cuota de concurrencia de Lambda de la cuenta sea 10 |
 
-   No se necesita ningún secreto de GitHub.
+   No hay llaves de AWS en GitHub: las credenciales son temporales y se obtienen por OIDC.
 
 4. **Protección de `main`** (Settings → Rules o Branches): exigir PR, exigir que pasen los checks del CI y de CodeQL, sin `push` directo, sin `force push` y sin borrado.
 

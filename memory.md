@@ -63,7 +63,7 @@
 - Spec 002: verificar que Knowledge Bases acepte Cohere Embed v4 con S3 Vectors en `us-east-2` y definir qué manuales tienen derechos de uso.
 - Confirmar el dominio final del frontend para CORS.
 - El alcance de seguridad y la mutación al 90 % aumentan el trabajo antes del 14 de diciembre; priorizar el flujo de borrador de punta a punta.
-- Pendiente del dueño de la cuenta antes del primer despliegue: bootstrap de CDK, stack `CorteLimpioDespliegue`, entorno `produccion` en GitHub y protección de `main` (`docs/ci-cd.md`).
+- Preparación del despliegue hecha el 2026-12-13: bootstrap de CDK en us-east-2, stack `CorteLimpioDespliegue` desplegado, entorno `produccion` en GitHub (solo `main`, secreto `AWS_DEPLOY_ROLE_ARN` y variables con la URL de Amplify y `localhost:3000`) y `main` protegida con PR y los cinco checks de CI y CodeQL. Bedrock Haiku 4.5 autorizado en us-east-2. El primer `cdk deploy` ocurre al integrar en `main`.
 - Cuota de concurrencia de Lambda en 10: con concurrencia reservada el despliegue falla.
 - Para ejecutar localmente con `dotnet run`, los endpoints que usan AWS necesitan credenciales (`aws login`), una tabla `corte-limpio-dev` (o `TABLE_NAME`) con la semilla, y acceso a Haiku 4.5 en `us-east-2`. Sin `COGNITO_AUTHORITY` en `Development` se usa `USUARIO_DESARROLLO`. Sin credenciales, el borrador responde 500 porque el cliente de Bedrock no se puede construir.
 
