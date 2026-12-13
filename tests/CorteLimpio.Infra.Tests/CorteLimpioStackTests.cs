@@ -30,6 +30,7 @@ public sealed class CorteLimpioStackTests
         "AWS::Cognito::UserPool",
         "AWS::Cognito::UserPoolClient",
         "AWS::Cognito::UserPoolDomain",
+        "AWS::Cognito::ManagedLoginBranding",
         "AWS::WAFv2::WebACL",
         "AWS::WAFv2::WebACLAssociation",
         "AWS::Bedrock::Guardrail",
@@ -433,6 +434,28 @@ public sealed class CorteLimpioStackTests
         });
         var dominio = Assert.Single(PlantillaStack.Recursos(PlantillaStack.Json, "AWS::Cognito::UserPoolDomain"));
         Assert.Equal(2, (int)dominio["Properties"]!["ManagedLoginVersion"]!);
+    }
+
+    [Fact]
+    public void T_002_MarcaManagedLoginPorDefectoDependeDelDominio()
+    {
+        var json = PlantillaStack.Json;
+        var userPoolId = Assert.Single(PlantillaStack.RecursosConId(json, "AWS::Cognito::UserPool")).Id;
+        var clienteId = Assert.Single(PlantillaStack.RecursosConId(json, "AWS::Cognito::UserPoolClient")).Id;
+        var dominioId = Assert.Single(PlantillaStack.RecursosConId(json, "AWS::Cognito::UserPoolDomain")).Id;
+
+        Plantilla.AssertCantidad("AWS::Cognito::ManagedLoginBranding", 1);
+        Plantilla.AssertRecursoCon("AWS::Cognito::ManagedLoginBranding", new Dictionary<string, object>
+        {
+            ["UserPoolId"] = new Dictionary<string, object> { ["Ref"] = userPoolId },
+            ["ClientId"] = new Dictionary<string, object> { ["Ref"] = clienteId },
+            ["UseCognitoProvidedValues"] = true,
+            ["Settings"] = Match.Absent(),
+            ["Assets"] = Match.Absent()
+        });
+
+        var marca = Assert.Single(PlantillaStack.Recursos(json, "AWS::Cognito::ManagedLoginBranding"));
+        Assert.Contains(dominioId, marca["DependsOn"]!.AsArray().Select(d => (string)d!));
     }
 
     [Fact]
