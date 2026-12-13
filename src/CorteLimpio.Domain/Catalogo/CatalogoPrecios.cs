@@ -30,6 +30,10 @@ public sealed class CatalogoPrecios
     public IReadOnlyList<string> Claves(CategoriaMaterial categoria) =>
         [.. Materiales.Where(m => m.Categoria == categoria).Select(m => m.Clave)];
 
-    public static string ClavePerfil(string lineaAluminio, string acabado) =>
-        $"{Material.ClaveNormalizada(lineaAluminio)}_{Material.ClaveNormalizada(acabado)}";
+    public static string ClavePerfil(string lineaAluminio, string acabado)
+    {
+        var linea = Material.ClaveNormalizada(lineaAluminio);
+        var sufijo = $"_{Material.ClaveNormalizada(acabado)}";
+        return linea.EndsWith(sufijo, StringComparison.Ordinal) ? linea : $"{linea}{sufijo}";
+    }
 }

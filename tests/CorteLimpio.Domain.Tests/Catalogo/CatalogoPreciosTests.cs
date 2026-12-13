@@ -32,6 +32,18 @@ public sealed class CatalogoPreciosTests
         Assert.Equal("linea_2_natural", CatalogoPrecios.ClavePerfil("Línea 2", "Natural"));
     }
 
+    [Theory]
+    [InlineData("linea_2_natural", "natural", "linea_2_natural")]
+    [InlineData("Línea 2 Natural", "Natural", "linea_2_natural")]
+    [InlineData("linea_1_3_4_champagne", "champagne", "linea_1_3_4_champagne")]
+    [InlineData("linea_2_natural", "blanco", "linea_2_natural_blanco")]
+    [InlineData("natural", "natural", "natural_natural")]
+    [InlineData("linea_2natural", "natural", "linea_2natural_natural")]
+    public void ClavePerfil_LineaQueYaTraeElAcabado_NoLoDuplica(string linea, string acabado, string esperada)
+    {
+        Assert.Equal(esperada, CatalogoPrecios.ClavePerfil(linea, acabado));
+    }
+
     [Fact]
     public void Constructor_SinMateriales_Lanza()
     {
