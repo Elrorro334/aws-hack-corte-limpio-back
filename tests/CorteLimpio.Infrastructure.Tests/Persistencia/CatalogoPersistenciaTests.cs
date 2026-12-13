@@ -84,6 +84,9 @@ public sealed class CatalogoPersistenciaTests
         Assert.Equal(["claro_6mm", "linea_2_natural"], catalogo.Materiales.Select(m => m.Clave));
         await dynamo.Received(2).QueryAsync(
             Arg.Is<QueryRequest>(q => q.TableName == "tabla"
+                && q.KeyConditionExpression == "#pk = :pk AND begins_with(#sk, :sk)"
+                && q.ExpressionAttributeNames["#pk"] == "PK"
+                && q.ExpressionAttributeNames["#sk"] == "SK"
                 && q.ExpressionAttributeValues[":pk"].S == "CATALOGO"
                 && q.ExpressionAttributeValues[":sk"].S == "MAT#"),
             Arg.Any<CancellationToken>());

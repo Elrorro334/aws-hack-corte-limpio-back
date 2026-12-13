@@ -1,6 +1,6 @@
 {
   "stryker-config": {
-    "solution": "CorteLimpio.slnx",
+    "test-runner": "mtp",
     "reporters": ["html", "progress", "json"],
     "thresholds": {
       "high": 95,

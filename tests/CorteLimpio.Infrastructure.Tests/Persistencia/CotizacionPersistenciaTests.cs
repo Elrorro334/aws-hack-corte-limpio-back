@@ -34,6 +34,9 @@ public sealed class CotizacionPersistenciaTests
 
         Assert.Equal(ClavesTabla.PkUsuario("sub-123"), item["PK"].S);
         Assert.Equal("COT#01JF0000000000000000000001", item["SK"].S);
+        Assert.Equal("cotizacion", item["tipo"].S);
+        Assert.Equal("borrador", item["estado"].S);
+        Assert.Equal(original.CreadaEn.ToString("O", System.Globalization.CultureInfo.InvariantCulture), item["creadaEn"].S);
         Assert.NotNull(item["partidas"].L);
         Assert.NotNull(item["totales"].M);
 

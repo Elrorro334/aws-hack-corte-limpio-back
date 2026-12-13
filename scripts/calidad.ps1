@@ -26,7 +26,7 @@ try {
         foreach ($proyecto in 'CorteLimpio.Domain.Tests', 'CorteLimpio.Application.Tests', 'CorteLimpio.Infrastructure.Tests', 'CorteLimpio.Api.IntegrationTests') {
             Push-Location (Join-Path $raiz "tests/$proyecto")
             try {
-                dotnet stryker --config-file (Join-Path $raiz 'stryker-config.json') --break-at $Umbral
+                dotnet stryker --config-file (Join-Path $raiz 'stryker-config.json') --solution (Join-Path $raiz 'CorteLimpio.slnx') --break-at $Umbral
                 if ($LASTEXITCODE -ne 0) { throw "Puntaje de mutación por debajo de $Umbral % en $proyecto." }
             }
             finally { Pop-Location }
