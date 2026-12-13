@@ -437,25 +437,35 @@ public sealed class CorteLimpioStackTests
     }
 
     [Fact]
-    public void T_002_MarcaManagedLoginPorDefectoDependeDelDominio()
+    public void CA_003_02_Y_04_MarcaConSettingsPersonalizadoYLogoDeCorteLimpio()
     {
         var json = PlantillaStack.Json;
         var userPoolId = Assert.Single(PlantillaStack.RecursosConId(json, "AWS::Cognito::UserPool")).Id;
         var clienteId = Assert.Single(PlantillaStack.RecursosConId(json, "AWS::Cognito::UserPoolClient")).Id;
         var dominioId = Assert.Single(PlantillaStack.RecursosConId(json, "AWS::Cognito::UserPoolDomain")).Id;
+        var logoBytes = RecursosIncrustados.Bytes("logo-corte-limpio.png");
+        var logoBase64 = Convert.ToBase64String(logoBytes);
 
+        Assert.True(logoBytes.Length < 1_000_000);
         Plantilla.AssertCantidad("AWS::Cognito::ManagedLoginBranding", 1);
         Plantilla.AssertRecursoCon("AWS::Cognito::ManagedLoginBranding", new Dictionary<string, object>
         {
             ["UserPoolId"] = new Dictionary<string, object> { ["Ref"] = userPoolId },
             ["ClientId"] = new Dictionary<string, object> { ["Ref"] = clienteId },
-            ["UseCognitoProvidedValues"] = true,
-            ["Settings"] = Match.Absent(),
-            ["Assets"] = Match.Absent()
+            ["UseCognitoProvidedValues"] = false
         });
 
         var marca = Assert.Single(PlantillaStack.Recursos(json, "AWS::Cognito::ManagedLoginBranding"));
         Assert.Contains(dominioId, marca["DependsOn"]!.AsArray().Select(d => (string)d!));
+
+        var settingsEsperados = JsonNode.Parse(RecursosIncrustados.Bytes("managed-login-settings.json"));
+        Assert.True(JsonNode.DeepEquals(settingsEsperados, marca["Properties"]!["Settings"]));
+
+        var asset = Assert.Single(marca["Properties"]!["Assets"]!.AsArray())!.AsObject();
+        Assert.Equal("FORM_LOGO", (string?)asset["Category"]);
+        Assert.Equal("LIGHT", (string?)asset["ColorMode"]);
+        Assert.Equal("PNG", (string?)asset["Extension"]);
+        Assert.Equal(logoBase64, (string?)asset["Bytes"]);
     }
 
     [Fact]
