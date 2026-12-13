@@ -1,6 +1,6 @@
 # ADR-0001: Arquitectura serverless en AWS con CDK en C#
 
-- **Estado:** Aceptado
+- **Estado:** Aceptado, parcialmente reemplazado por [ADR-0003](0003-seguridad-nivel-fintech.md) (entrada REST API con WAF y autenticación con Cognito)
 - **Fecha:** 2026-12-12
 
 ## Contexto

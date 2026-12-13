@@ -45,6 +45,10 @@ Patrones permitidos:
 |----|-----------|
 | NFR-NNN-01 | El sistema DEBERÁ … |
 
+## 5.1 Requisitos heredados
+
+Toda spec hereda los NFR transversales de calidad, seguridad y caché definidos en `specs/requirements.md` (sección Transversales). Solo se listan aquí los que la spec agrega o especializa.
+
 ## 6. Criterios de aceptación
 
 | ID | Requisitos | Dado / Cuando / Entonces |

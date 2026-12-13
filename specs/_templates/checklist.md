@@ -17,6 +17,10 @@
 - [ ] Todas las tareas de `tasks.md` están completas.
 - [ ] Todos los criterios de aceptación se verificaron.
 - [ ] Compila sin advertencias nuevas y las pruebas pasan.
+- [ ] Cobertura ≥ 90 % de líneas y ≥ 90 % de ramas.
+- [ ] Puntaje de mutación ≥ 90 %.
+- [ ] Pruebas de integración y de smoke escritas y en verde.
+- [ ] Matriz OWASP del plan cubierta y sin vulnerabilidades altas o críticas en escaneos de dependencias, secretos y SAST.
 - [ ] No hay secretos en el diff.
 - [ ] `specs/requirements.md` y `memory.md` actualizados.
 - [ ] Commits pequeños con Conventional Commits.

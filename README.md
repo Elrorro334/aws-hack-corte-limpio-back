@@ -24,7 +24,9 @@ Clean Architecture ([ADR-0002](docs/adr/0002-clean-architecture.md)):
 ## Stack
 
 - .NET 10 y ASP.NET Core
-- AWS Lambda (`dotnet10`) detrás de API Gateway HTTP API
+- AWS Lambda (`dotnet10`) detrás de API Gateway REST API con AWS WAF
+- Amazon Cognito (MFA) para autenticación
+- Caché de dos niveles: memoria y DynamoDB con TTL
 - Amazon Bedrock (Converse API)
 - Amazon DynamoDB on-demand
 - AWS CDK en C#
@@ -39,6 +41,7 @@ Clean Architecture ([ADR-0002](docs/adr/0002-clean-architecture.md)):
 | `memory.md` | Estado vivo, entorno y decisiones |
 | `docs/adr/` | Registro de decisiones de arquitectura |
 | `specs/` | Especificaciones SDD, plantillas y registro de requisitos |
+| `docs/adr/0003`–`0005` | Seguridad fintech y OWASP, estrategia de pruebas, caché y escalabilidad |
 | `specs/001-cotizacion-copiloto/` | Spec activa con su contrato `contracts/openapi.yaml` |
 
 ## Ejecutar localmente
@@ -53,6 +56,12 @@ dotnet test --solution CorteLimpio.slnx
 
 ```powershell
 dotnet run --project src/CorteLimpio.Api
+```
+
+Puerta de calidad completa (cobertura ≥ 90 % y mutación ≥ 90 %):
+
+```powershell
+pwsh scripts/calidad.ps1
 ```
 
 La configuración (modelo de Bedrock, nombre de tabla, orígenes CORS) se entrega por variables de entorno. No hay secretos en este repositorio.

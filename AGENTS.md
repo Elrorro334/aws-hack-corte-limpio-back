@@ -28,9 +28,11 @@ No se escribe código sin haber leído la spec activa y su plan.
 |------|------------|
 | Lenguaje y framework | .NET 10, ASP.NET Core (controladores) |
 | Arquitectura | Clean Architecture (ADR-0002) |
-| Pruebas | xUnit v3, NetArchTest |
+| Pruebas | xUnit v3, WebApplicationFactory, NetArchTest, Amazon.CDK.Assertions, coverlet, Stryker.NET (ADR-0004) |
 | Cómputo | AWS Lambda, runtime administrado `dotnet10` |
-| Entrada HTTP | Amazon API Gateway HTTP API |
+| Entrada HTTP | Amazon API Gateway REST API regional con AWS WAF (ADR-0003) |
+| Identidad | Amazon Cognito User Pool con MFA y autorizador JWT |
+| Caché | `HybridCache`: L1 memoria + L2 DynamoDB con TTL (ADR-0005) |
 | IA | Amazon Bedrock (Converse API), modelo configurable por variable de entorno |
 | Persistencia | Amazon DynamoDB on-demand |
 | IaC | AWS CDK en C# (`infra/`) |
@@ -65,7 +67,30 @@ specs/                            Especificaciones SDD
 - Dentro de cada capa se organiza por módulo (`Cotizaciones/`, `Catalogo/`, …). Un módulo nuevo es una carpeta nueva en cada capa.
 - `CorteLimpio.Architecture.Tests` debe pasar siempre.
 
-## 5. Restricciones
+### Capas transversales
+
+- Application aplica decoradores en este orden: registro → validación → autorización → idempotencia (comandos) o caché (consultas) → handler.
+- Infrastructure agrupa adaptadores en `Bedrock/`, `Persistencia/`, `Caching/`, `Seguridad/`, `Auditoria/` y `Configuracion/`.
+- Api agrupa encabezados de seguridad, autenticación y mapeo de errores en `Seguridad/` y `Errores/`.
+
+## 5. Umbrales de calidad (P12, ADR-0004)
+
+- Cobertura ≥ 90 % de líneas y ≥ 90 % de ramas, y puntaje de mutación ≥ 90 %.
+- Toda tarea incluye sus pruebas unitarias; todo endpoint, sus pruebas de integración; toda ruta crítica, su prueba de smoke.
+- Antes de cada commit que cambie código: `pwsh scripts/calidad.ps1 -SinMutacion`. Antes de integrar: `pwsh scripts/calidad.ps1`.
+- No se baja un umbral ni se agrega una exclusión de cobertura sin ADR.
+
+## 6. Reglas de seguridad (P13, ADR-0003)
+
+- Revisa la matriz OWASP Top 10:2025 del plan antes de implementar y actualízala al terminar.
+- Todo endpoint, salvo `/v1/salud`, exige JWT de Cognito y filtra por propietario. Un recurso ajeno responde 404.
+- Valida toda entrada y trata la salida del modelo como no confiable.
+- Nunca registres descripciones completas, tokens, datos personales ni secretos.
+- Errores: falla cerrado, mensaje genérico con `solicitudId`.
+- Nuevas dependencias solo con versión fija en `Directory.Packages.props` y sin vulnerabilidades altas o críticas.
+- Toda supresión de cdk-nag o de análisis estático lleva justificación escrita.
+
+## 7. Restricciones
 
 - Prohibido versionar secretos, credenciales, perfiles de AWS, IDs de cuenta o archivos `.env`.
 - Prohibido crear recursos con costo fijo por hora (ver constitución P3).
@@ -74,7 +99,7 @@ specs/                            Especificaciones SDD
 - No se cambia el contrato `openapi.yaml` sin actualizar la spec y avisar en `memory.md`, porque el frontend depende de él.
 - No hacer `push --force` ni reescribir historia en `main`.
 
-## 6. Comandos de referencia
+## 8. Comandos de referencia
 
 ```powershell
 dotnet build CorteLimpio.slnx
@@ -89,9 +114,13 @@ dotnet run --project src/CorteLimpio.Api
 ```
 
 ```powershell
+pwsh scripts/calidad.ps1
+```
+
+```powershell
 cdk synth
 ```
 
-## 7. Repositorio hermano
+## 9. Repositorio hermano
 
 Frontend: https://github.com/Elrorro334/aws-hack-corte-limpio-front

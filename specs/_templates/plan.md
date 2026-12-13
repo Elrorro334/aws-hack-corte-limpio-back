@@ -40,6 +40,24 @@ Referencia a `contracts/openapi.yaml` y cambios respecto a la versión anterior.
 | P9 Contrato primero | ☐ | … |
 | P10 Simplicidad | ☐ | … |
 | P11 Clean Architecture | ☐ | … |
+| P12 Calidad ≥ 90 % (cobertura y mutación) | ☐ | … |
+| P13 Seguridad fintech / OWASP | ☐ | … |
+| P14 Escalable y caché en servidor | ☐ | … |
+
+## 5.1 Matriz OWASP Top 10:2025
+
+| Riesgo | Control en esta spec |
+|--------|----------------------|
+| A01 Broken Access Control | … |
+| A02 Security Misconfiguration | … |
+| A03 Software Supply Chain Failures | … |
+| A04 Cryptographic Failures | … |
+| A05 Injection | … |
+| A06 Insecure Design | … |
+| A07 Authentication Failures | … |
+| A08 Software or Data Integrity Failures | … |
+| A09 Security Logging and Alerting Failures | … |
+| A10 Mishandling of Exceptional Conditions | … |
 
 ## 6. Riesgos y mitigaciones
 

@@ -23,30 +23,38 @@
 
 ## Stack
 
-.NET 10 · ASP.NET Core · AWS Lambda (`dotnet10`) · API Gateway HTTP API · Amazon Bedrock · DynamoDB on-demand · AWS CDK (C#). Frontend: Next.js + Tailwind CSS en modo claro.
+.NET 10 · ASP.NET Core · AWS Lambda (`dotnet10`) · API Gateway REST API + AWS WAF · Amazon Cognito · Amazon Bedrock · DynamoDB on-demand · AWS CDK (C#). Frontend: Next.js + Tailwind CSS en modo claro.
 
 ## Decisiones
 
 | ID | Decisión | Fuente |
 |----|----------|--------|
 | D1 | Región única `us-east-2`. | Constitución P4 |
-| D2 | Arquitectura serverless pago por uso: API Gateway HTTP API + Lambda + DynamoDB on-demand + Bedrock bajo demanda. Sin VPC, NAT, caché ni bases provisionadas. | ADR-0001 |
+| D2 | Arquitectura serverless pago por uso: API Gateway (REST API regional desde ADR-0003) + Lambda + DynamoDB on-demand + Bedrock bajo demanda. Sin VPC, NAT, caché ni bases provisionadas. | ADR-0001 |
 | D3 | La API ASP.NET Core corre en una sola Lambda mediante `Amazon.Lambda.AspNetCoreServer.Hosting`, conservando controladores y ejecución local con `dotnet run`. | ADR-0001 |
 | D4 | DynamoDB con diseño de tabla única (`PK`/`SK`) para cotizaciones y catálogo de precios. | ADR-0001 |
 | D5 | Bedrock vía Converse API con salida estructurada por herramienta (tool use). El ID del modelo o perfil de inferencia llega por variable de entorno `BEDROCK_MODEL_ID`; nunca se fija en código. | ADR-0001 |
 | D6 | Infraestructura en AWS CDK C# dentro de `infra/`, desplegada a `us-east-2`. | ADR-0001 |
 | D7 | La IA solo interpreta y estructura. Precios, IVA y totales se calculan en código con el catálogo de DynamoDB. | Constitución P7 |
 | D8 | Moneda MXN, IVA configurable con valor inicial 16 %. | Spec 001 |
-| D9 | El MVP de la spec 001 no tiene autenticación. Se protege con throttling de API Gateway y CORS restringido al dominio del frontend. Autenticación con Amazon Cognito queda como spec futura. | ADR-0001 |
+| D9 | ~~Sin autenticación en el MVP~~. Reemplazada por D12. | ADR-0001 |
 | D10 | Normalización Git: el proyecto vivía en una subcarpeta `aws-hack-corte-limpio-back.git` (sin repositorio real). Se movió a `src/CorteLimpio.Api`, el namespace pasó a `CorteLimpio.Api` y la raíz Git es `aws-hackaton-back`. La carpeta original quedó respaldada fuera del repo en `C:\Users\Rodrigo\Desktop\aws-hackaton\_respaldo-back-original`. | Sesión 2026-12-12 |
 | D11 | Clean Architecture con proyectos Domain, Application, Infrastructure y Api, organizados por módulo, con la regla de dependencia verificada por NetArchTest. Casos de uso con handlers propios y `Result<T>`, sin MediatR. Se eliminó el Dockerfile de plantilla porque el despliegue es en Lambda. | ADR-0002, constitución P11 |
+
+| D12 | Seguridad nivel fintech: REST API regional con WAF (HTTP API no admite WAF), Cognito con MFA y PKCE, autorización por propietario, KMS administrado por el cliente, Bedrock Guardrails, cdk-nag, auditoría y alarmas. Matriz OWASP Top 10:2025 obligatoria por spec. | ADR-0003, constitución P13 |
+| D13 | Umbrales: cobertura ≥ 90 % de líneas y ramas, mutación ≥ 90 % con Stryker.NET, pruebas de integración con WebApplicationFactory y smoke tras despliegue. Puerta en `scripts/calidad.ps1`. | ADR-0004, constitución P12 |
+| D14 | Caché en servidor con `HybridCache`: L1 memoria de Lambda y L2 DynamoDB con TTL. Sin ElastiCache, DAX ni caché de API Gateway por su costo por hora. Claves aisladas por usuario. | ADR-0005, constitución P14 |
+| D15 | Se aceptan cargos fijos mensuales mínimos de AWS WAF y KMS como excepción justificada a P3. | ADR-0003 |
 
 ## Bloqueos y riesgos abiertos
 
 - Confirmar que la cuenta tenga habilitado el acceso al modelo de Bedrock elegido en `us-east-2`.
 - Confirmar el dominio final del frontend para CORS.
+- El alcance de seguridad y la mutación al 90 % aumentan el trabajo antes del 14 de diciembre; priorizar el flujo de borrador de punta a punta.
+- Pendiente: pipeline de CI que ejecute `scripts/calidad.ps1`, gitleaks y CodeQL.
 
 ## Bitácora
 
 - 2026-12-12: estructura documental SDD, ADR-0001 y spec 001 creadas. Remote `origin` configurado.
 - 2026-12-12: reestructura a Clean Architecture (ADR-0002) con proyecto CDK y pruebas de arquitectura.
+- 2026-12-12: ADR-0003 (seguridad), ADR-0004 (pruebas) y ADR-0005 (caché); principios P12 a P14; proyectos de pruebas de infraestructura, integración, CDK y smoke.
