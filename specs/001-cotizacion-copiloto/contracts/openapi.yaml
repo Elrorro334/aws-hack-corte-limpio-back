@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
   title: Corte Limpio API
-  version: 0.3.0
-  description: Contrato del flujo de cotización asistida (spec 001) y gestor de cotizaciones por usuario (spec 004). El backend es dueño de este contrato.
+  version: 0.4.0
+  description: Contrato del flujo de cotización asistida (spec 001) y gestor de cotizaciones por usuario (spec 004) y búsqueda, filtros y resumen (spec 005). El backend es dueño de este contrato.
 servers:
   - url: "{apiBaseUrl}"
     variables:
@@ -83,6 +83,51 @@ paths:
                 $ref: "#/components/schemas/ListaCotizaciones"
         "400":
           $ref: "#/components/responses/ParametrosInvalidos"
+        "401":
+          $ref: "#/components/responses/NoAutenticado"
+        "429":
+          $ref: "#/components/responses/LimiteExcedido"
+        "500":
+          $ref: "#/components/responses/ErrorInterno"
+  /v1/cotizaciones/busquedas:
+    post:
+      tags: [Cotizaciones]
+      operationId: buscarCotizaciones
+      summary: Busca y filtra cotizaciones del usuario autenticado
+      description: Se usa POST para que el texto buscado, que puede traer nombres de clientes, no viaje en la URL ni en registros de acceso. No modifica datos.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BuscarCotizacionesSolicitud"
+      responses:
+        "200":
+          description: Resultados que cumplen todos los filtros, en orden cronológico descendente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultadoBusqueda"
+        "400":
+          $ref: "#/components/responses/ParametrosInvalidos"
+        "401":
+          $ref: "#/components/responses/NoAutenticado"
+        "429":
+          $ref: "#/components/responses/LimiteExcedido"
+        "500":
+          $ref: "#/components/responses/ErrorInterno"
+  /v1/cotizaciones/resumen:
+    get:
+      tags: [Cotizaciones]
+      operationId: obtenerResumenCotizaciones
+      summary: Contadores de cotizaciones y total cotizado del mes en curso (America/Mexico_City)
+      responses:
+        "200":
+          description: Resumen del usuario autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResumenCotizaciones"
         "401":
           $ref: "#/components/responses/NoAutenticado"
         "429":
@@ -417,6 +462,92 @@ components:
         actualizadaEn:
           type: [string, "null"]
           format: date-time
+    BuscarCotizacionesSolicitud:
+      type: object
+      additionalProperties: false
+      properties:
+        q:
+          type: string
+          minLength: 2
+          maxLength: 80
+          pattern: "^[^\\u0000-\\u001F\\u007F]+$"
+          description: Texto a buscar en cliente o descripción. Se compara sin acentos, sin distinguir mayúsculas y con espacios colapsados.
+        estado:
+          type: string
+          enum: [todas, completas, por_completar]
+          default: todas
+        desde:
+          type: string
+          format: date
+          description: Fecha inicial inclusiva (YYYY-MM-DD) en America/Mexico_City.
+        hasta:
+          type: string
+          format: date
+          description: Fecha final inclusiva (YYYY-MM-DD) en America/Mexico_City. No puede ser posterior a hoy; el rango máximo es de 366 días.
+        archivadas:
+          type: boolean
+          default: false
+        limite:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+        cursor:
+          type: string
+          maxLength: 160
+          pattern: "^[A-Za-z0-9_-]+$"
+          description: Cursor devuelto por una búsqueda anterior con los mismos filtros. Con otros filtros responde 400.
+    ResultadoBusqueda:
+      type: object
+      additionalProperties: false
+      required: [cotizaciones, revisionCompleta]
+      properties:
+        cotizaciones:
+          type: array
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/ResumenCotizacion"
+        siguienteCursor:
+          type: string
+          maxLength: 160
+        revisionCompleta:
+          type: boolean
+          description: false cuando se alcanzó el tope de lecturas y quedan cotizaciones por revisar; el cliente puede seguir con siguienteCursor.
+    ResumenCotizaciones:
+      type: object
+      additionalProperties: false
+      required: [activas, archivadas, porCompletar, mes, completo]
+      properties:
+        activas:
+          type: integer
+          minimum: 0
+        archivadas:
+          type: integer
+          minimum: 0
+        porCompletar:
+          type: integer
+          minimum: 0
+          description: Activas con al menos una partida incompleta o sin precio.
+        completo:
+          type: boolean
+          description: false cuando el conteo se detuvo en el tope de lecturas; los valores son mínimos.
+        mes:
+          type: object
+          additionalProperties: false
+          required: [periodo, cotizaciones, totalCotizado, moneda]
+          properties:
+            periodo:
+              type: string
+              pattern: "^\\d{4}-(0[1-9]|1[0-2])$"
+            cotizaciones:
+              type: integer
+              minimum: 0
+            totalCotizado:
+              type: number
+              minimum: 0
+            moneda:
+              type: string
+              enum: [MXN]
     PartidaEntrada:
       type: object
       additionalProperties: false
