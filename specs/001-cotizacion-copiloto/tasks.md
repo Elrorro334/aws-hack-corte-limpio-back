@@ -1,0 +1,85 @@
+# Tareas 001: Copiloto de cotización
+
+- **Spec:** [spec.md](spec.md) · **Plan:** [plan.md](plan.md)
+
+Reglas: cada tarea cabe en un commit, referencia requisitos y define su verificación. `[P]` indica que puede hacerse en paralelo con la anterior. El orden va de adentro hacia afuera (Domain → Application → Infrastructure → Api → IaC), siguiendo ADR-0002. Cada tarea de código incluye sus pruebas unitarias o de integración en el mismo commit y no se cierra si baja la cobertura o el puntaje de mutación de 90 % (ADR-0004).
+
+## Fase 0: Base
+
+| ID | Tarea | Requisitos | Verificación | Estado |
+|----|-------|------------|--------------|--------|
+| T-000 | Solución en Clean Architecture con proyectos Domain, Application, Infrastructure, Api, Infra y pruebas de arquitectura. | P11 | `dotnet test --solution CorteLimpio.slnx` en verde. | ✅ |
+| T-001 | `Comun/Result<T>` y `Error` en Domain; contratos `ICommandHandler` e `IQueryHandler` en Application. | NFR-001-10 | Pruebas unitarias de `Result`. | ☐ |
+
+## Fase 1: Domain
+
+| ID | Tarea | Requisitos | Verificación | Estado |
+|----|-------|------------|--------------|--------|
+| T-002 | Objetos de valor `Medida` (normaliza m, cm, pulgadas a mm) y `Dinero` (MXN, redondeo a 2 decimales). | FR-001-03, 06 | Pruebas en `Domain.Tests`. | ☐ |
+| T-003 | `Material`, `CategoriaMaterial`, `Unidad` del módulo Catalogo. | FR-001-11 | Pruebas de construcción. | ☐ |
+| T-004 | `Cotizacion`, `Partida`, `EstadoPartida`, `EstadoCotizacion`, `Totales`, con invariantes (solo un borrador es editable). | FR-001-01, 02, 10 | Pruebas de invariantes. | ☐ |
+| T-005 | `CalculadoraCotizacion`: área, metros lineales, importes, `sin_precio`, IVA y total. | FR-001-04, 05, 06 | CA-001-01, CA-001-03, CA-001-04 como pruebas unitarias. | ☐ |
+
+## Fase 2: Application
+
+| ID | Tarea | Requisitos | Verificación | Estado |
+|----|-------|------------|--------------|--------|
+| T-006 | Puertos `ICopilotoCotizacion`, `ICotizacionRepository`, `ICatalogoRepository`, `IGeneradorId`, `IReloj`. | FR-001-01, 07, 08, 11 | Compila; `Architecture.Tests` en verde. | ☐ |
+| T-007 | Caso de uso `ObtenerCatalogo`. | FR-001-11 | Prueba con doble del repositorio. | ☐ |
+| T-008 | Caso de uso `GenerarBorrador` con validación de descripción. | FR-001-01, 02, 07, NFR-001-06 | CA-001-02 y CA-001-11 con dobles. | ☐ |
+| T-009 | Caso de uso `ObtenerCotizacion`. | FR-001-08, 09 | CA-001-05 y CA-001-06 con dobles. | ☐ |
+| T-010 | Caso de uso `ActualizarPartidas`. | FR-001-10 | CA-001-07 con dobles. | ☐ |
+
+## Fase 3: Infrastructure
+
+| ID | Tarea | Requisitos | Verificación | Estado |
+|----|-------|------------|--------------|--------|
+| T-011 | Opciones tipadas y validadas (`BEDROCK_MODEL_ID`, `TABLE_NAME`, `IVA_TASA`, `CORS_ORIGINS`). | NFR-001-03 | Arranque falla con mensaje claro si falta una. | ☐ |
+| T-012 | `UlidGeneradorId` y `RelojSistema`. [P] | FR-001-07 | Pruebas unitarias. | ☐ |
+| T-013 | `DynamoCatalogoRepository` con mapeo de ítems. | FR-001-11 | Prueba de integración contra la tabla. | ☐ |
+| T-014 | `DynamoCotizacionRepository` con mapeo de ítems. | FR-001-07, 08 | Prueba de integración contra la tabla. | ☐ |
+| T-015 | `BedrockCopilotoCotizacion` con herramienta `registrar_partidas`, validación de esquema, reintento y timeout. | FR-001-01, 02, NFR-001-05 | Pruebas con respuestas simuladas válidas e inválidas. | ☐ |
+| T-016 | Logs estructurados con latencia de Bedrock. | NFR-001-09 | Revisión en CloudWatch. | ☐ |
+
+## Fase 4: Api
+
+| ID | Tarea | Requisitos | Verificación | Estado |
+|----|-------|------------|--------------|--------|
+| T-017 | Quitar `WeatherForecast`; `SaludController` en `GET /v1/salud`. | FR-001-12 | CA-001-09. | ☐ |
+| T-018 | Middleware de excepciones y mapeo de `Result` a HTTP con esquema `Error`. | NFR-001-10, NFR-001-05 | CA-001-10. | ☐ |
+| T-019 | Controladores de Catalogo y Cotizaciones según el contrato. | FR-001-01, 07–11 | Respuestas comparadas con `openapi.yaml`. | ☐ |
+| T-020 | CORS por configuración y hosting Lambda (`Amazon.Lambda.AspNetCoreServer.Hosting`) manteniendo `dotnet run`. | NFR-001-02, 07 | `dotnet run` funciona; build Release correcto. | ☐ |
+
+## Fase 5: IaC y despliegue
+
+| ID | Tarea | Requisitos | Verificación | Estado |
+|----|-------|------------|--------------|--------|
+| T-021 | Construct `Datos`: tabla principal y tabla de caché on-demand, `PK`/`SK`, TTL, PITR, KMS. | NFR-001-01, 02 | Pruebas en `Infra.Tests`. | ☐ |
+| T-022 | Construct `Api`: Lambda `dotnet10` arm64 con concurrencia reservada, REST API regional, validación de solicitudes, throttling, CORS. | NFR-001-02, 07 | Pruebas en `Infra.Tests`. | ☐ |
+| T-023 | Construct `Copiloto` y rol de mínimo privilegio. | NFR-001-08 | CA-001-12. | ☐ |
+| T-024 | Semilla del catálogo de ejemplo. | FR-001-11 | CA-001-08. | ☐ |
+| T-025 | `cdk deploy` a `us-east-2` y publicar la URL del API en `memory.md` de ambos repos. | NFR-001-01 | URL responde `/v1/salud`. | ☐ |
+| T-026 | Pruebas de punta a punta de CA-001-01 a CA-001-07 contra el entorno desplegado. | FR-001-01–10 | Evidencia en `checklist.md`. | ☐ |
+| T-027 | Medir latencia p95 con 20 solicitudes de hasta 5 partidas. | NFR-001-04 | Resultado en `checklist.md`. | ☐ |
+| T-028 | Escaneo de secretos del repositorio. | NFR-001-03 | CA-001-13. | ☐ |
+
+## Fase 6: Seguridad, caché y calidad
+
+| ID | Tarea | Requisitos | Verificación | Estado |
+|----|-------|------------|--------------|--------|
+| T-029 | Construct `Seguridad`: llave KMS con rotación y WAF regional con reglas administradas y regla por tasa. | NFR-001-07, NFR-T-07, NFR-T-09 | Pruebas en `Infra.Tests`. | ☐ |
+| T-030 | Construct `Identidad`: Cognito User Pool con MFA, cliente PKCE y autorizador en la REST API. | NFR-001-11, NFR-T-05 | Pruebas en `Infra.Tests`; CA-001-14. | ☐ |
+| T-031 | Construct `Observabilidad`: logs cifrados, alarmas de 5xx, 4xx, WAF y Bedrock, SNS. | NFR-001-09, NFR-T-13 | Pruebas en `Infra.Tests`. | ☐ |
+| T-032 | cdk-nag AwsSolutions en `Infra.Tests` sin errores ni supresiones sin justificar. | NFR-T-20 | Prueba en verde. | ☐ |
+| T-033 | Puerto `IUsuarioActual` y adaptador desde claims; decorador de autorización por propietario. | NFR-001-12, NFR-T-06 | CA-001-15 en integración. | ☐ |
+| T-034 | Validación de JWT, encabezados de seguridad, límite de cuerpo y fallar cerrado en Api. | NFR-001-11, NFR-T-10, NFR-T-11, NFR-T-12 | Pruebas de integración. | ☐ |
+| T-035 | Puerto `ICache`, `HybridCache` L1 y `DynamoDbDistributedCache` L2; decorador de caché de consultas. | NFR-001-14, NFR-T-17 | CA-001-17. | ☐ |
+| T-036 | Caché de interpretación del modelo por hash de descripción, prompt y modelo. | NFR-001-15 | CA-001-18. | ☐ |
+| T-037 | Decorador de idempotencia con `Idempotency-Key`. | NFR-001-13, NFR-T-18 | CA-001-16. | ☐ |
+| T-038 | Guardrail de Bedrock y mapeo a 422 `CONTENIDO_NO_PERMITIDO`. | NFR-001-16, NFR-T-16 | CA-001-19. | ☐ |
+| T-039 | Cuotas por usuario y respuesta 429 `LIMITE_EXCEDIDO`. | NFR-001-17, NFR-T-08 | CA-001-20. | ☐ |
+| T-040 | Auditoría de creación y edición de cotizaciones sin datos personales. | NFR-T-13 | Prueba de integración del evento. | ☐ |
+| T-041 | Pruebas de smoke de salud, catálogo y borrador con usuario de prueba del entorno. | NFR-T-03 | Smoke en verde tras `cdk deploy`. | ☐ |
+| T-042 | Escaneo de dependencias, SBOM CycloneDX, gitleaks y CodeQL en CI para toda rama y PR. | NFR-T-14, NFR-T-15 | Pipeline en verde. | ☐ |
+| T-044 | Protección de `main`, rol de despliegue con OIDC y pipeline que ejecuta `cdk deploy` y smoke solo al integrar en `main`. | NFR-T-03, P15 | Un PR no despliega; la integración a `main` sí, con smoke en verde. | ☐ |
+| T-043 | Ejecutar `scripts/calidad.ps1` completo y registrar cobertura y mutación en `checklist.md`. | NFR-T-01, NFR-T-02 | CA-001-21. | ☐ |

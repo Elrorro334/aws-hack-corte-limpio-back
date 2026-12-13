@@ -1,0 +1,15 @@
+{
+  "stryker-config": {
+    "solution": "CorteLimpio.slnx",
+    "reporters": ["html", "progress", "json"],
+    "thresholds": {
+      "high": 95,
+      "low": 90,
+      "break": 90
+    },
+    "mutation-level": "Complete",
+    "ignore-mutations": [],
+    "ignore-methods": ["*Log*", "ConfigureAwait"],
+    "concurrency": 4
+  }
+}
