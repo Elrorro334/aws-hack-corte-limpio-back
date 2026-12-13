@@ -69,7 +69,7 @@ Estados: Propuesto · Aprobado · Implementado · Verificado · Retirado.
 
 | ID | Resumen | Spec | Estado | Tareas |
 |----|---------|------|--------|--------|
-| FR-003-01 | Dominio de Cognito con managed login (versión 2) | 003 | Propuesto | T-001 |
+| FR-003-01 | Dominio de Cognito con managed login (versión 2) | 003 | Implementado | T-001 |
 | FR-003-02 | Un estilo de marca para el cliente web con `Settings` versionado | 003 | Propuesto | T-002, T-005, T-009 |
 | FR-003-03 | Paleta del front en modo claro | 003 | Propuesto | T-008 |
 | FR-003-04 | Logo de Corte Limpio en el formulario | 003 | Propuesto | T-006, T-009 |
@@ -80,7 +80,7 @@ Estados: Propuesto · Aprobado · Implementado · Verificado · Retirado.
 | NFR-003-03 | Sin cambios al User Pool ni al cliente | 003 | Propuesto | T-003, T-011 |
 | NFR-003-04 | Plantilla menor a 1 MB | 003 | Propuesto | T-010 |
 | NFR-003-05 | Logo y `Settings` como recursos incrustados | 003 | Propuesto | T-006, T-007 |
-| NFR-003-06 | Sin costo por hora ni costo adicional | 003 | Propuesto | T-003 |
+| NFR-003-06 | Sin costo por hora ni costo adicional | 003 | Implementado | T-003 |
 
 ## Transversales (aplican a toda spec)
 

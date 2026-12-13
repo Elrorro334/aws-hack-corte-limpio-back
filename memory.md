@@ -6,7 +6,8 @@
 
 - Fase: arranque. Estructura documental SDD creada y spec `001-cotizacion-copiloto` activa en estado Borrador.
 - Código: fases 0 a 4 de la spec 001 implementadas (T-001 a T-020, más avances parciales de T-024, T-033 y T-038). Domain con `Result`, `Medida`, `Dinero`, catálogo, `Cotizacion` y `CalculadoraCotizacion`; Application con los cuatro casos de uso; Infrastructure con opciones validadas, ULID, repositorios DynamoDB y Bedrock Converse con la herramienta `registrar_partidas`; Api con salud, catálogo, cotizaciones, mapeo de errores, CORS y hosting Lambda. CDK con constructs `Seguridad` (llave KMS), `Datos`, `Copiloto`, `Api` e `Identidad` (T-021 a T-023, T-030); la Lambda valida el JWT de Cognito, aplica encabezados de seguridad y limita el cuerpo a 16 KB (T-034). `cdk synth` correcto y sin desplegar.
-- Calidad: 419 pruebas en verde; cobertura de 99.4 % de líneas y 94.7 % de ramas; mutación ≥ 90 % en las cuatro capas (Domain 91.25 %, Application 99.37 %, Infrastructure 93.19 %, Api 94.05 %).
+- Calidad: 434 pruebas en verde (7 de smoke omitidas en local sin `SMOKE_BASE_URL`); cobertura de 99.4 % de líneas y 94.9 % de ramas; mutación ≥ 90 % en las cuatro capas (Domain 91.25 %, Application 99.37 %, Infrastructure 93.19 %, Api 94.05 %).
+- Spec 003 (Diseño del inicio de sesión de Cognito), entrega A lista en `feature/003-diseno-login-cognito` (T-001 a T-004): `ManagedLoginVersion.NEWER_MANAGED_LOGIN` en el dominio y `CfnManagedLoginBranding` `Marca` por defecto (`UseCognitoProvidedValues = true`), sin cambios ni reemplazos al User Pool ni al cliente verificados con `cdk diff CorteLimpioStack`. Pendiente merge a `main`, despliegue y exportación de `Settings` (T-005) antes de iniciar la entrega B.
 - Fases 0 a 5 subidas a `origin/chore/estructura-base`; Cognito y JWT sin commit, pendientes de revisión del usuario.
 - También listos WAF (T-029), guardrail (T-038), idempotencia (T-037) y cuotas (T-039).
 - Siguiente paso: el primer `cdk deploy` (T-025) desde `main`, con `callbackUrls`, `logoutUrls` y `corsOrigins` del dominio real del front.
@@ -21,7 +22,7 @@
 | Repo backend | https://github.com/Elrorro334/aws-hack-corte-limpio-back.git |
 | Repo frontend | https://github.com/Elrorro334/aws-hack-corte-limpio-front.git |
 | Rama principal | `main` (única que despliega) |
-| Rama de trabajo actual | `chore/estructura-base` |
+| Rama de trabajo actual | `feature/003-diseno-login-cognito` |
 | Región AWS | `us-east-2` (US East, Ohio) |
 | Fecha de entrega | 2026-12-14 |
 
@@ -70,6 +71,8 @@
 - Para ejecutar localmente con `dotnet run`, los endpoints que usan AWS necesitan credenciales (`aws login`), una tabla `corte-limpio-dev` (o `TABLE_NAME`) con la semilla, y acceso a Haiku 4.5 en `us-east-2`. Sin `COGNITO_AUTHORITY` en `Development` se usa `USUARIO_DESARROLLO`. Sin credenciales, el borrador responde 500 porque el cliente de Bedrock no se puede construir.
 
 ## Bitácora
+
+- 2026-12-13: Spec 003 entrega A (`feature/003-diseno-login-cognito`): `ManagedLoginVersion.NEWER_MANAGED_LOGIN` en `Identidad` y `CfnManagedLoginBranding` `Marca` con valores por defecto de Cognito (T-001 a T-004); `cdk diff CorteLimpioStack` en producción sin reemplazos ni cambios al User Pool o cliente; `scripts/calidad.ps1` en verde (434 pruebas, 99.4 % líneas, 94.9 % ramas, mutación ≥ 91.25 %).
 
 - 2026-12-13: CI/CD con GitHub Actions y OIDC (`docs/ci-cd.md`). Verificado en la cuenta: no hay bootstrap de CDK en `us-east-2`, no hay proveedor OIDC de GitHub y la cuota de concurrencia de Lambda es 10, así que el despliegue usa `reservedConcurrency=0` hasta pedir aumento.
 - 2026-12-13: configuración de la Lambda movida de variables de entorno a SSM Parameter Store (ADR-0011).

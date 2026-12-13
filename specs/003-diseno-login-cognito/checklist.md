@@ -11,9 +11,9 @@
 ## Criterios específicos de esta spec
 
 - [ ] El `cdk diff` de cada entrega está en su PR y no muestra reemplazos ni cambios al User Pool o al cliente.
-- [ ] No se cambió nada en la consola de Cognito.
+- [x] No se cambió nada en la consola de Cognito.
 - [ ] El `Settings` parte del JSON exportado de Cognito; solo se editaron colores y el esquema claro.
-- [ ] MFA TOTP, política de contraseñas, flujos OAuth, scopes, URLs de callback y de cierre de sesión y validez de tokens siguen iguales.
+- [x] MFA TOTP, política de contraseñas, flujos OAuth, scopes, URLs de callback y de cierre de sesión y validez de tokens siguen iguales.
 - [ ] El flujo completo funciona en español con el estilo nuevo (T-013).
 
 ## Definition of Done (DoD)
@@ -33,11 +33,11 @@
 
 | Criterio | Evidencia (enlace, comando, captura) |
 |----------|--------------------------------------|
-| CA-003-01 | |
+| CA-003-01 | Entrega A: `CA_003_01_DominioUsaManagedLoginVersion2` y `T_002_MarcaManagedLoginPorDefectoDependeDelDominio` en `CorteLimpioStackTests.cs`; `cdk diff CorteLimpioStack` con contextos de producción muestra `[+] AWS::Cognito::ManagedLoginBranding` y `[~] AWS::Cognito::UserPoolDomain` (`ManagedLoginVersion: 2`) sin reemplazos. |
 | CA-003-02 | |
 | CA-003-03 | |
 | CA-003-04 | |
 | CA-003-05 | |
-| CA-003-06 | |
+| CA-003-06 | Entrega A: `cdk diff CorteLimpioStack` confirma cero cambios en `AWS::Cognito::UserPool` y `AWS::Cognito::UserPoolClient`; pruebas existentes `T_030_*` en verde sin modificar (`scripts/calidad.ps1`: 434 pruebas, 99.4 % líneas, 94.9 % ramas, mutación ≥ 91.25 %). |
 | CA-003-07 | |
 | CA-003-08 | |
