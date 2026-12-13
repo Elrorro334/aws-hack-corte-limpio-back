@@ -70,8 +70,17 @@ public sealed class Identidad : Construct
 
         Dominio = UserPool.AddDomain("Dominio", new UserPoolDomainOptions
         {
-            CognitoDomain = new CognitoDomainOptions { DomainPrefix = prefijo }
+            CognitoDomain = new CognitoDomainOptions { DomainPrefix = prefijo },
+            ManagedLoginVersion = ManagedLoginVersion.NEWER_MANAGED_LOGIN
         });
+
+        Marca = new CfnManagedLoginBranding(this, "Marca", new CfnManagedLoginBrandingProps
+        {
+            UserPoolId = UserPool.UserPoolId,
+            ClientId = Cliente.UserPoolClientId,
+            UseCognitoProvidedValues = true
+        });
+        Marca.Node.AddDependency(Dominio);
 
         Emisor = $"https://cognito-idp.{stack.Region}.amazonaws.com/{UserPool.UserPoolId}";
     }
@@ -81,6 +90,8 @@ public sealed class Identidad : Construct
     public UserPoolClient Cliente { get; }
 
     public UserPoolDomain Dominio { get; }
+
+    public CfnManagedLoginBranding Marca { get; }
 
     public string Emisor { get; }
 }
