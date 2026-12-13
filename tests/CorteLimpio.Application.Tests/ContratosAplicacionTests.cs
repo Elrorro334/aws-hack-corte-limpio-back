@@ -87,7 +87,7 @@ public sealed class ContratosAplicacionTests
     };
 
     [Theory]
-    [MemberData(nameof(SegundaPartidaInvalida))]
+    [MemberData(nameof(SegundaPartidaInvalida), DisableDiscoveryEnumeration = true)]
     public async Task PartidaInvalida_MensajeConSuPosicion(PartidaEntradaDto? segunda, string mensaje)
     {
         var actualizar = new ActualizarPartidasHandler(

@@ -11,6 +11,8 @@ namespace CorteLimpio.Infra.Constructos;
 
 public sealed class Api : Construct
 {
+    private const string Json = "application/json";
+
     public const double LimiteTasa = 20;
     public const double LimiteRafaga = 40;
 
@@ -194,9 +196,9 @@ public sealed class Api : Construct
             RequestValidator = validadorCuerpo,
             RequestModels = new Dictionary<string, IModel>
             {
-                ["application/json"] = RestApi.AddModel("GenerarBorradorSolicitud", new ModelOptions
+                [Json] = RestApi.AddModel("GenerarBorradorSolicitud", new ModelOptions
                 {
-                    ContentType = "application/json",
+                    ContentType = Json,
                     ModelName = "GenerarBorradorSolicitud",
                     Schema = ModelosSolicitud.GenerarBorrador()
                 })
@@ -210,9 +212,9 @@ public sealed class Api : Construct
             RequestValidator = validadorCuerpo,
             RequestModels = new Dictionary<string, IModel>
             {
-                ["application/json"] = RestApi.AddModel("ActualizarPartidasSolicitud", new ModelOptions
+                [Json] = RestApi.AddModel("ActualizarPartidasSolicitud", new ModelOptions
                 {
-                    ContentType = "application/json",
+                    ContentType = Json,
                     ModelName = "ActualizarPartidasSolicitud",
                     Schema = ModelosSolicitud.ActualizarPartidas()
                 })
@@ -232,7 +234,7 @@ public sealed class Api : Construct
             ResponseHeaders = encabezadosCors,
             Templates = new Dictionary<string, string>
             {
-                ["application/json"] = PlantillaCuerpoInvalido
+                [Json] = PlantillaCuerpoInvalido
             }
         });
 
@@ -243,7 +245,7 @@ public sealed class Api : Construct
             ResponseHeaders = encabezadosCors,
             Templates = new Dictionary<string, string>
             {
-                ["application/json"] = Plantilla("NO_AUTENTICADO", "Inicia sesión para continuar.")
+                [Json] = Plantilla("NO_AUTENTICADO", "Inicia sesión para continuar.")
             }
         });
 
@@ -254,7 +256,7 @@ public sealed class Api : Construct
             ResponseHeaders = encabezadosCors,
             Templates = new Dictionary<string, string>
             {
-                ["application/json"] = Plantilla("LIMITE_EXCEDIDO", "Demasiadas solicitudes. Intenta más tarde.")
+                [Json] = Plantilla("LIMITE_EXCEDIDO", "Demasiadas solicitudes. Intenta más tarde.")
             }
         });
 
@@ -265,7 +267,7 @@ public sealed class Api : Construct
             ResponseHeaders = encabezadosCors,
             Templates = new Dictionary<string, string>
             {
-                ["application/json"] = PlantillaCuerpoInvalido
+                [Json] = PlantillaCuerpoInvalido
             }
         });
 
@@ -275,7 +277,7 @@ public sealed class Api : Construct
             ResponseHeaders = encabezadosCors,
             Templates = new Dictionary<string, string>
             {
-                ["application/json"] = Plantilla("ERROR_INTERNO", "Ocurrió un error inesperado. Intenta de nuevo.")
+                [Json] = Plantilla("ERROR_INTERNO", "Ocurrió un error inesperado. Intenta de nuevo.")
             }
         });
     }

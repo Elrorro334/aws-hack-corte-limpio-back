@@ -52,7 +52,7 @@ public sealed class CorteLimpioStackTests
     [Fact]
     public void T_021_TablaPrincipal_OnDemandConPitrKmsYProteccion()
     {
-        Plantilla.HasResourceProperties("AWS::DynamoDB::GlobalTable", new Dictionary<string, object>
+        Plantilla.AssertRecursoCon("AWS::DynamoDB::GlobalTable", new Dictionary<string, object>
         {
             ["BillingMode"] = "PAY_PER_REQUEST",
             ["KeySchema"] = new object[]
@@ -79,8 +79,8 @@ public sealed class CorteLimpioStackTests
     [Fact]
     public void T_021_TablaCache_ConTtl()
     {
-        Plantilla.ResourceCountIs("AWS::DynamoDB::GlobalTable", 2);
-        Plantilla.HasResourceProperties("AWS::DynamoDB::GlobalTable", new Dictionary<string, object>
+        Plantilla.AssertCantidad("AWS::DynamoDB::GlobalTable", 2);
+        Plantilla.AssertRecursoCon("AWS::DynamoDB::GlobalTable", new Dictionary<string, object>
         {
             ["KeySchema"] = new object[] { new Dictionary<string, object> { ["AttributeName"] = "PK", ["KeyType"] = "HASH" } },
             ["TimeToLiveSpecification"] = new Dictionary<string, object> { ["AttributeName"] = "expiraEn", ["Enabled"] = true }
@@ -90,9 +90,9 @@ public sealed class CorteLimpioStackTests
     [Fact]
     public void LlaveKms_ConRotacion()
     {
-        Plantilla.ResourceCountIs("AWS::KMS::Key", 1);
-        Plantilla.HasResourceProperties("AWS::KMS::Key", new Dictionary<string, object> { ["EnableKeyRotation"] = true });
-        Plantilla.HasResource("AWS::KMS::Key", new Dictionary<string, object> { ["DeletionPolicy"] = "Retain" });
+        Plantilla.AssertCantidad("AWS::KMS::Key", 1);
+        Plantilla.AssertRecursoCon("AWS::KMS::Key", new Dictionary<string, object> { ["EnableKeyRotation"] = true });
+        Plantilla.AssertRecurso("AWS::KMS::Key", new Dictionary<string, object> { ["DeletionPolicy"] = "Retain" });
     }
 
     [Fact]
@@ -100,8 +100,8 @@ public sealed class CorteLimpioStackTests
     {
         var (plantilla, _) = PlantillaStack.Crear(new ConfiguracionStack { ConservarDatos = false });
 
-        plantilla.HasResource("AWS::KMS::Key", new Dictionary<string, object> { ["DeletionPolicy"] = "Delete" });
-        plantilla.HasResourceProperties("AWS::DynamoDB::GlobalTable", new Dictionary<string, object>
+        plantilla.AssertRecurso("AWS::KMS::Key", new Dictionary<string, object> { ["DeletionPolicy"] = "Delete" });
+        plantilla.AssertRecursoCon("AWS::DynamoDB::GlobalTable", new Dictionary<string, object>
         {
             ["Replicas"] = new object[]
             {
@@ -113,8 +113,8 @@ public sealed class CorteLimpioStackTests
     [Fact]
     public void T_022_Lambda_Dotnet10Arm64ConConcurrenciaYVariables()
     {
-        Plantilla.ResourceCountIs("AWS::Lambda::Function", 1);
-        Plantilla.HasResourceProperties("AWS::Lambda::Function", new Dictionary<string, object>
+        Plantilla.AssertCantidad("AWS::Lambda::Function", 1);
+        Plantilla.AssertRecursoCon("AWS::Lambda::Function", new Dictionary<string, object>
         {
             ["Runtime"] = "dotnet10",
             ["Architectures"] = new[] { "arm64" },
@@ -145,7 +145,7 @@ public sealed class CorteLimpioStackTests
     [Fact]
     public void NFR_001_09_Logs_SieteDiasCifrados()
     {
-        Plantilla.ResourceCountIs("AWS::Logs::LogGroup", 2);
+        Plantilla.AssertCantidad("AWS::Logs::LogGroup", 2);
         Plantilla.AllResourcesProperties("AWS::Logs::LogGroup", new Dictionary<string, object>
         {
             ["RetentionInDays"] = 7,
@@ -156,11 +156,11 @@ public sealed class CorteLimpioStackTests
     [Fact]
     public void T_022_RestApiRegionalConThrottlingYLogsDeAcceso()
     {
-        Plantilla.HasResourceProperties("AWS::ApiGateway::RestApi", new Dictionary<string, object>
+        Plantilla.AssertRecursoCon("AWS::ApiGateway::RestApi", new Dictionary<string, object>
         {
             ["EndpointConfiguration"] = new Dictionary<string, object> { ["Types"] = new[] { "REGIONAL" } }
         });
-        Plantilla.HasResourceProperties("AWS::ApiGateway::Stage", new Dictionary<string, object>
+        Plantilla.AssertRecursoCon("AWS::ApiGateway::Stage", new Dictionary<string, object>
         {
             ["StageName"] = "v1",
             ["AccessLogSetting"] = Match.ObjectLike(new Dictionary<string, object> { ["DestinationArn"] = Match.AnyValue() }),
@@ -185,8 +185,8 @@ public sealed class CorteLimpioStackTests
 
         Assert.Equal(["GET", "GET", "GET", "POST", "PUT"], verbos);
         Assert.Equal(2, metodos.Count(m => m["Properties"]!["RequestValidatorId"] is not null));
-        Plantilla.ResourceCountIs("AWS::ApiGateway::Model", 2);
-        Plantilla.HasResourceProperties("AWS::ApiGateway::RequestValidator", new Dictionary<string, object>
+        Plantilla.AssertCantidad("AWS::ApiGateway::Model", 2);
+        Plantilla.AssertRecursoCon("AWS::ApiGateway::RequestValidator", new Dictionary<string, object>
         {
             ["ValidateRequestBody"] = true,
             ["ValidateRequestParameters"] = true
@@ -196,7 +196,7 @@ public sealed class CorteLimpioStackTests
     [Fact]
     public void T_022_ModeloDeBorrador_LimitaDescripcion()
     {
-        Plantilla.HasResourceProperties("AWS::ApiGateway::Model", new Dictionary<string, object>
+        Plantilla.AssertRecursoCon("AWS::ApiGateway::Model", new Dictionary<string, object>
         {
             ["Name"] = "GenerarBorradorSolicitud",
             ["Schema"] = Match.ObjectLike(new Dictionary<string, object>
@@ -209,7 +209,7 @@ public sealed class CorteLimpioStackTests
                 })
             })
         });
-        Plantilla.HasResourceProperties("AWS::ApiGateway::Model", new Dictionary<string, object>
+        Plantilla.AssertRecursoCon("AWS::ApiGateway::Model", new Dictionary<string, object>
         {
             ["Name"] = "ActualizarPartidasSolicitud",
             ["Schema"] = Match.ObjectLike(new Dictionary<string, object>
@@ -241,19 +241,19 @@ public sealed class CorteLimpioStackTests
     [Fact]
     public void RespuestasDeGateway_SiguenEsquemaError()
     {
-        Plantilla.ResourceCountIs("AWS::ApiGateway::GatewayResponse", 5);
-        Plantilla.HasResourceProperties("AWS::ApiGateway::GatewayResponse", new Dictionary<string, object>
+        Plantilla.AssertCantidad("AWS::ApiGateway::GatewayResponse", 5);
+        Plantilla.AssertRecursoCon("AWS::ApiGateway::GatewayResponse", new Dictionary<string, object>
         {
             ["ResponseType"] = "UNAUTHORIZED",
             ["StatusCode"] = "401",
             ["ResponseTemplates"] = new Dictionary<string, object> { ["application/json"] = Match.StringLikeRegexp("NO_AUTENTICADO") }
         });
-        Plantilla.HasResourceProperties("AWS::ApiGateway::GatewayResponse", new Dictionary<string, object>
+        Plantilla.AssertRecursoCon("AWS::ApiGateway::GatewayResponse", new Dictionary<string, object>
         {
             ["ResponseType"] = "REQUEST_TOO_LARGE",
             ["StatusCode"] = "400"
         });
-        Plantilla.HasResourceProperties("AWS::ApiGateway::GatewayResponse", new Dictionary<string, object>
+        Plantilla.AssertRecursoCon("AWS::ApiGateway::GatewayResponse", new Dictionary<string, object>
         {
             ["ResponseType"] = "THROTTLED",
             ["StatusCode"] = "429",
@@ -262,7 +262,7 @@ public sealed class CorteLimpioStackTests
                 ["application/json"] = Match.StringLikeRegexp("LIMITE_EXCEDIDO")
             }
         });
-        Plantilla.HasResourceProperties("AWS::ApiGateway::GatewayResponse", new Dictionary<string, object>
+        Plantilla.AssertRecursoCon("AWS::ApiGateway::GatewayResponse", new Dictionary<string, object>
         {
             ["ResponseType"] = "BAD_REQUEST_BODY",
             ["ResponseTemplates"] = new Dictionary<string, object>
@@ -354,15 +354,15 @@ public sealed class CorteLimpioStackTests
     [Fact]
     public void Salidas_ExponenUrlYTabla()
     {
-        Plantilla.HasOutput("ApiUrl", new Dictionary<string, object> { ["Value"] = Match.AnyValue() });
-        Plantilla.HasOutput("TablaPrincipal", new Dictionary<string, object> { ["Value"] = Match.AnyValue() });
+        Plantilla.AssertSalida("ApiUrl", new Dictionary<string, object> { ["Value"] = Match.AnyValue() });
+        Plantilla.AssertSalida("TablaPrincipal", new Dictionary<string, object> { ["Value"] = Match.AnyValue() });
     }
 
     [Fact]
     public void T_030_UserPool_MfaTotpObligatorioYPoliticaFuerte()
     {
-        Plantilla.ResourceCountIs("AWS::Cognito::UserPool", 1);
-        Plantilla.HasResourceProperties("AWS::Cognito::UserPool", new Dictionary<string, object>
+        Plantilla.AssertCantidad("AWS::Cognito::UserPool", 1);
+        Plantilla.AssertRecursoCon("AWS::Cognito::UserPool", new Dictionary<string, object>
         {
             ["MfaConfiguration"] = "ON",
             ["EnabledMfas"] = new[] { "SOFTWARE_TOKEN_MFA" },
@@ -391,7 +391,7 @@ public sealed class CorteLimpioStackTests
     [Fact]
     public void T_030_ClientePublicoSoloCodigoConPkce()
     {
-        Plantilla.HasResourceProperties("AWS::Cognito::UserPoolClient", new Dictionary<string, object>
+        Plantilla.AssertRecursoCon("AWS::Cognito::UserPoolClient", new Dictionary<string, object>
         {
             ["GenerateSecret"] = false,
             ["AllowedOAuthFlows"] = new[] { "code" },
@@ -414,13 +414,13 @@ public sealed class CorteLimpioStackTests
     [Fact]
     public void T_030_DominioConPrefijoDeLaCuenta()
     {
-        Plantilla.HasResourceProperties("AWS::Cognito::UserPoolDomain", new Dictionary<string, object>
+        Plantilla.AssertRecursoCon("AWS::Cognito::UserPoolDomain", new Dictionary<string, object>
         {
             ["Domain"] = "corte-limpio-123456789012"
         });
 
         var (plantilla, _) = PlantillaStack.Crear(new ConfiguracionStack { PrefijoDominioCognito = "mi-taller" });
-        plantilla.HasResourceProperties("AWS::Cognito::UserPoolDomain", new Dictionary<string, object> { ["Domain"] = "mi-taller" });
+        plantilla.AssertRecursoCon("AWS::Cognito::UserPoolDomain", new Dictionary<string, object> { ["Domain"] = "mi-taller" });
     }
 
     [Fact]
@@ -433,7 +433,7 @@ public sealed class CorteLimpioStackTests
     [Fact]
     public void CA_001_14_MetodosProtegidosConAutorizadorDeCognitoSalvoSalud()
     {
-        Plantilla.HasResourceProperties("AWS::ApiGateway::Authorizer", new Dictionary<string, object>
+        Plantilla.AssertRecursoCon("AWS::ApiGateway::Authorizer", new Dictionary<string, object>
         {
             ["Type"] = "COGNITO_USER_POOLS",
             ["IdentitySource"] = "method.request.header.Authorization",
@@ -464,10 +464,10 @@ public sealed class CorteLimpioStackTests
     [Fact]
     public void Salidas_ExponenDatosDeCognito()
     {
-        Plantilla.HasOutput("CognitoUserPoolId", new Dictionary<string, object> { ["Value"] = Match.AnyValue() });
-        Plantilla.HasOutput("CognitoClientId", new Dictionary<string, object> { ["Value"] = Match.AnyValue() });
-        Plantilla.HasOutput("CognitoDominio", new Dictionary<string, object> { ["Value"] = Match.AnyValue() });
-        Plantilla.HasOutput("CognitoEmisor", new Dictionary<string, object> { ["Value"] = Match.AnyValue() });
+        Plantilla.AssertSalida("CognitoUserPoolId", new Dictionary<string, object> { ["Value"] = Match.AnyValue() });
+        Plantilla.AssertSalida("CognitoClientId", new Dictionary<string, object> { ["Value"] = Match.AnyValue() });
+        Plantilla.AssertSalida("CognitoDominio", new Dictionary<string, object> { ["Value"] = Match.AnyValue() });
+        Plantilla.AssertSalida("CognitoEmisor", new Dictionary<string, object> { ["Value"] = Match.AnyValue() });
     }
 
     [Fact]
@@ -541,7 +541,7 @@ public sealed class CorteLimpioStackTests
         }
 
         Assert.Equal("La descripción contiene contenido no permitido.", (string?)guardrail["BlockedInputMessaging"]);
-        Plantilla.ResourceCountIs("AWS::Bedrock::GuardrailVersion", 1);
+        Plantilla.AssertCantidad("AWS::Bedrock::GuardrailVersion", 1);
     }
 
     [Fact]
@@ -625,7 +625,7 @@ public sealed class CorteLimpioStackTests
     {
         var (plantilla, json) = PlantillaStack.Crear(new ConfiguracionStack { RutaParametros = "/corte-limpio-demo" });
 
-        plantilla.HasResourceProperties("AWS::Lambda::Function", new Dictionary<string, object>
+        plantilla.AssertRecursoCon("AWS::Lambda::Function", new Dictionary<string, object>
         {
             ["Environment"] = new Dictionary<string, object>
             {

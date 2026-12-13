@@ -62,7 +62,7 @@ public sealed class CatalogoPersistenciaTests
     }
 
     [Theory]
-    [MemberData(nameof(ItemsInvalidos))]
+    [MemberData(nameof(ItemsInvalidos), DisableDiscoveryEnumeration = true)]
     public void AMaterial_ItemInvalido_Nulo(Dictionary<string, AttributeValue> item)
     {
         Assert.Null(MapeoCatalogo.AMaterial(item));

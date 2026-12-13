@@ -128,7 +128,13 @@ public sealed class ProteccionPersistenciaTests
         _dynamo.DeleteItemAsync(Arg.Any<DeleteItemRequest>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new ConditionalCheckFailedException("completado"));
 
-        await Idempotencia().LiberarAsync("sub-1", "clave", Ct);
+        var error = await Record.ExceptionAsync(() => Idempotencia().LiberarAsync("sub-1", "clave", Ct));
+
+        Assert.Null(error);
+        await _dynamo.Received(1).DeleteItemAsync(
+            Arg.Is<DeleteItemRequest>(r => r.Key["PK"].S == ClavesTabla.PkIdempotencia("sub-1", "clave")
+                && r.ConditionExpression == "attribute_not_exists(#cot)"),
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]
