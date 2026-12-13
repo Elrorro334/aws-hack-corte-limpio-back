@@ -10,7 +10,7 @@
     ]
   },
   "context": {
-    "bedrockModelId": "us.amazon.nova-2-lite-v1:0",
+    "bedrockModelId": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
     "bedrockEmbeddingModelId": "us.cohere.embed-v4:0"
   }
 }

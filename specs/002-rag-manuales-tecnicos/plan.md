@@ -5,7 +5,7 @@
 
 ## 1. Resumen técnico
 
-Los manuales se cargan a un bucket S3 privado y se indexan en una Bedrock Knowledge Base con Cohere Embed v4 y Amazon S3 Vectors (ADR-0008). Application expone un puerto de recuperación que usan el caso de uso de borradores (advertencias por partida) y un caso de uso nuevo de consulta técnica. La generación usa el modelo configurado en `bedrockModelId`, hoy `us.amazon.nova-2-lite-v1:0` (ADR-0009).
+Los manuales se cargan a un bucket S3 privado y se indexan en una Bedrock Knowledge Base con Cohere Embed v4 y Amazon S3 Vectors (ADR-0008). Application expone un puerto de recuperación que usan el caso de uso de borradores (advertencias por partida) y un caso de uso nuevo de consulta técnica. La generación usa el modelo configurado en `bedrockModelId`, hoy `us.anthropic.claude-haiku-4-5-20251001-v1:0` (ADR-0010).
 
 ## 2. Diseño por capas
 
