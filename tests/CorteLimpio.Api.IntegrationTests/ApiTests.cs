@@ -58,7 +58,7 @@ public sealed class ApiTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
         var cuerpo = await Json(respuesta);
         Assert.Equal("ok", (string?)cuerpo["estado"]);
-        Assert.Equal("0.2.1", (string?)cuerpo["version"]);
+        Assert.Equal("0.3.0", (string?)cuerpo["version"]);
         Assert.Equal(0, _fabrica.Copiloto.Invocaciones);
     }
 

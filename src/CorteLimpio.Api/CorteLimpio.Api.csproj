@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <UserSecretsId>d910ef8b-9506-415b-96a3-e71d468e172d</UserSecretsId>
-    <Version>0.2.1</Version>
+    <Version>0.3.0</Version>
   </PropertyGroup>
 
   <ItemGroup>
