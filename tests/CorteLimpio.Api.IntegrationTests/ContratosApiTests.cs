@@ -175,8 +175,9 @@ public sealed class ContratosApiTests : IDisposable
     [Fact]
     public async Task EncabezadoCorp_SameOrigin()
     {
-        using var respuesta = await _fabrica.CreateClient().GetAsync("/salud", Ct);
+        using var respuesta = await _fabrica.CreateClient().GetAsync("/v1/salud", Ct);
 
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
         Assert.Equal("same-origin", respuesta.Headers.GetValues("Cross-Origin-Resource-Policy").Single());
     }
 

@@ -6,11 +6,11 @@ Las pruebas corren en todas las ramas y solo `main` despliega (ADR-0006, P15). E
 
 | Archivo | Cuándo corre | Qué hace |
 |---------|--------------|----------|
-| `.github/workflows/ci.yml` | `push` a cualquier rama salvo `main`, todo `pull_request`, y llamado desde el despliegue | Pruebas, cobertura de 90 % y analizadores (`scripts/calidad.ps1 -SinMutacion`); gitleaks; dependencias vulnerables (`scripts/vulnerabilidades.ps1`); SBOM CycloneDX; `cdk synth`. En PR hacia `main` y en `main` también corre la mutación con Stryker (90 %). |
-| `.github/workflows/codeql.yml` | `push`, `pull_request` y cada lunes | Análisis de seguridad de C# con CodeQL. |
-| `.github/workflows/despliegue.yml` | `push` a `main` (o manual) | Corre el CI completo, incluida la mutación; si pasa, toma credenciales temporales por OIDC en el entorno `produccion`, publica la API, hace `cdk deploy CorteLimpioStack` y corre el smoke contra la URL desplegada. |
+| `.github/workflows/ci.yml` | `push` a cualquier rama salvo `main`, todo `pull_request`, y llamado desde el despliegue | Pruebas, cobertura de 90 % y analizadores (`scripts/calidad.ps1 -SinMutacion`); gitleaks; dependencias vulnerables (`scripts/vulnerabilidades.ps1`); SBOM CycloneDX; `cdk synth`; SonarCloud con compilación y la cobertura real de las pruebas. En PR hacia `main` y en `main` también corre la mutación con Stryker (90 %). |
+| `.github/workflows/codeql.yml` | `push`, `pull_request` y cada lunes | Análisis de seguridad de C# con CodeQL, compilando la solución (`build-mode: manual`). |
+| `.github/workflows/despliegue.yml` | `push` a `main` (o manual) | Corre el CI completo, incluida la mutación; si pasa, toma credenciales temporales por OIDC en el entorno `produccion`, publica la API, hace `cdk deploy CorteLimpioStack` y corre el smoke contra la URL desplegada: salud, encabezados de seguridad, 401 sin token en todos los endpoints de cotizaciones y 401 con un token falsificado. Con `SMOKE_OBLIGATORIO=true` y `--minimum-expected-tests 6`, el smoke no puede omitirse. |
 
-Si cualquier paso del CI falla, no hay despliegue.
+Si cualquier paso del CI falla, no hay despliegue. Ningún control se omite en silencio: si falta el secreto `SONAR_TOKEN` o la URL del API, el job falla. Fuera del despliegue, las pruebas de smoke aparecen como omitidas, nunca como aprobadas.
 
 ## Preparación única (la hace el dueño de la cuenta)
 
@@ -43,10 +43,14 @@ Si cualquier paso del CI falla, no hay despliegue.
 
    No hay llaves de AWS en GitHub: las credenciales son temporales y se obtienen por OIDC.
 
-4. **Protección de `main`** (Settings → Rules o Branches): exigir PR, exigir que pasen los checks del CI y de CodeQL, sin `push` directo, sin `force push` y sin borrado.
+4. **SonarCloud** (sonarcloud.io → proyecto `Elrorro334_aws-hackaton-back`):
+   - Administration → Analysis Method: desactivar *Automatic Analysis*. Con él activo, SonarCloud rechaza el análisis desde CI; además no compila C# y solo analizaba 56 líneas.
+   - My Account → Security: generar un token y guardarlo como secreto del repositorio `SONAR_TOKEN` (`gh secret set SONAR_TOKEN --repo Elrorro334/aws-hack-corte-limpio-back`).
+
+5. **Protección de `main`** (Settings → Rules o Branches): exigir PR, exigir que pasen los checks del CI y de CodeQL, sin `push` directo, sin `force push` y sin borrado.
 
 ## Notas
 
 - La cuenta tiene una cuota de 10 ejecuciones concurrentes de Lambda; AWS exige dejar al menos 10 sin reservar, así que con `reservedConcurrency` mayor a 0 el despliegue falla. Para reservar 5 hay que pedir el aumento de la cuota `Concurrent executions` en Service Quotas.
 - El smoke valida `/v1/salud` y que `/v1/catalogo` responda 401 sin token. Las pruebas con sesión requieren un usuario de prueba con MFA y se hacen a mano (T-026).
-- Las acciones de terceros (gitleaks, anchore, aws-actions) están fijadas por SHA con su versión en un comentario; las de `actions/*` y `github/*` siguen por versión mayor. El CDK se instala con `npm install --ignore-scripts` en lugar de `npx` para no ejecutar scripts de instalación (reglas S7637 y S6505 de SonarCloud).
+- Las acciones de terceros (gitleaks, anchore, aws-actions) están fijadas por SHA con su versión en un comentario; las de `actions/*` y `github/*` van por versión mayor, todas en Node 24. El CDK se instala con `npm install --ignore-scripts` en lugar de `npx` para no ejecutar scripts de instalación (reglas S7637 y S6505 de SonarCloud).

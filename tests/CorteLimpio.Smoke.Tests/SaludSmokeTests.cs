@@ -1,4 +1,6 @@
 using System.Net;
+using System.Net.Http.Headers;
+using System.Text;
 using Xunit;
 
 namespace CorteLimpio.Smoke.Tests;
@@ -8,21 +10,34 @@ public sealed class SaludSmokeTests
     private static readonly Uri? BaseUrl =
         Uri.TryCreate(Environment.GetEnvironmentVariable("SMOKE_BASE_URL"), UriKind.Absolute, out var uri) ? uri : null;
 
+    private static readonly bool Obligatorio =
+        string.Equals(Environment.GetEnvironmentVariable("SMOKE_OBLIGATORIO"), "true", StringComparison.OrdinalIgnoreCase);
+
+    private static void RequiereEntorno()
+    {
+        Assert.False(Obligatorio && BaseUrl is null, "SMOKE_OBLIGATORIO=true exige una SMOKE_BASE_URL absoluta.");
+        Assert.SkipWhen(BaseUrl is null, "SMOKE_BASE_URL no está definida; las pruebas de smoke corren después del despliegue.");
+    }
+
     [Fact]
     public async Task Salud_RespondeOk()
     {
-        Assert.SkipWhen(BaseUrl is null, "SMOKE_BASE_URL no está definida; las pruebas de smoke corren después del despliegue.");
+        RequiereEntorno();
 
         using var cliente = new HttpClient { BaseAddress = BaseUrl, Timeout = TimeSpan.FromSeconds(10) };
         using var respuesta = await cliente.GetAsync(new Uri("v1/salud", UriKind.Relative), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        Assert.Equal("nosniff", respuesta.Headers.GetValues("X-Content-Type-Options").Single());
+        Assert.Equal("DENY", respuesta.Headers.GetValues("X-Frame-Options").Single());
+        Assert.StartsWith("max-age=31536000", respuesta.Headers.GetValues("Strict-Transport-Security").Single(), StringComparison.Ordinal);
+        Assert.Equal("default-src 'none'; frame-ancestors 'none'", respuesta.Headers.GetValues("Content-Security-Policy").Single());
     }
 
     [Fact]
     public async Task Catalogo_SinToken_NoAutenticado()
     {
-        Assert.SkipWhen(BaseUrl is null, "SMOKE_BASE_URL no está definida; las pruebas de smoke corren después del despliegue.");
+        RequiereEntorno();
 
         using var cliente = new HttpClient { BaseAddress = BaseUrl, Timeout = TimeSpan.FromSeconds(10) };
         using var respuesta = await cliente.GetAsync(new Uri("v1/catalogo", UriKind.Relative), TestContext.Current.CancellationToken);
@@ -30,5 +45,44 @@ public sealed class SaludSmokeTests
 
         Assert.Equal(HttpStatusCode.Unauthorized, respuesta.StatusCode);
         Assert.Contains("NO_AUTENTICADO", cuerpo, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("POST", "v1/cotizaciones/borradores")]
+    [InlineData("GET", "v1/cotizaciones/01JF0000000000000000000001")]
+    [InlineData("PUT", "v1/cotizaciones/01JF0000000000000000000001/partidas")]
+    public async Task Cotizaciones_SinToken_NoAutenticado(string metodo, string ruta)
+    {
+        RequiereEntorno();
+
+        using var cliente = new HttpClient { BaseAddress = BaseUrl, Timeout = TimeSpan.FromSeconds(10) };
+        using var solicitud = new HttpRequestMessage(new HttpMethod(metodo), new Uri(ruta, UriKind.Relative))
+        {
+            Content = metodo == "GET" ? null : new StringContent("{}", Encoding.UTF8, "application/json")
+        };
+        solicitud.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
+        using var respuesta = await cliente.SendAsync(solicitud, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, respuesta.StatusCode);
+    }
+
+    [Fact]
+    public async Task TokenFalsificado_NoAutenticado()
+    {
+        RequiereEntorno();
+
+        static string Base64Url(string texto) =>
+            Convert.ToBase64String(Encoding.UTF8.GetBytes(texto)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        var token = string.Join(
+            '.',
+            Base64Url("{\"alg\":\"RS256\",\"kid\":\"falsa\"}"),
+            Base64Url($"{{\"sub\":\"intruso\",\"token_use\":\"access\",\"exp\":{DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds()}}}"),
+            Base64Url("firma-invalida"));
+        using var cliente = new HttpClient { BaseAddress = BaseUrl, Timeout = TimeSpan.FromSeconds(10) };
+        cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        using var respuesta = await cliente.GetAsync(new Uri("v1/catalogo", UriKind.Relative), TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, respuesta.StatusCode);
     }
 }

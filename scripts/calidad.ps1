@@ -15,7 +15,7 @@ try {
     dotnet test --solution CorteLimpio.slnx -- --coverlet --coverlet-output-format cobertura --results-directory $resultados
     if ($LASTEXITCODE -ne 0) { throw 'Pruebas fallidas.' }
 
-    dotnet reportgenerator "-reports:$resultados/**/coverage.cobertura*.xml" "-targetdir:$resultados/cobertura" '-reporttypes:Html;TextSummary;JsonSummary' "-assemblyfilters:+CorteLimpio.*;-*.Tests;-*.IntegrationTests"
+    dotnet reportgenerator "-reports:$resultados/**/coverage.cobertura*.xml" "-targetdir:$resultados/cobertura" '-reporttypes:Html;TextSummary;JsonSummary;SonarQube' "-assemblyfilters:+CorteLimpio.*;-*.Tests;-*.IntegrationTests"
     if ($LASTEXITCODE -ne 0) { throw 'No se pudo generar el reporte de cobertura.' }
 
     $resumen = (Get-Content (Join-Path $resultados 'cobertura/Summary.json') -Raw | ConvertFrom-Json).summary
