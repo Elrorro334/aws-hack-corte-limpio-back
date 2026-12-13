@@ -110,7 +110,7 @@ Estados: Propuesto · Aprobado · Implementado · Verificado · Retirado.
 | NFR-004-10 | Auditoría de archivar y restaurar sin datos personales | 004 | Propuesto | T-005 |
 | NFR-004-11 | Autorizador, validador y WAF; IAM sin cambios | 004 | Propuesto | T-009, T-010 |
 | NFR-004-12 | p95 menor a 1 s para 20 cotizaciones | 004 | Propuesto | T-014 |
-| NFR-004-13 | Contrato 0.3.0 solo aditivo | 004 | Propuesto | T-001, T-013 |
+| NFR-004-13 | Contrato 0.3.0 solo aditivo | 004 | Implementado | T-001, T-013 |
 | NFR-004-14 | DTOs explícitos, sin entidad ni atributos internos | 004 | Propuesto | T-008 |
 | NFR-004-15 | Fechas con `IReloj` / `TimeProvider` | 004 | Propuesto | T-002, T-005 |
 | NFR-004-16 | Managed login con la paleta del logo | 004 | Propuesto | T-016 |

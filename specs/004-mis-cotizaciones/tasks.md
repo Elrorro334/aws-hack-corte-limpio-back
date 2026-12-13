@@ -10,7 +10,7 @@ Rama: `feature/004-mis-cotizaciones` desde `main` actualizado. Solo `main` despl
 
 | ID | Tarea | Requisitos | Verificación | Estado |
 |----|-------|------------|--------------|--------|
-| T-001 | Aplicar los cambios de la sección 4 del plan a `specs/001-cotizacion-copiloto/contracts/openapi.yaml` y subirlo a 0.3.0. En `specs/README.md`, cambiar la versión reservada de la spec 002 a 0.4.0. | NFR-004-13, FR-004-01 a FR-004-12 | El YAML valida con un linter de OpenAPI 3.1; `archivada` es opcional en `Cotizacion`; `ResumenCotizacion` y `ListaCotizaciones` tienen `additionalProperties: false`. | ☐ |
+| T-001 | Aplicar los cambios de la sección 4 del plan a `specs/001-cotizacion-copiloto/contracts/openapi.yaml` y subirlo a 0.3.0. En `specs/README.md`, cambiar la versión reservada de la spec 002 a 0.4.0. | NFR-004-13, FR-004-01 a FR-004-12 | El YAML valida con un linter de OpenAPI 3.1; `archivada` es opcional en `Cotizacion`; `ResumenCotizacion` y `ListaCotizaciones` tienen `additionalProperties: false`. | ☑ |
 
 ## Dominio y aplicación
 

@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
   title: Corte Limpio API
-  version: 0.2.1
-  description: Contrato del flujo de cotización asistida (spec 001). El backend es dueño de este contrato.
+  version: 0.3.0
+  description: Contrato del flujo de cotización asistida (spec 001) y gestor de cotizaciones por usuario (spec 004). El backend es dueño de este contrato.
 servers:
   - url: "{apiBaseUrl}"
     variables:
@@ -41,6 +41,48 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Catalogo"
+        "401":
+          $ref: "#/components/responses/NoAutenticado"
+        "429":
+          $ref: "#/components/responses/LimiteExcedido"
+        "500":
+          $ref: "#/components/responses/ErrorInterno"
+  /v1/cotizaciones:
+    get:
+      tags: [Cotizaciones]
+      operationId: listarCotizaciones
+      summary: Lista paginada de cotizaciones del usuario autenticado
+      parameters:
+        - name: limite
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 128
+            pattern: "^[A-Za-z0-9_-]+$"
+        - name: archivadas
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "200":
+          description: Página de cotizaciones del usuario
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListaCotizaciones"
+        "400":
+          $ref: "#/components/responses/ParametrosInvalidos"
         "401":
           $ref: "#/components/responses/NoAutenticado"
         "429":
@@ -154,6 +196,36 @@ paths:
           $ref: "#/components/responses/LimiteExcedido"
         "500":
           $ref: "#/components/responses/ErrorInterno"
+  /v1/cotizaciones/{id}/archivo:
+    put:
+      tags: [Cotizaciones]
+      operationId: cambiarArchivo
+      summary: Archiva o restaura una cotización del usuario autenticado
+      parameters:
+        - $ref: "#/components/parameters/CotizacionId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CambiarArchivoSolicitud"
+      responses:
+        "200":
+          description: Cotización actualizada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cotizacion"
+        "400":
+          $ref: "#/components/responses/ParametrosInvalidos"
+        "401":
+          $ref: "#/components/responses/NoAutenticado"
+        "404":
+          $ref: "#/components/responses/NoEncontrada"
+        "429":
+          $ref: "#/components/responses/LimiteExcedido"
+        "500":
+          $ref: "#/components/responses/ErrorInterno"
 components:
   securitySchemes:
     cognito:
@@ -223,6 +295,15 @@ components:
           example:
             codigo: DESCRIPCION_INVALIDA
             mensaje: La descripción debe tener entre 1 y 2000 caracteres.
+    ParametrosInvalidos:
+      description: Parámetros de consulta, ruta o cuerpo inválidos
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            codigo: PARAMETROS_INVALIDOS
+            mensaje: Los parámetros enviados no son válidos.
     NoEncontrada:
       description: La cotización no existe
       content:
@@ -280,6 +361,62 @@ components:
           maxItems: 50
           items:
             $ref: "#/components/schemas/PartidaEntrada"
+    CambiarArchivoSolicitud:
+      type: object
+      additionalProperties: false
+      required: [archivada]
+      properties:
+        archivada:
+          type: boolean
+    ListaCotizaciones:
+      type: object
+      additionalProperties: false
+      required: [cotizaciones]
+      properties:
+        cotizaciones:
+          type: array
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/ResumenCotizacion"
+        siguienteCursor:
+          type: string
+          maxLength: 128
+    ResumenCotizacion:
+      type: object
+      additionalProperties: false
+      required: [id, estado, archivada, descripcionCorta, numeroPartidas, partidasPendientes, total, moneda, creadaEn]
+      properties:
+        id:
+          type: string
+          pattern: "^[0-9A-HJKMNP-TV-Z]{26}$"
+        cliente:
+          type: [string, "null"]
+          maxLength: 120
+        descripcionCorta:
+          type: string
+          maxLength: 140
+        estado:
+          type: string
+          enum: [borrador]
+        archivada:
+          type: boolean
+        numeroPartidas:
+          type: integer
+          minimum: 0
+        partidasPendientes:
+          type: integer
+          minimum: 0
+        total:
+          type: number
+        moneda:
+          type: string
+          enum: [MXN]
+        creadaEn:
+          type: string
+          format: date-time
+        actualizadaEn:
+          type: [string, "null"]
+          format: date-time
     PartidaEntrada:
       type: object
       additionalProperties: false
@@ -374,6 +511,11 @@ components:
         actualizadaEn:
           type: [string, "null"]
           format: date-time
+        archivada:
+          type: boolean
+        archivadaEn:
+          type: [string, "null"]
+          format: date-time
     Material:
       type: object
       required: [clave, nombre, categoria, unidad, precioUnitario, moneda]
@@ -417,6 +559,7 @@ components:
             - NO_AUTENTICADO
             - LIMITE_EXCEDIDO
             - IDEMPOTENCIA_EN_CONFLICTO
+            - PARAMETROS_INVALIDOS
             - ERROR_INTERNO
         mensaje:
           type: string
