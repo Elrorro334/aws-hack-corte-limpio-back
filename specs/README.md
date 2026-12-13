@@ -15,6 +15,7 @@ Desarrollo guiado por especificaciones (SDD). Cada funcionalidad vive en `specs/
 |----|------|--------|-------|----------|
 | 001 | [Copiloto de cotización](001-cotizacion-copiloto/spec.md) | Borrador | back, front | [openapi.yaml](001-cotizacion-copiloto/contracts/openapi.yaml) |
 | 002 | [Base de conocimiento de manuales técnicos (RAG)](002-rag-manuales-tecnicos/spec.md) | Borrador, después de la 001 | back, front | Se agrega al aprobar (0.3.0) |
+| 003 | [Diseño del inicio de sesión de Cognito](003-diseno-login-cognito/spec.md) | Borrador | back, front | Sin cambios |
 
 ## Candidatas futuras (sin spec todavía)
 
