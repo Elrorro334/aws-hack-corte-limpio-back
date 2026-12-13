@@ -4,7 +4,7 @@ namespace CorteLimpio.Infra;
 
 public static class ContextoCdk
 {
-    public const string RepositorioPredeterminado = "Elrorro334/aws-hack-corte-limpio-back";
+    public const string RepositorioPredeterminado = "Elrorro334@171287380/aws-hack-corte-limpio-back@1494560982";
     public const string EntornoPredeterminado = "produccion";
     public const double ConcurrenciaPredeterminada = 5;
 

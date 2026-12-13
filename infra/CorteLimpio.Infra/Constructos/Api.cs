@@ -119,6 +119,24 @@ public sealed class Api : Construct
             RemovalPolicy = RemovalPolicy.DESTROY
         });
 
+        var rolLogsApi = new Role(this, "RolLogsApiGateway", new RoleProps
+        {
+            AssumedBy = new ServicePrincipal("apigateway.amazonaws.com"),
+            Description = "API Gateway escribe solo en el log group de acceso de Corte Limpio."
+        });
+        rolLogsApi.AddToPolicy(new PolicyStatement(new PolicyStatementProps
+        {
+            Sid = "EscribirLogsDeAcceso",
+            Actions = ["logs:CreateLogStream", "logs:PutLogEvents", "logs:DescribeLogStreams"],
+            Resources = [logsAcceso.LogGroupArn]
+        }));
+
+        CuentaApiGateway = new CfnAccount(this, "CuentaApiGateway", new CfnAccountProps
+        {
+            CloudWatchRoleArn = rolLogsApi.RoleArn
+        });
+        CuentaApiGateway.Node.AddDependency(rolLogsApi);
+
         RestApi = new RestApi(this, "RestApi", new RestApiProps
         {
             RestApiName = "corte-limpio",
@@ -153,6 +171,7 @@ public sealed class Api : Construct
                 MaxAge = Duration.Hours(1)
             }
         });
+        RestApi.DeploymentStage.Node.AddDependency(CuentaApiGateway);
 
         var validadorCuerpo = new RequestValidator(this, "ValidadorCuerpo", new RequestValidatorProps
         {
@@ -291,4 +310,6 @@ public sealed class Api : Construct
     public Function Funcion { get; }
 
     public RestApi RestApi { get; }
+
+    public CfnAccount CuentaApiGateway { get; }
 }

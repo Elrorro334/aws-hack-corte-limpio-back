@@ -72,6 +72,18 @@ public sealed class DespliegueStackTests
     public void T_044_SalidaConElArnDelRol() =>
         Assert.NotNull(Json.Value["Outputs"]!["RolDespliegueArn"]);
 
+    [Fact]
+    public void T_044_SujetoInmutableDeGitHub()
+    {
+        var json = Crear(ContextoCdk.RepositorioPredeterminado, "produccion");
+        var rol = Assert.Single(PlantillaStack.Recursos(json, "AWS::IAM::Role"))["Properties"]!;
+        var condicion = rol["AssumeRolePolicyDocument"]!["Statement"]![0]!["Condition"]!["StringEquals"]!;
+
+        Assert.Equal(
+            "repo:Elrorro334@171287380/aws-hack-corte-limpio-back@1494560982:environment:produccion",
+            (string?)condicion["token.actions.githubusercontent.com:sub"]);
+    }
+
     [Theory]
     [InlineData("", "produccion")]
     [InlineData("sin-propietario", "produccion")]
