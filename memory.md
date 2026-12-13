@@ -72,6 +72,7 @@
 
 ## Bitácora
 
+- 2026-12-13: semilla del catálogo cargada en producción (T-024). `CatalogoPrecios.ClavePerfil` ya no duplica el acabado cuando el modelo devuelve la línea con el acabado incluido (`linea_2_natural` + `natural` buscaba `linea_2_natural_natural` y dejaba la partida sin precio); el prompt (versión 2026-12-13.2) pide la línea sin acabado.
 - 2026-12-13: Spec 003 entrega B (`feature/003-estilo-login-cognito`): `Settings` exportado de Cognito con paleta de Corte Limpio en modo claro y `logo-corte-limpio.png` (85 641 bytes) incrustados con `RecursosIncrustados` (T-005 a T-011); `CorteLimpioStack.template.json` pesa 195 481 bytes (< 1 MB); `cdk diff` solo actualiza `ManagedLoginBranding` sin reemplazos; `scripts/calidad.ps1` en verde (440 pruebas, 99.4 % líneas, 94.9 % ramas, mutación ≥ 91.25 %).
 
 - 2026-12-13: Spec 003 entrega A (`feature/003-diseno-login-cognito`): `ManagedLoginVersion.NEWER_MANAGED_LOGIN` en `Identidad` y `CfnManagedLoginBranding` `Marca` con valores por defecto de Cognito (T-001 a T-004); `cdk diff CorteLimpioStack` en producción sin reemplazos ni cambios al User Pool o cliente; `scripts/calidad.ps1` en verde (434 pruebas, 99.4 % líneas, 94.9 % ramas, mutación ≥ 91.25 %).
