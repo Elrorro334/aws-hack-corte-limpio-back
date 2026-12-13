@@ -13,12 +13,13 @@ public sealed class Api : Construct
     public const double LimiteTasa = 20;
     public const double LimiteRafaga = 40;
 
-    public Api(Construct scope, string id, ConfiguracionStack configuracion, Datos datos, Copiloto copiloto, IKey llave)
+    public Api(Construct scope, string id, ConfiguracionStack configuracion, Datos datos, Copiloto copiloto, IKey llave, Identidad identidad)
         : base(scope, id)
     {
         ArgumentNullException.ThrowIfNull(configuracion);
         ArgumentNullException.ThrowIfNull(datos);
         ArgumentNullException.ThrowIfNull(copiloto);
+        ArgumentNullException.ThrowIfNull(identidad);
 
         if (configuracion.CorsOrigins.Count == 0)
         {
@@ -51,7 +52,12 @@ public sealed class Api : Construct
                 ["TABLE_NAME"] = datos.Principal.TableName,
                 ["CACHE_TABLE_NAME"] = datos.Cache.TableName,
                 ["IVA_TASA"] = configuracion.IvaTasa,
-                ["CORS_ORIGINS"] = string.Join(',', configuracion.CorsOrigins)
+                ["CORS_ORIGINS"] = string.Join(',', configuracion.CorsOrigins),
+                ["CUOTA_BORRADORES_POR_HORA"] = configuracion.CuotaBorradoresPorHora.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ["BEDROCK_GUARDRAIL_ID"] = copiloto.GuardrailId,
+                ["BEDROCK_GUARDRAIL_VERSION"] = copiloto.GuardrailVersion,
+                ["COGNITO_AUTHORITY"] = identidad.Emisor,
+                ["COGNITO_CLIENT_ID"] = identidad.Cliente.UserPoolClientId
             }
         });
 
@@ -76,6 +82,7 @@ public sealed class Api : Construct
             Resources = [llave.KeyArn]
         }));
         Funcion.AddToRolePolicy(copiloto.Permiso);
+        Funcion.AddToRolePolicy(copiloto.PermisoGuardrail);
 
         var logsAcceso = new LogGroup(this, "LogsAcceso", new LogGroupProps
         {
@@ -126,14 +133,37 @@ public sealed class Api : Construct
             ValidateRequestParameters = true
         });
 
+        var autorizador = new CognitoUserPoolsAuthorizer(this, "Autorizador", new CognitoUserPoolsAuthorizerProps
+        {
+            CognitoUserPools = [identidad.UserPool],
+            IdentitySource = "method.request.header.Authorization",
+            ResultsCacheTtl = Duration.Minutes(5)
+        });
+
+        var protegido = new MethodOptions
+        {
+            AuthorizationType = AuthorizationType.COGNITO,
+            Authorizer = autorizador,
+            AuthorizationScopes = ["openid"]
+        };
+
+        MethodOptions ProtegidoCon(MethodOptions extra) => new()
+        {
+            AuthorizationType = protegido.AuthorizationType,
+            Authorizer = protegido.Authorizer,
+            AuthorizationScopes = protegido.AuthorizationScopes,
+            RequestValidator = extra.RequestValidator,
+            RequestModels = extra.RequestModels
+        };
+
         var integracion = new LambdaIntegration(Funcion, new LambdaIntegrationOptions { Proxy = true });
         var raiz = RestApi.Root.AddResource("v1");
 
         raiz.AddResource("salud").AddMethod("GET", integracion);
-        raiz.AddResource("catalogo").AddMethod("GET", integracion);
+        raiz.AddResource("catalogo").AddMethod("GET", integracion, protegido);
 
         var cotizaciones = raiz.AddResource("cotizaciones");
-        cotizaciones.AddResource("borradores").AddMethod("POST", integracion, new MethodOptions
+        cotizaciones.AddResource("borradores").AddMethod("POST", integracion, ProtegidoCon(new MethodOptions
         {
             RequestValidator = validadorCuerpo,
             RequestModels = new Dictionary<string, IModel>
@@ -145,11 +175,11 @@ public sealed class Api : Construct
                     Schema = ModelosSolicitud.GenerarBorrador()
                 })
             }
-        });
+        }));
 
         var cotizacion = cotizaciones.AddResource("{id}");
-        cotizacion.AddMethod("GET", integracion);
-        cotizacion.AddResource("partidas").AddMethod("PUT", integracion, new MethodOptions
+        cotizacion.AddMethod("GET", integracion, protegido);
+        cotizacion.AddResource("partidas").AddMethod("PUT", integracion, ProtegidoCon(new MethodOptions
         {
             RequestValidator = validadorCuerpo,
             RequestModels = new Dictionary<string, IModel>
@@ -161,7 +191,7 @@ public sealed class Api : Construct
                     Schema = ModelosSolicitud.ActualizarPartidas()
                 })
             }
-        });
+        }));
 
         var encabezadosCors = new Dictionary<string, string>
         {
@@ -180,6 +210,17 @@ public sealed class Api : Construct
             }
         });
 
+        RestApi.AddGatewayResponse("NoAutenticado", new GatewayResponseOptions
+        {
+            Type = ResponseType_.UNAUTHORIZED,
+            StatusCode = "401",
+            ResponseHeaders = encabezadosCors,
+            Templates = new Dictionary<string, string>
+            {
+                ["application/json"] = Plantilla("NO_AUTENTICADO", "Inicia sesión para continuar.")
+            }
+        });
+
         RestApi.AddGatewayResponse("LimiteExcedido", new GatewayResponseOptions
         {
             Type = ResponseType_.THROTTLED,
@@ -188,6 +229,17 @@ public sealed class Api : Construct
             Templates = new Dictionary<string, string>
             {
                 ["application/json"] = Plantilla("LIMITE_EXCEDIDO", "Demasiadas solicitudes. Intenta más tarde.")
+            }
+        });
+
+        RestApi.AddGatewayResponse("CuerpoDemasiadoGrande", new GatewayResponseOptions
+        {
+            Type = ResponseType_.REQUEST_TOO_LARGE,
+            StatusCode = "400",
+            ResponseHeaders = encabezadosCors,
+            Templates = new Dictionary<string, string>
+            {
+                ["application/json"] = PlantillaCuerpoInvalido
             }
         });
 

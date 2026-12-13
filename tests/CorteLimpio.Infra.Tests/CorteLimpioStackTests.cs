@@ -23,6 +23,14 @@ public sealed class CorteLimpioStackTests
         "AWS::ApiGateway::Model",
         "AWS::ApiGateway::RequestValidator",
         "AWS::ApiGateway::GatewayResponse",
+        "AWS::ApiGateway::Authorizer",
+        "AWS::Cognito::UserPool",
+        "AWS::Cognito::UserPoolClient",
+        "AWS::Cognito::UserPoolDomain",
+        "AWS::WAFv2::WebACL",
+        "AWS::WAFv2::WebACLAssociation",
+        "AWS::Bedrock::Guardrail",
+        "AWS::Bedrock::GuardrailVersion",
         "AWS::CDK::Metadata"
     ];
 
@@ -235,7 +243,18 @@ public sealed class CorteLimpioStackTests
     [Fact]
     public void RespuestasDeGateway_SiguenEsquemaError()
     {
-        Plantilla.ResourceCountIs("AWS::ApiGateway::GatewayResponse", 3);
+        Plantilla.ResourceCountIs("AWS::ApiGateway::GatewayResponse", 5);
+        Plantilla.HasResourceProperties("AWS::ApiGateway::GatewayResponse", new Dictionary<string, object>
+        {
+            ["ResponseType"] = "UNAUTHORIZED",
+            ["StatusCode"] = "401",
+            ["ResponseTemplates"] = new Dictionary<string, object> { ["application/json"] = Match.StringLikeRegexp("NO_AUTENTICADO") }
+        });
+        Plantilla.HasResourceProperties("AWS::ApiGateway::GatewayResponse", new Dictionary<string, object>
+        {
+            ["ResponseType"] = "REQUEST_TOO_LARGE",
+            ["StatusCode"] = "400"
+        });
         Plantilla.HasResourceProperties("AWS::ApiGateway::GatewayResponse", new Dictionary<string, object>
         {
             ["ResponseType"] = "THROTTLED",
@@ -339,5 +358,226 @@ public sealed class CorteLimpioStackTests
     {
         Plantilla.HasOutput("ApiUrl", new Dictionary<string, object> { ["Value"] = Match.AnyValue() });
         Plantilla.HasOutput("TablaPrincipal", new Dictionary<string, object> { ["Value"] = Match.AnyValue() });
+    }
+
+    [Fact]
+    public void T_030_UserPool_MfaTotpObligatorioYPoliticaFuerte()
+    {
+        Plantilla.ResourceCountIs("AWS::Cognito::UserPool", 1);
+        Plantilla.HasResourceProperties("AWS::Cognito::UserPool", new Dictionary<string, object>
+        {
+            ["MfaConfiguration"] = "ON",
+            ["EnabledMfas"] = new[] { "SOFTWARE_TOKEN_MFA" },
+            ["UsernameAttributes"] = new[] { "email" },
+            ["AutoVerifiedAttributes"] = new[] { "email" },
+            ["DeletionProtection"] = "ACTIVE",
+            ["UserPoolTier"] = "ESSENTIALS",
+            ["Policies"] = new Dictionary<string, object>
+            {
+                ["PasswordPolicy"] = Match.ObjectLike(new Dictionary<string, object>
+                {
+                    ["MinimumLength"] = 12,
+                    ["RequireLowercase"] = true,
+                    ["RequireUppercase"] = true,
+                    ["RequireNumbers"] = true,
+                    ["RequireSymbols"] = true
+                })
+            },
+            ["AccountRecoverySetting"] = new Dictionary<string, object>
+            {
+                ["RecoveryMechanisms"] = new object[] { new Dictionary<string, object> { ["Name"] = "verified_email", ["Priority"] = 1 } }
+            }
+        });
+    }
+
+    [Fact]
+    public void T_030_ClientePublicoSoloCodigoConPkce()
+    {
+        Plantilla.HasResourceProperties("AWS::Cognito::UserPoolClient", new Dictionary<string, object>
+        {
+            ["GenerateSecret"] = false,
+            ["AllowedOAuthFlows"] = new[] { "code" },
+            ["AllowedOAuthFlowsUserPoolClient"] = true,
+            ["AllowedOAuthScopes"] = new[] { "openid", "email", "profile" },
+            ["CallbackURLs"] = new[] { "http://localhost:3000/api/auth/callback" },
+            ["LogoutURLs"] = new[] { "http://localhost:3000/sesion-cerrada" },
+            ["SupportedIdentityProviders"] = new[] { "COGNITO" },
+            ["PreventUserExistenceErrors"] = "ENABLED",
+            ["EnableTokenRevocation"] = true,
+            ["AccessTokenValidity"] = 60,
+            ["RefreshTokenValidity"] = 10080
+        });
+
+        var cliente = Assert.Single(PlantillaStack.Recursos(PlantillaStack.Json, "AWS::Cognito::UserPoolClient"));
+        var flujos = cliente["Properties"]!["ExplicitAuthFlows"]!.AsArray().Select(f => (string)f!).ToList();
+        Assert.Equal(["ALLOW_REFRESH_TOKEN_AUTH"], flujos);
+    }
+
+    [Fact]
+    public void T_030_DominioConPrefijoDeLaCuenta()
+    {
+        Plantilla.HasResourceProperties("AWS::Cognito::UserPoolDomain", new Dictionary<string, object>
+        {
+            ["Domain"] = "corte-limpio-123456789012"
+        });
+
+        var (plantilla, _) = PlantillaStack.Crear(new ConfiguracionStack { PrefijoDominioCognito = "mi-taller" });
+        plantilla.HasResourceProperties("AWS::Cognito::UserPoolDomain", new Dictionary<string, object> { ["Domain"] = "mi-taller" });
+    }
+
+    [Fact]
+    public void T_030_SinUrlsDeCallback_Lanza()
+    {
+        Assert.Throws<ArgumentException>(() => PlantillaStack.Crear(new ConfiguracionStack { UrlsCallback = [] }));
+        Assert.Throws<ArgumentException>(() => PlantillaStack.Crear(new ConfiguracionStack { UrlsLogout = [] }));
+    }
+
+    [Fact]
+    public void CA_001_14_MetodosProtegidosConAutorizadorDeCognitoSalvoSalud()
+    {
+        Plantilla.HasResourceProperties("AWS::ApiGateway::Authorizer", new Dictionary<string, object>
+        {
+            ["Type"] = "COGNITO_USER_POOLS",
+            ["IdentitySource"] = "method.request.header.Authorization",
+            ["AuthorizerResultTtlInSeconds"] = 300
+        });
+
+        var metodos = PlantillaStack.Recursos(PlantillaStack.Json, "AWS::ApiGateway::Method")
+            .Select(m => m["Properties"]!.AsObject())
+            .Where(p => (string?)p["HttpMethod"] != "OPTIONS")
+            .ToList();
+
+        var protegidos = metodos.Where(p => (string?)p["AuthorizationType"] == "COGNITO_USER_POOLS").ToList();
+        var publicos = metodos.Where(p => (string?)p["AuthorizationType"] != "COGNITO_USER_POOLS").ToList();
+
+        Assert.Equal(4, protegidos.Count);
+        Assert.All(protegidos, p => Assert.Equal(["openid"], p["AuthorizationScopes"]!.AsArray().Select(s => (string)s!)));
+        var salud = Assert.Single(publicos);
+        Assert.Equal("GET", (string?)salud["HttpMethod"]);
+    }
+
+    [Fact]
+    public void T_034_LambdaRecibeEmisorYClienteDeCognito()
+    {
+        var funcion = Assert.Single(PlantillaStack.Recursos(PlantillaStack.Json, "AWS::Lambda::Function"));
+        var variables = funcion["Properties"]!["Environment"]!["Variables"]!.AsObject();
+
+        Assert.Contains("cognito-idp.us-east-2.amazonaws.com", variables["COGNITO_AUTHORITY"]!.ToJsonString(), StringComparison.Ordinal);
+        Assert.NotNull(variables["COGNITO_CLIENT_ID"]);
+    }
+
+    [Fact]
+    public void Salidas_ExponenDatosDeCognito()
+    {
+        Plantilla.HasOutput("CognitoUserPoolId", new Dictionary<string, object> { ["Value"] = Match.AnyValue() });
+        Plantilla.HasOutput("CognitoClientId", new Dictionary<string, object> { ["Value"] = Match.AnyValue() });
+        Plantilla.HasOutput("CognitoDominio", new Dictionary<string, object> { ["Value"] = Match.AnyValue() });
+        Plantilla.HasOutput("CognitoEmisor", new Dictionary<string, object> { ["Value"] = Match.AnyValue() });
+    }
+
+    [Fact]
+    public void T_029_WafRegionalConReglasAdministradasTasaYCuerpo()
+    {
+        var acl = Assert.Single(PlantillaStack.Recursos(PlantillaStack.Json, "AWS::WAFv2::WebACL"))["Properties"]!.AsObject();
+
+        Assert.Equal("REGIONAL", (string?)acl["Scope"]);
+        Assert.NotNull(acl["DefaultAction"]!["Allow"]);
+        Assert.Equal("KB_16", (string?)acl["AssociationConfig"]!["RequestBody"]!["API_GATEWAY"]!["DefaultSizeInspectionLimit"]);
+
+        var reglas = acl["Rules"]!.AsArray().Select(r => r!.AsObject()).ToList();
+        var grupos = reglas
+            .Where(r => r["Statement"]!["ManagedRuleGroupStatement"] is not null)
+            .Select(r => (string)r["Statement"]!["ManagedRuleGroupStatement"]!["Name"]!)
+            .ToList();
+        Assert.Equal(
+            ["AWSManagedRulesAmazonIpReputationList", "AWSManagedRulesAnonymousIpList", "AWSManagedRulesCommonRuleSet", "AWSManagedRulesKnownBadInputsRuleSet"],
+            grupos);
+        Assert.Equal(reglas.Count, reglas.Select(r => (int)r["Priority"]!).Distinct().Count());
+        Assert.All(reglas, r => Assert.True((bool)r["VisibilityConfig"]!["CloudWatchMetricsEnabled"]!));
+
+        var tasa = reglas.Single(r => (string?)r["Name"] == "TasaPorIp");
+        Assert.NotNull(tasa["Action"]!["Block"]);
+        Assert.Equal(1000, (int)tasa["Statement"]!["RateBasedStatement"]!["Limit"]!);
+        Assert.Equal("IP", (string?)tasa["Statement"]!["RateBasedStatement"]!["AggregateKeyType"]);
+
+        var cuerpo = reglas.Single(r => (string?)r["Name"] == "CuerpoMaximo")["Statement"]!["SizeConstraintStatement"]!;
+        Assert.Equal("GT", (string?)cuerpo["ComparisonOperator"]);
+        Assert.Equal(16384, (int)cuerpo["Size"]!);
+        Assert.Equal("MATCH", (string?)cuerpo["FieldToMatch"]!["Body"]!["OversizeHandling"]);
+    }
+
+    [Fact]
+    public void T_029_ExcepcionesSoloEnConteoParaNoBloquearAlBff()
+    {
+        var reglas = Assert.Single(PlantillaStack.Recursos(PlantillaStack.Json, "AWS::WAFv2::WebACL"))["Properties"]!["Rules"]!.AsArray();
+
+        string[] Contadas(string grupo) => reglas
+            .Single(r => (string?)r!["Statement"]!["ManagedRuleGroupStatement"]?["Name"] == grupo)!["Statement"]!["ManagedRuleGroupStatement"]!["RuleActionOverrides"]!
+            .AsArray()
+            .Select(o => { Assert.NotNull(o!["ActionToUse"]!["Count"]); return (string)o["Name"]!; })
+            .ToArray();
+
+        Assert.Equal(["HostingProviderIPList"], Contadas("AWSManagedRulesAnonymousIpList"));
+        Assert.Equal(["SizeRestrictions_BODY"], Contadas("AWSManagedRulesCommonRuleSet"));
+    }
+
+    [Fact]
+    public void T_029_WafAsociadoALaEtapa()
+    {
+        var asociacion = Assert.Single(PlantillaStack.Recursos(PlantillaStack.Json, "AWS::WAFv2::WebACLAssociation"));
+        var props = asociacion["Properties"]!.ToJsonString();
+
+        Assert.Contains("/stages/", props, StringComparison.Ordinal);
+        Assert.Contains("Fn::GetAtt", props, StringComparison.Ordinal);
+        Assert.NotNull(asociacion["DependsOn"]);
+    }
+
+    [Fact]
+    public void T_038_GuardrailBloqueaInyeccionYContenidoDanino()
+    {
+        var guardrail = Assert.Single(PlantillaStack.Recursos(PlantillaStack.Json, "AWS::Bedrock::Guardrail"))["Properties"]!;
+        var filtros = guardrail["ContentPolicyConfig"]!["FiltersConfig"]!.AsArray()
+            .ToDictionary(f => (string)f!["Type"]!, f => ((string)f!["InputStrength"]!, (string)f["OutputStrength"]!));
+
+        Assert.Equal(("HIGH", "NONE"), filtros["PROMPT_ATTACK"]);
+        foreach (var tipo in new[] { "HATE", "INSULTS", "SEXUAL", "VIOLENCE", "MISCONDUCT" })
+        {
+            Assert.Equal(("MEDIUM", "MEDIUM"), filtros[tipo]);
+        }
+
+        Assert.Equal("La descripción contiene contenido no permitido.", (string?)guardrail["BlockedInputMessaging"]);
+        Plantilla.ResourceCountIs("AWS::Bedrock::GuardrailVersion", 1);
+    }
+
+    [Fact]
+    public void T_038_LambdaUsaLaVersionFijaDelGuardrailConPermisoAcotado()
+    {
+        var variables = Assert.Single(PlantillaStack.Recursos(PlantillaStack.Json, "AWS::Lambda::Function"))["Properties"]!["Environment"]!["Variables"]!;
+        Assert.Contains("Fn::GetAtt", variables["BEDROCK_GUARDRAIL_ID"]!.ToJsonString(), StringComparison.Ordinal);
+        Assert.Contains("Version", variables["BEDROCK_GUARDRAIL_VERSION"]!.ToJsonString(), StringComparison.Ordinal);
+
+        var declaraciones = PlantillaStack.Recursos(PlantillaStack.Json, "AWS::IAM::Policy")
+            .SelectMany(p => p["Properties"]!["PolicyDocument"]!["Statement"]!.AsArray())
+            .ToList();
+        var guardrail = Assert.Single(declaraciones, d => (string?)d!["Sid"] == "AplicarGuardrailDelCopiloto");
+        Assert.Equal("bedrock:ApplyGuardrail", (string?)guardrail!["Action"]);
+        Assert.Contains("GuardrailArn", guardrail["Resource"]!.ToJsonString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void T_039_LambdaRecibeCuotaYTablaDeCache()
+    {
+        var variables = Assert.Single(PlantillaStack.Recursos(PlantillaStack.Json, "AWS::Lambda::Function"))["Properties"]!["Environment"]!["Variables"]!;
+        Assert.Equal("30", (string?)variables["CUOTA_BORRADORES_POR_HORA"]);
+        Assert.NotNull(variables["CACHE_TABLE_NAME"]);
+
+        var (plantilla, _) = PlantillaStack.Crear(new ConfiguracionStack { CuotaBorradoresPorHora = 5 });
+        plantilla.HasResourceProperties("AWS::Lambda::Function", new Dictionary<string, object>
+        {
+            ["Environment"] = new Dictionary<string, object>
+            {
+                ["Variables"] = Match.ObjectLike(new Dictionary<string, object> { ["CUOTA_BORRADORES_POR_HORA"] = "5" })
+            }
+        });
     }
 }
