@@ -8,7 +8,26 @@ public sealed record CotizacionDto(
     IReadOnlyList<PartidaDto> Partidas,
     TotalesDto Totales,
     DateTimeOffset CreadaEn,
+    DateTimeOffset? ActualizadaEn,
+    bool Archivada,
+    DateTimeOffset? ArchivadaEn);
+
+public sealed record ResumenCotizacionDto(
+    string Id,
+    string? Cliente,
+    string DescripcionCorta,
+    string Estado,
+    bool Archivada,
+    int NumeroPartidas,
+    int PartidasPendientes,
+    decimal Total,
+    string Moneda,
+    DateTimeOffset CreadaEn,
     DateTimeOffset? ActualizadaEn);
+
+public sealed record ListaCotizacionesDto(
+    IReadOnlyList<ResumenCotizacionDto> Cotizaciones,
+    string? SiguienteCursor);
 
 public sealed record PartidaDto(
     string Id,

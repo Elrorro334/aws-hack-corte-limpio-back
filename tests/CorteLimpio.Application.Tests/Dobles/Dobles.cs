@@ -35,6 +35,22 @@ internal sealed class CotizacionesEnMemoria : ICotizacionRepository
 
     public int Consultas { get; private set; }
 
+    public int Listados { get; private set; }
+
+    public int CambiosArchivo { get; private set; }
+
+    public string? UltimoPropietarioListado { get; private set; }
+
+    public bool? UltimoFiltroArchivadas { get; private set; }
+
+    public int? UltimoLimiteListado { get; private set; }
+
+    public string? UltimoIdDesdeListado { get; private set; }
+
+    public bool GuardarArchivoDevuelve { get; set; } = true;
+
+    public PaginaCotizaciones? PaginaProgramada { get; set; }
+
     public Task<Cotizacion?> ObtenerAsync(string propietarioId, string id, CancellationToken cancellationToken)
     {
         Consultas++;
@@ -52,6 +68,67 @@ internal sealed class CotizacionesEnMemoria : ICotizacionRepository
         Actualizaciones++;
         Datos[(cotizacion.PropietarioId, cotizacion.Id)] = cotizacion;
         return Task.CompletedTask;
+    }
+
+    public Task<PaginaCotizaciones> ListarAsync(
+        string propietarioId,
+        bool archivadas,
+        int limite,
+        string? idDesde,
+        CancellationToken cancellationToken)
+    {
+        Listados++;
+        UltimoPropietarioListado = propietarioId;
+        UltimoFiltroArchivadas = archivadas;
+        UltimoLimiteListado = limite;
+        UltimoIdDesdeListado = idDesde;
+
+        if (PaginaProgramada is not null)
+        {
+            return Task.FromResult(PaginaProgramada);
+        }
+
+        var coincidentes = Datos.Values
+            .Where(c => string.Equals(c.PropietarioId, propietarioId, StringComparison.Ordinal)
+                && c.EstaArchivada == archivadas
+                && (idDesde is null || string.CompareOrdinal(c.Id, idDesde) < 0))
+            .OrderByDescending(c => c.Id, StringComparer.Ordinal)
+            .Take(limite + 1)
+            .ToList();
+
+        var hayMas = coincidentes.Count > limite;
+        var pagina = coincidentes.Take(limite).Select(ResumenCotizacion.Desde).ToList();
+        var ultimoId = hayMas ? pagina[^1].Id : null;
+
+        return Task.FromResult(new PaginaCotizaciones(pagina, ultimoId, hayMas));
+    }
+
+    public Task<bool> GuardarArchivoAsync(
+        string propietarioId,
+        string id,
+        DateTimeOffset? archivadaEn,
+        DateTimeOffset actualizadaEn,
+        CancellationToken cancellationToken)
+    {
+        CambiosArchivo++;
+        if (!GuardarArchivoDevuelve || !Datos.TryGetValue((propietarioId, id), out var actual))
+        {
+            return Task.FromResult(false);
+        }
+
+        Datos[(propietarioId, id)] = Cotizacion.Rehidratar(
+            actual.Id,
+            actual.PropietarioId,
+            actual.Estado,
+            actual.Cliente,
+            actual.Descripcion,
+            actual.Partidas,
+            actual.Totales,
+            actual.CreadaEn,
+            actualizadaEn,
+            archivadaEn);
+
+        return Task.FromResult(true);
     }
 }
 

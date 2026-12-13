@@ -35,6 +35,22 @@ internal sealed class DynamoCotizacionRepository(
     public Task ActualizarAsync(Cotizacion cotizacion, CancellationToken cancellationToken) =>
         Guardar(cotizacion, "attribute_exists(#pk)", cancellationToken);
 
+    public Task<PaginaCotizaciones> ListarAsync(
+        string propietarioId,
+        bool archivadas,
+        int limite,
+        string? idDesde,
+        CancellationToken cancellationToken) =>
+        throw new NotImplementedException();
+
+    public Task<bool> GuardarArchivoAsync(
+        string propietarioId,
+        string id,
+        DateTimeOffset? archivadaEn,
+        DateTimeOffset actualizadaEn,
+        CancellationToken cancellationToken) =>
+        throw new NotImplementedException();
+
     private async Task Guardar(Cotizacion cotizacion, string condicion, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(cotizacion);
