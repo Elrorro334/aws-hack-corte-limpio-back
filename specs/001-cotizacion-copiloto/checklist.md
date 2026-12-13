@@ -12,6 +12,8 @@
 
 ## Criterios específicos de esta spec
 
+- [ ] `CorteLimpio.Architecture.Tests` en verde: Domain y Application sin dependencias de AWS ni ASP.NET Core.
+- [ ] Ningún controlador contiene lógica de negocio; todo pasa por casos de uso de Application.
 - [ ] El modelo nunca recibe ni devuelve precios.
 - [ ] Una partida con datos faltantes nunca tiene valores inventados.
 - [ ] La plantilla de CDK no contiene VPC, NAT Gateway, ElastiCache, RDS ni EC2.

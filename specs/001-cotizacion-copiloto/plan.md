@@ -5,18 +5,20 @@
 
 ## 1. Resumen técnico
 
-Una Lambda .NET 10 con la API ASP.NET Core recibe la descripción, pide a Bedrock (Converse API con una herramienta de esquema estricto) que devuelva partidas estructuradas, valida la salida, calcula importes con el catálogo de DynamoDB y guarda la cotización. API Gateway HTTP API expone los endpoints. Todo se despliega con CDK en C# en `us-east-2`.
+Solución en Clean Architecture (ADR-0002). Una Lambda .NET 10 con la API ASP.NET Core recibe la descripción, pide a Bedrock (Converse API con una herramienta de esquema estricto) que devuelva partidas estructuradas, valida la salida, calcula importes con el catálogo de DynamoDB y guarda la cotización. API Gateway HTTP API expone los endpoints. Todo se despliega con CDK en C# en `us-east-2`.
 
-## 2. Diseño por capas
+## 2. Diseño por capas (Clean Architecture, ADR-0002)
 
-| Capa | Componentes | Requisitos |
-|------|-------------|------------|
-| API | `CotizacionesController` (`POST /v1/cotizaciones/borradores`, `GET /v1/cotizaciones/{id}`, `PUT /v1/cotizaciones/{id}/partidas`), `CatalogoController` (`GET /v1/catalogo`), `SaludController` (`GET /v1/salud`), middleware de errores con esquema `Error`, validación de entrada. | FR-001-01, 07–12, NFR-001-05, 06, 10 |
-| Aplicación | `GenerarBorradorHandler`, `ObtenerCotizacionHandler`, `ActualizarPartidasHandler`. Orquestan copiloto, cálculo y repositorio. | FR-001-01, 07, 08, 10 |
-| Dominio | `Cotizacion`, `Partida`, `Totales`, `EstadoPartida` (`completa`, `incompleta`, `sin_precio`). `CalculadoraCotizacion` determinista: normaliza medidas, calcula área, metros lineales, importes, IVA y total. | FR-001-02–06, P7 |
-| Infraestructura | `BedrockCopiloto` (Converse API, `toolChoice` forzado a la herramienta `registrar_partidas`, timeout 12 s), `DynamoCotizacionRepository`, `DynamoCatalogoRepository`, opciones tipadas desde variables de entorno. | FR-001-01, 04, 07, NFR-001-03, 05 |
-| IaC | `infra/CorteLimpio.Infra`: `CorteLimpioStack` con tabla DynamoDB on-demand, Lambda `dotnet10` (arm64), HTTP API con CORS y throttling, log group de 7 días, rol con permisos mínimos. Entorno fijado a `us-east-2`. | NFR-001-01, 02, 07, 08, 09 |
-| Semilla | Script o comando de CDK que carga el catálogo de ejemplo en la tabla. | FR-001-11 |
+Regla de dependencia: `Api` → `Application` → `Domain`, e `Infrastructure` → `Application`. Cada capa se organiza por módulo (`Cotizaciones`, `Catalogo`, `Salud`).
+
+| Capa / proyecto | Componentes | Requisitos |
+|-----------------|-------------|------------|
+| Domain (`CorteLimpio.Domain`) | `Cotizaciones/`: `Cotizacion` (raíz de agregado), `Partida`, `Medida` (objeto de valor en mm), `Totales`, `EstadoPartida`, `EstadoCotizacion`, `CalculadoraCotizacion` determinista. `Catalogo/`: `Material`, `CategoriaMaterial`, `Unidad`, `Dinero`. `Comun/`: `Result<T>`, `Error`. | FR-001-02–06, P7 |
+| Application (`CorteLimpio.Application`) | `Abstractions/`: `ICommandHandler`, `IQueryHandler`, puertos `ICopilotoCotizacion`, `ICotizacionRepository`, `ICatalogoRepository`, `IGeneradorId`, `IReloj`. Casos de uso: `Cotizaciones/GenerarBorrador`, `Cotizaciones/ObtenerCotizacion`, `Cotizaciones/ActualizarPartidas`, `Catalogo/ObtenerCatalogo`, cada uno con comando o consulta, handler, validador y DTO de respuesta. | FR-001-01, 07–11, NFR-001-06 |
+| Infrastructure (`CorteLimpio.Infrastructure`) | `Bedrock/`: `BedrockCopilotoCotizacion` (Converse API, herramienta `registrar_partidas`, validación de esquema, un reintento, timeout de 12 s), prompt y esquema. `Persistencia/`: `DynamoCotizacionRepository`, `DynamoCatalogoRepository`, modelos y mapeadores de ítems. `Configuracion/`: opciones tipadas validadas al arranque. `Comun/`: `UlidGeneradorId`, `RelojSistema`. | FR-001-01, 04, 07, 08, 11, NFR-001-03, 05, 09 |
+| Api (`CorteLimpio.Api`) | Controladores delgados por módulo (`Cotizaciones`, `Catalogo`, `Salud`), mapeo de `Result` a HTTP y al esquema `Error`, middleware de excepciones, CORS, hosting Lambda con `Amazon.Lambda.AspNetCoreServer.Hosting`. | FR-001-09, 12, NFR-001-07, 10 |
+| IaC (`infra/CorteLimpio.Infra`) | `CorteLimpioStack` compuesto por constructs `Datos` (tabla on-demand), `Copiloto` (permisos de Bedrock) y `ApiHttp` (Lambda `dotnet10` arm64, HTTP API, CORS, throttling, logs de 7 días). Entorno fijado a `us-east-2`. | NFR-001-01, 02, 07, 08, 09 |
+| Pruebas (`tests/`) | `Domain.Tests` (cálculos y reglas), `Application.Tests` (handlers con dobles de los puertos), `Architecture.Tests` (regla de dependencia). | Todos los CA |
 
 ### Prompting y salida estructurada
 
@@ -52,6 +54,7 @@ Patrones de acceso: obtener cotización por ID (`GetItem`), guardar cotización 
 | P8 Commits pequeños | ✅ | Una tarea por commit en `tasks.md`. |
 | P9 Contrato primero | ✅ | `openapi.yaml` definido antes de implementar. |
 | P10 Simplicidad | ✅ | Una Lambda, una tabla, sin autenticación en el MVP. |
+| P11 Clean Architecture | ✅ | Cuatro capas con regla de dependencia verificada por `Architecture.Tests`; módulos por funcionalidad. |
 
 ## 6. Riesgos y mitigaciones
 
