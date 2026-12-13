@@ -7,4 +7,8 @@
     <PackageReference Include="Amazon.CDK.Lib" />
     <PackageReference Include="Constructs" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Recursos\managed-login-settings.json" LogicalName="managed-login-settings.json" />
+    <EmbeddedResource Include="Recursos\logo-corte-limpio.png" LogicalName="logo-corte-limpio.png" />
+  </ItemGroup>
 </Project>
