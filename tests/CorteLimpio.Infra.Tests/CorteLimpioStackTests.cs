@@ -185,9 +185,9 @@ public sealed class CorteLimpioStackTests
         var metodos = PlantillaStack.Recursos(PlantillaStack.Json, "AWS::ApiGateway::Method").ToList();
         var verbos = metodos.Select(m => (string)m["Properties"]!["HttpMethod"]!).Where(v => v != "OPTIONS").OrderBy(v => v).ToList();
 
-        Assert.Equal(["GET", "GET", "GET", "POST", "PUT"], verbos);
-        Assert.Equal(2, metodos.Count(m => m["Properties"]!["RequestValidatorId"] is not null));
-        Plantilla.AssertCantidad("AWS::ApiGateway::Model", 2);
+        Assert.Equal(["GET", "GET", "GET", "GET", "POST", "PUT", "PUT"], verbos);
+        Assert.Equal(3, metodos.Count(m => m["Properties"]!["RequestValidatorId"] is not null));
+        Plantilla.AssertCantidad("AWS::ApiGateway::Model", 3);
         Plantilla.AssertRecursoCon("AWS::ApiGateway::RequestValidator", new Dictionary<string, object>
         {
             ["ValidateRequestBody"] = true,
@@ -501,7 +501,7 @@ public sealed class CorteLimpioStackTests
         var protegidos = metodos.Where(p => (string?)p["AuthorizationType"] == "COGNITO_USER_POOLS").ToList();
         var publicos = metodos.Where(p => (string?)p["AuthorizationType"] != "COGNITO_USER_POOLS").ToList();
 
-        Assert.Equal(4, protegidos.Count);
+        Assert.Equal(6, protegidos.Count);
         Assert.All(protegidos, p => Assert.Equal(["openid"], p["AuthorizationScopes"]!.AsArray().Select(s => (string)s!)));
         var salud = Assert.Single(publicos);
         Assert.Equal("GET", (string?)salud["HttpMethod"]);
@@ -714,5 +714,67 @@ public sealed class CorteLimpioStackTests
         var stage = Assert.Single(PlantillaStack.Recursos(json, "AWS::ApiGateway::Stage"));
 
         Assert.Contains(cuentaId, stage["DependsOn"]!.AsArray().Select(d => (string)d!));
+    }
+
+    [Fact]
+    public void T_009_ListadoYArchivoProtegidosConParametrosYModeloSinCambiarIam()
+    {
+        var json = PlantillaStack.Json;
+        var recursos = PlantillaStack.RecursosConId(json, "AWS::ApiGateway::Resource")
+            .ToDictionary(r => r.Id, r => (string)r.Recurso["Properties"]!["PathPart"]!);
+
+        var metodos = PlantillaStack.Recursos(json, "AWS::ApiGateway::Method")
+            .Select(m => m["Properties"]!.AsObject())
+            .Where(p => (string?)p["HttpMethod"] != "OPTIONS")
+            .ToList();
+
+        var listar = Assert.Single(metodos, p =>
+            (string?)p["HttpMethod"] == "GET"
+            && p["ResourceId"]?["Ref"] is { } refId
+            && recursos.GetValueOrDefault((string)refId!) == "cotizaciones");
+        Assert.Equal("COGNITO_USER_POOLS", (string?)listar["AuthorizationType"]);
+        var parametros = listar["RequestParameters"]!.AsObject();
+        Assert.False((bool)parametros["method.request.querystring.limite"]!);
+        Assert.False((bool)parametros["method.request.querystring.cursor"]!);
+        Assert.False((bool)parametros["method.request.querystring.archivadas"]!);
+
+        var archivo = Assert.Single(metodos, p =>
+            (string?)p["HttpMethod"] == "PUT"
+            && p["ResourceId"]?["Ref"] is { } refId
+            && recursos.GetValueOrDefault((string)refId!) == "archivo");
+        Assert.Equal("COGNITO_USER_POOLS", (string?)archivo["AuthorizationType"]);
+        Assert.NotNull(archivo["RequestValidatorId"]);
+        Assert.NotNull(archivo["RequestModels"]!["application/json"]);
+
+        Plantilla.AssertRecursoCon("AWS::ApiGateway::Model", new Dictionary<string, object>
+        {
+            ["Name"] = "CambiarArchivoSolicitud",
+            ["Schema"] = Match.ObjectLike(new Dictionary<string, object>
+            {
+                ["additionalProperties"] = false,
+                ["required"] = new[] { "archivada" },
+                ["properties"] = new Dictionary<string, object>
+                {
+                    ["archivada"] = new Dictionary<string, object> { ["type"] = "boolean" }
+                }
+            })
+        });
+
+        Plantilla.AssertRecursoCon("AWS::ApiGateway::GatewayResponse", new Dictionary<string, object>
+        {
+            ["ResponseType"] = "BAD_REQUEST_BODY",
+            ["ResponseTemplates"] = new Dictionary<string, object>
+            {
+                ["application/json"] = Match.StringLikeRegexp("PARAMETROS_INVALIDOS")
+            }
+        });
+
+        var declaracionesDynamo = PlantillaStack.Recursos(json, "AWS::IAM::Policy")
+            .SelectMany(p => p["Properties"]!["PolicyDocument"]!["Statement"]!.AsArray())
+            .Single(s => (string?)s!["Sid"] == "LeerYEscribirTablas")!;
+        var accionesDynamo = declaracionesDynamo["Action"]!.AsArray().Select(a => (string)a!).OrderBy(a => a).ToList();
+        Assert.Equal(
+            ["dynamodb:ConditionCheckItem", "dynamodb:DeleteItem", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:Query", "dynamodb:UpdateItem"],
+            accionesDynamo);
     }
 }

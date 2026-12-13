@@ -196,7 +196,8 @@ public sealed class Api : Construct
             Authorizer = protegido.Authorizer,
             AuthorizationScopes = protegido.AuthorizationScopes,
             RequestValidator = extra.RequestValidator,
-            RequestModels = extra.RequestModels
+            RequestModels = extra.RequestModels,
+            RequestParameters = extra.RequestParameters
         };
 
         var integracion = new LambdaIntegration(Funcion, new LambdaIntegrationOptions { Proxy = true });
@@ -206,6 +207,15 @@ public sealed class Api : Construct
         raiz.AddResource("catalogo").AddMethod("GET", integracion, protegido);
 
         var cotizaciones = raiz.AddResource("cotizaciones");
+        cotizaciones.AddMethod("GET", integracion, ProtegidoCon(new MethodOptions
+        {
+            RequestParameters = new Dictionary<string, bool>
+            {
+                ["method.request.querystring.limite"] = false,
+                ["method.request.querystring.cursor"] = false,
+                ["method.request.querystring.archivadas"] = false
+            }
+        }));
         cotizaciones.AddResource("borradores").AddMethod("POST", integracion, ProtegidoCon(new MethodOptions
         {
             RequestValidator = validadorCuerpo,
@@ -232,6 +242,19 @@ public sealed class Api : Construct
                     ContentType = Json,
                     ModelName = "ActualizarPartidasSolicitud",
                     Schema = ModelosSolicitud.ActualizarPartidas()
+                })
+            }
+        }));
+        cotizacion.AddResource("archivo").AddMethod("PUT", integracion, ProtegidoCon(new MethodOptions
+        {
+            RequestValidator = validadorCuerpo,
+            RequestModels = new Dictionary<string, IModel>
+            {
+                [Json] = RestApi.AddModel("CambiarArchivoSolicitud", new ModelOptions
+                {
+                    ContentType = Json,
+                    ModelName = "CambiarArchivoSolicitud",
+                    Schema = ModelosSolicitud.CambiarArchivo()
                 })
             }
         }));
@@ -298,7 +321,7 @@ public sealed class Api : Construct
     }
 
     public const string PlantillaCuerpoInvalido =
-        """#if($context.resourcePath.endsWith("/partidas")){"codigo":"PARTIDAS_INVALIDAS","mensaje":"Las partidas enviadas no tienen el formato esperado.","solicitudId":"$context.requestId"}#else{"codigo":"DESCRIPCION_INVALIDA","mensaje":"La descripción debe tener entre 1 y 2000 caracteres.","solicitudId":"$context.requestId"}#end""";
+        """#if($context.resourcePath.endsWith("/archivo")){"codigo":"PARAMETROS_INVALIDOS","mensaje":"Los parámetros enviados no tienen el formato esperado.","solicitudId":"$context.requestId"}#elseif($context.resourcePath.endsWith("/partidas")){"codigo":"PARTIDAS_INVALIDAS","mensaje":"Las partidas enviadas no tienen el formato esperado.","solicitudId":"$context.requestId"}#else{"codigo":"DESCRIPCION_INVALIDA","mensaje":"La descripción debe tener entre 1 y 2000 caracteres.","solicitudId":"$context.requestId"}#end""";
 
     private static string Plantilla(string codigo, string mensaje) =>
         $$"""{"codigo":"{{codigo}}","mensaje":"{{mensaje}}","solicitudId":"$context.requestId"}""";
