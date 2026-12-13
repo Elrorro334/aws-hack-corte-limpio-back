@@ -43,6 +43,14 @@ internal static class MapeoCotizacion
             };
         }
 
+        if (cotizacion.ArchivadaEn is not null)
+        {
+            item["archivadaEn"] = new AttributeValue
+            {
+                S = cotizacion.ArchivadaEn.Value.ToString("O", CultureInfo.InvariantCulture)
+            };
+        }
+
         return item;
     }
 
@@ -69,15 +77,19 @@ internal static class MapeoCotizacion
             item["id"].S,
             propietarioId,
             EstadoCotizacion.Borrador,
-            item.TryGetValue("cliente", out var cliente) ? cliente.S : null,
+            item.TryGetValue("cliente", out var cliente) && cliente.NULL != true ? cliente.S : null,
             item["descripcion"].S,
             [.. contenido.Partidas.Select(APartida)],
             totales,
             DateTimeOffset.Parse(item["creadaEn"].S, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
-            item.TryGetValue("actualizadaEn", out var actualizada)
-                ? DateTimeOffset.Parse(actualizada.S, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind)
-                : null);
+            FechaOpcional(item, "actualizadaEn"),
+            FechaOpcional(item, "archivadaEn"));
     }
+
+    private static DateTimeOffset? FechaOpcional(Dictionary<string, AttributeValue> item, string clave) =>
+        item.TryGetValue(clave, out var valor) && valor.NULL != true && !string.IsNullOrEmpty(valor.S)
+            ? DateTimeOffset.Parse(valor.S, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind)
+            : null;
 
     private static PartidaPersistida APersistida(Partida partida)
     {

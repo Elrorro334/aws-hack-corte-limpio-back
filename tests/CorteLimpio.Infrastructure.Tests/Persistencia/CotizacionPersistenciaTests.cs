@@ -73,8 +73,38 @@ public sealed class CotizacionPersistenciaTests
 
         Assert.False(item.ContainsKey("cliente"));
         Assert.False(item.ContainsKey("actualizadaEn"));
+        Assert.False(item.ContainsKey("archivadaEn"));
         Assert.Null(leida.Cliente);
         Assert.Null(leida.ActualizadaEn);
+        Assert.Null(leida.ArchivadaEn);
+        Assert.False(leida.EstaArchivada);
+    }
+
+    [Fact]
+    public void Mapeo_ConArchivadaEn_ConservaFechaUtcYEstadoArchivado()
+    {
+        var original = Datos.Cotizacion();
+        var archivadaEn = new DateTimeOffset(2026, 12, 13, 15, 45, 0, TimeSpan.Zero);
+        original.Archivar(archivadaEn);
+
+        var item = MapeoCotizacion.AItem(original);
+        var leida = MapeoCotizacion.ACotizacion(item, "sub-123");
+
+        Assert.Equal(archivadaEn.ToString("O", System.Globalization.CultureInfo.InvariantCulture), item["archivadaEn"].S);
+        Assert.True(leida.EstaArchivada);
+        Assert.Equal(archivadaEn, leida.ArchivadaEn);
+    }
+
+    [Fact]
+    public void Mapeo_ConAtributoArchivadaEnNull_SeLeeComoActiva()
+    {
+        var item = MapeoCotizacion.AItem(Datos.Cotizacion());
+        item["archivadaEn"] = new AttributeValue { NULL = true };
+
+        var leida = MapeoCotizacion.ACotizacion(item, "sub-123");
+
+        Assert.False(leida.EstaArchivada);
+        Assert.Null(leida.ArchivadaEn);
     }
 
     [Fact]
