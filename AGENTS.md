@@ -73,6 +73,16 @@ specs/                            Especificaciones SDD
 - Infrastructure agrupa adaptadores en `Bedrock/`, `Persistencia/`, `Caching/`, `Seguridad/`, `Auditoria/` y `Configuracion/`.
 - Api agrupa encabezados de seguridad, autenticación y mapeo de errores en `Seguridad/` y `Errores/`.
 
+## 4.1 Flujo de ramas y despliegue (P15, ADR-0006)
+
+- Nunca trabajes directo en `main`. Crea una rama desde `main` actualizado: `tipo/NNN-descripcion-corta` (por ejemplo `feature/001-generar-borrador`), donde `NNN` es la spec.
+- Tipos: `feature/`, `fix/`, `chore/`, `docs/`, `refactor/`, `test/`.
+- Commits pequeños con Conventional Commits dentro de la rama; rebase sobre `main` antes de abrir el PR.
+- Pull request hacia `main` con: spec y tareas que cubre, evidencia de pruebas, cobertura y mutación, y matriz OWASP actualizada.
+- Se integra con rebase (historia lineal) solo con CI en verde y revisión aprobada. La rama se borra al integrar.
+- Solo `main` despliega. Ninguna rama ejecuta despliegues ni crea recursos en AWS.
+- Si `main` falla tras el despliegue, se corrige con una rama `fix/` o se revierte con un PR de `git revert`; nunca con force push.
+
 ## 5. Umbrales de calidad (P12, ADR-0004)
 
 - Cobertura ≥ 90 % de líneas y ≥ 90 % de ramas, y puntaje de mutación ≥ 90 %.

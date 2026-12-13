@@ -23,7 +23,7 @@
 - [ ] Matriz OWASP del plan cubierta y sin vulnerabilidades altas o críticas en escaneos de dependencias, secretos y SAST.
 - [ ] No hay secretos en el diff.
 - [ ] `specs/requirements.md` y `memory.md` actualizados.
-- [ ] Commits pequeños con Conventional Commits.
+- [ ] Commits pequeños con Conventional Commits en una rama `tipo/NNN-descripcion`, integrada a `main` por PR con CI en verde.
 
 ## Evidencia
 

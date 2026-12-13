@@ -17,7 +17,8 @@
 | Frontend local | `aws-hackaton-front` |
 | Repo backend | https://github.com/Elrorro334/aws-hack-corte-limpio-back.git |
 | Repo frontend | https://github.com/Elrorro334/aws-hack-corte-limpio-front.git |
-| Rama principal | `main` |
+| Rama principal | `main` (única que despliega) |
+| Rama de trabajo actual | `chore/estructura-base` |
 | Región AWS | `us-east-2` (US East, Ohio) |
 | Fecha de entrega | 2026-12-14 |
 
@@ -45,6 +46,7 @@
 | D13 | Umbrales: cobertura ≥ 90 % de líneas y ramas, mutación ≥ 90 % con Stryker.NET, pruebas de integración con WebApplicationFactory y smoke tras despliegue. Puerta en `scripts/calidad.ps1`. | ADR-0004, constitución P12 |
 | D14 | Caché en servidor con `HybridCache`: L1 memoria de Lambda y L2 DynamoDB con TTL. Sin ElastiCache, DAX ni caché de API Gateway por su costo por hora. Claves aisladas por usuario. | ADR-0005, constitución P14 |
 | D15 | Se aceptan cargos fijos mensuales mínimos de AWS WAF y KMS como excepción justificada a P3. | ADR-0003 |
+| D16 | Todo cambio va en ramas `tipo/NNN-descripcion` con PR a `main`; `main` protegida e historia lineal; solo la integración a `main` ejecuta `cdk deploy` (OIDC) seguido de smoke. La estructura inicial vive en `chore/estructura-base`; `main` local quedó en el commit base `dab8c59`. | ADR-0006, constitución P15 |
 
 ## Bloqueos y riesgos abiertos
 

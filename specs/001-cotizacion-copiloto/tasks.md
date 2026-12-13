@@ -80,5 +80,6 @@ Reglas: cada tarea cabe en un commit, referencia requisitos y define su verifica
 | T-039 | Cuotas por usuario y respuesta 429 `LIMITE_EXCEDIDO`. | NFR-001-17, NFR-T-08 | CA-001-20. | ☐ |
 | T-040 | Auditoría de creación y edición de cotizaciones sin datos personales. | NFR-T-13 | Prueba de integración del evento. | ☐ |
 | T-041 | Pruebas de smoke de salud, catálogo y borrador con usuario de prueba del entorno. | NFR-T-03 | Smoke en verde tras `cdk deploy`. | ☐ |
-| T-042 | Escaneo de dependencias, SBOM CycloneDX, gitleaks y CodeQL en CI. | NFR-T-14, NFR-T-15 | Pipeline en verde. | ☐ |
+| T-042 | Escaneo de dependencias, SBOM CycloneDX, gitleaks y CodeQL en CI para toda rama y PR. | NFR-T-14, NFR-T-15 | Pipeline en verde. | ☐ |
+| T-044 | Protección de `main`, rol de despliegue con OIDC y pipeline que ejecuta `cdk deploy` y smoke solo al integrar en `main`. | NFR-T-03, P15 | Un PR no despliega; la integración a `main` sí, con smoke en verde. | ☐ |
 | T-043 | Ejecutar `scripts/calidad.ps1` completo y registrar cobertura y mutación en `checklist.md`. | NFR-T-01, NFR-T-02 | CA-001-21. | ☐ |

@@ -23,3 +23,4 @@ Reglas:
 | [0003](0003-seguridad-nivel-fintech.md) | Seguridad nivel fintech y OWASP | Aceptado | 2026-12-12 |
 | [0004](0004-estrategia-de-pruebas.md) | Estrategia de pruebas y umbrales de calidad | Aceptado | 2026-12-12 |
 | [0005](0005-cache-y-escalabilidad.md) | Caché en servidor y escalabilidad | Aceptado | 2026-12-12 |
+| [0006](0006-flujo-de-ramas-y-despliegue.md) | Flujo de ramas y despliegue solo desde `main` | Aceptado | 2026-12-12 |
