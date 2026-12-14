@@ -112,11 +112,13 @@ public sealed class CargasStackTests
 
         Assert.Equal(6, filtros.Count);
         Assert.All(filtros, f => Assert.Equal("""["TEXT"]""", f["OutputModalities"]!.ToJsonString()));
-        var ataque = Assert.Single(filtros, f => (string?)f["Type"] == "PROMPT_ATTACK");
-        Assert.Equal("""["TEXT"]""", ataque["InputModalities"]!.ToJsonString());
-        Assert.All(
-            filtros.Where(f => (string?)f["Type"] != "PROMPT_ATTACK"),
-            f => Assert.Equal("""["TEXT","IMAGE"]""", f["InputModalities"]!.ToJsonString()));
+        var modalidades = filtros.ToDictionary(f => (string)f["Type"]!, f => f["InputModalities"]!.ToJsonString());
+        Assert.Equal("""["TEXT"]""", modalidades["PROMPT_ATTACK"]);
+        Assert.Equal("""["TEXT"]""", modalidades["MISCONDUCT"]);
+        foreach (var tipo in new[] { "HATE", "INSULTS", "SEXUAL", "VIOLENCE" })
+        {
+            Assert.Equal("""["TEXT","IMAGE"]""", modalidades[tipo]);
+        }
 
         Plantilla.AssertRecursoCon("AWS::Bedrock::GuardrailVersion", new Dictionary<string, object>
         {

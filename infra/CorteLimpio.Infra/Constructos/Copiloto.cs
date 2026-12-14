@@ -88,14 +88,17 @@ public sealed class Copiloto : Construct
     public PolicyStatement PermisoGuardrail { get; }
 
     /// <summary>
-    /// NFR-008-10: los filtros de contenido evalúan texto e imágenes de entrada. PROMPT_ATTACK solo admite texto.
+    /// NFR-008-10: los filtros de contenido evalúan texto e imágenes de entrada. Bedrock rechaza IMAGE en
+    /// PROMPT_ATTACK y en MISCONDUCT, así que esos dos solo evalúan texto.
     /// </summary>
+    private static readonly string[] SoloTexto = ["PROMPT_ATTACK", "MISCONDUCT"];
+
     private static CfnGuardrail.ContentFilterConfigProperty Filtro(string tipo, string entrada, string salida) => new()
     {
         Type = tipo,
         InputStrength = entrada,
         OutputStrength = salida,
-        InputModalities = tipo == "PROMPT_ATTACK" ? ["TEXT"] : ["TEXT", "IMAGE"],
+        InputModalities = SoloTexto.Contains(tipo) ? ["TEXT"] : ["TEXT", "IMAGE"],
         OutputModalities = ["TEXT"]
     };
 }

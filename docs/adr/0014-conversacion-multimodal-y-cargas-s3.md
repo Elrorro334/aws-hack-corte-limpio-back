@@ -25,7 +25,7 @@ La cotización debe poder seguir creciendo con más mensajes, y Haiku 4.5 debe v
   - El dominio valida y aplica los cambios; la calculadora recalcula solo lo tocado.
   - Turno y cotización se guardan en una transacción con `turnos` como versión optimista.
 - **Voz en el navegador** (Web Speech API, `es-MX`). El back solo recibe texto; el usuario revisa la transcripción antes de enviarla.
-- **Guardrail** con filtros de contenido para `TEXT` e `IMAGE` (`PROMPT_ATTACK` solo admite `TEXT`).
+- **Guardrail** con filtros de contenido para `TEXT` e `IMAGE` (`PROMPT_ATTACK` y `MISCONDUCT` solo admiten `TEXT`: Bedrock rechaza `IMAGE` en ambos, como mostró el primer despliegue).
   - El mensaje del usuario y las imágenes JPEG y PNG van dentro de `guardContent`.
   - **Límite conocido:** el bloque de imagen del Guardrail en Converse (`GuardrailConverseImageBlock`) solo acepta `jpeg` y `png`. Las imágenes WebP van como `ImageBlock` normal y el Guardrail no las evalúa. Las cubren el esquema de `aplicar_cambios` sin campos de precio, la validación del dominio y la calculadora. Para que el Guardrail evalúe todas las imágenes, el front convierte a JPEG antes de subir.
 
