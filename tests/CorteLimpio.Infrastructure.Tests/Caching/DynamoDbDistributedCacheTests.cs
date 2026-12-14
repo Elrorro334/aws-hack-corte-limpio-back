@@ -105,6 +105,8 @@ public sealed class DynamoDbDistributedCacheTests(TablaCacheLocal local) : IClas
             _ = await CacheReal.Cache(instanciaA).ObtenerOCrearAsync(clave, Origen, politica, Ct);
         }
 
+        Assert.True(await EsperarEnL2(clave), "La instancia A no escribió el valor en la L2 de DynamoDB.");
+
         using var instanciaB = CacheReal.Proveedor(local.Cliente, local.Tabla);
         var leido = await CacheReal.Cache(instanciaB).ObtenerOCrearAsync(clave, Origen, politica, Ct);
 
@@ -157,6 +159,23 @@ public sealed class DynamoDbDistributedCacheTests(TablaCacheLocal local) : IClas
         Assert.Equal(Ahora.AddMinutes(minutos), DynamoDbDistributedCache.Expiracion(opciones, Ahora));
 
     public sealed record Valor(string Texto, int Numero);
+
+    // HybridCache puede escribir la L2 después de responder al llamador; se espera a que el ítem exista.
+    private async Task<bool> EsperarEnL2(string clave)
+    {
+        for (var intento = 0; intento < 50; intento++)
+        {
+            var item = (await local.Cliente!.GetItemAsync(local.Tabla, new() { ["PK"] = new AttributeValue { S = "CACHE#" + clave } }, Ct)).Item;
+            if (item is { Count: > 0 })
+            {
+                return true;
+            }
+
+            await Task.Delay(100, Ct);
+        }
+
+        return false;
+    }
 
     private sealed class RelojManual(DateTimeOffset inicio) : TimeProvider
     {
