@@ -4,6 +4,7 @@ using CorteLimpio.Application.Abstractions.Mensajeria;
 using CorteLimpio.Application.Abstractions.Puertos;
 using CorteLimpio.Application.Cotizaciones.Comun;
 using CorteLimpio.Domain.Comun;
+using CorteLimpio.Domain.Compartir;
 using CorteLimpio.Domain.Cotizaciones;
 using Microsoft.Extensions.Logging;
 
@@ -11,6 +12,7 @@ namespace CorteLimpio.Application.Cotizaciones.CambiarArchivo;
 
 public sealed partial class CambiarArchivoHandler(
     ICotizacionRepository cotizacionRepository,
+    ICompartidoRepository compartidoRepository,
     IUsuarioActual usuarioActual,
     IReloj reloj,
     ILogger<CambiarArchivoHandler> logger) : ICommandHandler<CambiarArchivoCommand, CotizacionDto>
@@ -39,18 +41,31 @@ public sealed partial class CambiarArchivoHandler(
 
         if (cambio)
         {
-            var guardada = await cotizacionRepository
-                .GuardarArchivoAsync(
-                    usuarioActual.Id,
-                    cotizacion.Id,
-                    cotizacion.ArchivadaEn,
-                    cotizacion.ActualizadaEn!.Value,
-                    cancellationToken)
-                .ConfigureAwait(false);
+            var guardada = command.Archivada && cotizacion.Compartido is { } enlace
+                ? await compartidoRepository
+                    .ArchivarConEnlaceAsync(
+                        usuarioActual.Id,
+                        cotizacion.Id,
+                        cotizacion.ArchivadaEn!.Value,
+                        enlace.TokenHash,
+                        cancellationToken)
+                    .ConfigureAwait(false)
+                : await cotizacionRepository
+                    .GuardarArchivoAsync(
+                        usuarioActual.Id,
+                        cotizacion.Id,
+                        cotizacion.ArchivadaEn,
+                        cotizacion.ActualizadaEn!.Value,
+                        cancellationToken)
+                    .ConfigureAwait(false);
 
             if (!guardada)
             {
-                return ErroresCotizacion.NoEncontrada;
+                // La condición falló: o ya no existe, o su enlace cambió entre la lectura y la escritura.
+                var actual = await cotizacionRepository
+                    .ObtenerAsync(usuarioActual.Id, cotizacion.Id, cancellationToken)
+                    .ConfigureAwait(false);
+                return actual is null ? ErroresCotizacion.NoEncontrada : ErroresCompartir.CotizacionEnConflicto;
             }
 
             if (logger.IsEnabled(LogLevel.Information))

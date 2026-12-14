@@ -1,4 +1,5 @@
 using CorteLimpio.Domain.Comun;
+using CorteLimpio.Domain.Compartir;
 
 namespace CorteLimpio.Domain.Cotizaciones;
 
@@ -17,7 +18,8 @@ public sealed class Cotizacion
         Totales totales,
         DateTimeOffset creadaEn,
         DateTimeOffset? actualizadaEn,
-        DateTimeOffset? archivadaEn)
+        DateTimeOffset? archivadaEn,
+        EnlaceCompartido? compartido)
     {
         Id = id;
         PropietarioId = propietarioId;
@@ -29,6 +31,7 @@ public sealed class Cotizacion
         CreadaEn = creadaEn;
         ActualizadaEn = actualizadaEn;
         ArchivadaEn = archivadaEn;
+        Compartido = compartido;
     }
 
     public string Id { get; }
@@ -37,7 +40,7 @@ public sealed class Cotizacion
 
     public EstadoCotizacion Estado { get; }
 
-    public string? Cliente { get; }
+    public string? Cliente { get; private set; }
 
     public string Descripcion { get; }
 
@@ -50,6 +53,9 @@ public sealed class Cotizacion
     public DateTimeOffset? ActualizadaEn { get; private set; }
 
     public DateTimeOffset? ArchivadaEn { get; private set; }
+
+    /// <summary>Enlace público activo (spec 007), o nulo si nunca se compartió o se revocó.</summary>
+    public EnlaceCompartido? Compartido { get; }
 
     public bool EstaArchivada => ArchivadaEn.HasValue;
 
@@ -78,6 +84,7 @@ public sealed class Cotizacion
             totales,
             creadaEn,
             null,
+            null,
             null);
     }
 
@@ -91,8 +98,9 @@ public sealed class Cotizacion
         Totales totales,
         DateTimeOffset creadaEn,
         DateTimeOffset? actualizadaEn,
-        DateTimeOffset? archivadaEn = null) =>
-        new(id, propietarioId, estado, cliente, descripcion, partidas, totales, creadaEn, actualizadaEn, archivadaEn);
+        DateTimeOffset? archivadaEn = null,
+        EnlaceCompartido? compartido = null) =>
+        new(id, propietarioId, estado, cliente, descripcion, partidas, totales, creadaEn, actualizadaEn, archivadaEn, compartido);
 
     public bool PerteneceA(string propietarioId) =>
         string.Equals(PropietarioId, propietarioId, StringComparison.Ordinal);
@@ -120,6 +128,25 @@ public sealed class Cotizacion
         ArchivadaEn = null;
         ActualizadaEn = ahora.ToUniversalTime();
         return true;
+    }
+
+    /// <summary>Cambia el nombre del cliente (FR-007-05): 1 a 120 caracteres sin espacios sobrantes ni caracteres de control.</summary>
+    public Result CambiarCliente(string? cliente, DateTimeOffset ahora)
+    {
+        var limpio = cliente?.Trim();
+        if (!TextoPerfil.EsValido(limpio, 1, LongitudMaximaCliente))
+        {
+            return Result.Fallo(ErroresCotizacion.ClienteInvalido);
+        }
+
+        if (EstaArchivada)
+        {
+            return Result.Fallo(ErroresCotizacion.NoEditable);
+        }
+
+        Cliente = limpio;
+        ActualizadaEn = ahora.ToUniversalTime();
+        return Result.Exito();
     }
 
     public Result ReemplazarPartidas(IReadOnlyList<Partida> partidas, Totales totales, DateTimeOffset ahora)

@@ -53,6 +53,9 @@ public static class DependencyInjection
             sp.GetRequiredService<ICache>()));
         services.AddScoped<ICatalogoPersonalRepository, DynamoCatalogoPersonalRepository>();
         services.AddScoped<ICotizacionRepository, DynamoCotizacionRepository>();
+        services.AddScoped<IPerfilTallerRepository, DynamoPerfilTallerRepository>();
+        services.AddScoped<ICompartidoRepository, DynamoCompartidoRepository>();
+        services.AddSingleton<IGeneradorToken, GeneradorTokenSeguro>();
         services.AddScoped<BedrockCopilotoCotizacion>();
         services.AddScoped<ICopilotoCotizacion>(sp => new CopilotoEnCache(
             sp.GetRequiredService<BedrockCopilotoCotizacion>(),

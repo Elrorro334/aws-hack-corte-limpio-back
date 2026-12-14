@@ -5,6 +5,7 @@ using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
 using System.Text.Encodings.Web;
 using CorteLimpio.Application.Abstractions.Puertos;
+using CorteLimpio.Application.Tests.Dobles;
 using CorteLimpio.Domain.Catalogo;
 using CorteLimpio.Domain.Catalogo.Personal;
 using CorteLimpio.Domain.Comun;
@@ -50,6 +51,12 @@ public sealed class FabricaApi : WebApplicationFactory<Program>
 
     public CatalogoPersonalEnMemoria Personal { get; } = new();
 
+    public PerfilesEnMemoria Perfiles { get; } = new();
+
+    public CompartidosEnMemoria Compartidos => _compartidos ??= new CompartidosEnMemoria(Cotizaciones.Datos);
+
+    private CompartidosEnMemoria? _compartidos;
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
@@ -81,6 +88,12 @@ public sealed class FabricaApi : WebApplicationFactory<Program>
             servicios.RemoveAll<IControlCuotas>();
             servicios.AddSingleton<IAlmacenIdempotencia>(Idempotencia);
             servicios.AddSingleton<IControlCuotas>(Cuotas);
+            servicios.RemoveAll<IPerfilTallerRepository>();
+            servicios.RemoveAll<ICompartidoRepository>();
+            servicios.RemoveAll<IGeneradorToken>();
+            servicios.AddSingleton<IPerfilTallerRepository>(Perfiles);
+            servicios.AddSingleton<ICompartidoRepository>(Compartidos);
+            servicios.AddSingleton<IGeneradorToken>(new GeneradorTokenSecuencial());
             if (UsarJwt)
             {
                 servicios.Configure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, opciones =>
@@ -152,6 +165,8 @@ public sealed class CopilotoProgramable : ICopilotoCotizacion
 public sealed class CotizacionesEnMemoria : ICotizacionRepository
 {
     private readonly Dictionary<(string, string), Cotizacion> _datos = [];
+
+    internal Dictionary<(string, string), Cotizacion> Datos => _datos;
 
     public Exception? FallarCon { get; set; }
 

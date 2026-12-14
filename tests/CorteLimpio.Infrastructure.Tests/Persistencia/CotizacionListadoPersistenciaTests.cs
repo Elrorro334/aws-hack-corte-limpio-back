@@ -401,7 +401,8 @@ public sealed class CotizacionListadoPersistenciaTests
         Assert.Equal("tabla", enviada!.TableName);
         Assert.Equal(ClavesTabla.PkUsuario("sub-123"), enviada.Key["PK"].S);
         Assert.Equal("COT#01JF0000000000000000000001", enviada.Key["SK"].S);
-        Assert.Equal("attribute_exists(#pk)", enviada.ConditionExpression);
+        Assert.Equal("attribute_exists(#pk) AND attribute_not_exists(#comp)", enviada.ConditionExpression);
+        Assert.Equal("compartido", enviada.ExpressionAttributeNames["#comp"]);
         Assert.Equal("SET #act = :act, #arch = :arch", enviada.UpdateExpression);
         Assert.Equal(arch.ToString("O", CultureInfo.InvariantCulture), enviada.ExpressionAttributeValues[":arch"].S);
         Assert.Equal(act.ToString("O", CultureInfo.InvariantCulture), enviada.ExpressionAttributeValues[":act"].S);
@@ -426,6 +427,7 @@ public sealed class CotizacionListadoPersistenciaTests
         Assert.True(ok);
         Assert.Equal("SET #act = :act REMOVE #arch", enviada!.UpdateExpression);
         Assert.Equal("attribute_exists(#pk)", enviada.ConditionExpression);
+        Assert.False(enviada.ExpressionAttributeNames.ContainsKey("#comp"));
         Assert.False(enviada.ExpressionAttributeValues.ContainsKey(":arch"));
         Assert.Equal(act.ToString("O", CultureInfo.InvariantCulture), enviada.ExpressionAttributeValues[":act"].S);
     }

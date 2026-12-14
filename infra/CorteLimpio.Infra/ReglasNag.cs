@@ -16,6 +16,9 @@ public static class ReglasNag
         Suprimir(stack, raiz + "/Api/RestApi/Default/v1/salud/GET/Resource",
             ("AwsSolutions-APIG4", "GET /v1/salud es público por diseño: solo responde el estado del servicio, sin datos ni efectos."),
             ("AwsSolutions-COG4", "GET /v1/salud es público por diseño: solo responde el estado del servicio, sin datos ni efectos."));
+        Suprimir(stack, raiz + "/Api/RestApi/Default/v1/publico/cotizaciones/{token}/GET/Resource",
+            ("AwsSolutions-APIG4", "GET /v1/publico/cotizaciones/{token} es público por diseño (spec 007): solo lectura de una instantánea con un token de 256 bits, 404 uniforme y regla de WAF TasaPublica."),
+            ("AwsSolutions-COG4", "GET /v1/publico/cotizaciones/{token} es público por diseño (spec 007): el cliente final no tiene cuenta; prueba la posesión del token."));
 
         Suprimir(stack, raiz + "/Api/RestApi/DeploymentStage.api/Resource",
             ("AwsSolutions-APIG6", "Se usan logs de acceso en JSON cifrados con KMS y retención de 7 días. Los logs de ejecución no se activan porque guardan encabezados y cuerpos, que pueden traer tokens y datos de clientes, en un grupo sin cifrar."));

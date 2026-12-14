@@ -204,9 +204,60 @@ public sealed class CotizacionPersistenciaTests
                 && r.ExpressionAttributeNames["#pk"] == "PK"
                 && r.Item["id"].S == cotizacion.Id),
             Arg.Any<CancellationToken>());
-        await dynamo.Received(1).PutItemAsync(
-            Arg.Is<PutItemRequest>(r => r.ConditionExpression == "attribute_exists(#pk)"),
-            Arg.Any<CancellationToken>());
+        await dynamo.Received(1).PutItemAsync(Arg.Any<PutItemRequest>(), Arg.Any<CancellationToken>());
         await Assert.ThrowsAsync<ArgumentNullException>(() => repositorio.AgregarAsync(null!, TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<ArgumentNullException>(() => repositorio.ActualizarAsync(null!, TestContext.Current.CancellationToken));
+    }
+
+    private static readonly string[] Opcionales = ["actualizadaEn", "archivadaEn", "cliente"];
+
+    [Fact]
+    public async Task Repositorio_ActualizarUsaUpdateItemParaConservarElEnlaceCompartido()
+    {
+        UpdateItemRequest? enviada = null;
+        var dynamo = Substitute.For<IAmazonDynamoDB>();
+        dynamo.UpdateItemAsync(Arg.Do<UpdateItemRequest>(r => enviada = r), Arg.Any<CancellationToken>())
+            .Returns(new UpdateItemResponse());
+        var repositorio = new DynamoCotizacionRepository(dynamo, Datos.Opciones());
+        var cotizacion = Datos.Cotizacion();
+        var item = MapeoCotizacion.AItem(cotizacion);
+
+        await repositorio.ActualizarAsync(cotizacion, TestContext.Current.CancellationToken);
+
+        Assert.NotNull(enviada);
+        Assert.Equal("tabla", enviada.TableName);
+        Assert.Equal(item["PK"].S, enviada.Key["PK"].S);
+        Assert.Equal(item["SK"].S, enviada.Key["SK"].S);
+        Assert.Equal(2, enviada.Key.Count);
+        Assert.Equal("attribute_exists(#pk)", enviada.ConditionExpression);
+        Assert.Equal("PK", enviada.ExpressionAttributeNames["#pk"]);
+        Assert.DoesNotContain("compartido", enviada.ExpressionAttributeNames.Values);
+        Assert.DoesNotContain("SK", enviada.ExpressionAttributeNames.Values.Where(v => v != "PK"));
+
+        var asignados = item.Keys.Where(k => k is not "PK" and not "SK").Order(StringComparer.Ordinal).ToList();
+        var nombresAsignados = enviada.ExpressionAttributeNames
+            .Where(n => n.Key != "#pk" && enviada.ExpressionAttributeValues.ContainsKey(":" + n.Key[1..]))
+            .Select(n => n.Value)
+            .Order(StringComparer.Ordinal)
+            .ToList();
+        Assert.Equal(asignados, nombresAsignados);
+        foreach (var (nombre, atributo) in enviada.ExpressionAttributeNames.Where(n => n.Key != "#pk"))
+        {
+            if (enviada.ExpressionAttributeValues.TryGetValue(":" + nombre[1..], out var valor))
+            {
+                Assert.Contains($"{nombre} = :{nombre[1..]}", enviada.UpdateExpression, StringComparison.Ordinal);
+                Assert.Equal(item[atributo].S, valor.S);
+            }
+        }
+
+        Assert.StartsWith("SET ", enviada.UpdateExpression, StringComparison.Ordinal);
+        var quitados = enviada.ExpressionAttributeNames
+            .Where(n => n.Key != "#pk" && !enviada.ExpressionAttributeValues.ContainsKey(":" + n.Key[1..]))
+            .Select(n => n.Value)
+            .Order(StringComparer.Ordinal)
+            .ToList();
+        Assert.Equal(Opcionales.Where(a => !item.ContainsKey(a)), quitados);
+        Assert.Equal(quitados.Count > 0, enviada.UpdateExpression.Contains(" REMOVE ", StringComparison.Ordinal));
+        await dynamo.DidNotReceive().PutItemAsync(Arg.Any<PutItemRequest>(), Arg.Any<CancellationToken>());
     }
 }

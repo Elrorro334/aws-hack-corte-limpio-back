@@ -83,7 +83,8 @@ internal static class MapeoCotizacion
             totales,
             DateTimeOffset.Parse(item["creadaEn"].S, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
             FechaOpcional(item, "actualizadaEn"),
-            FechaOpcional(item, "archivadaEn"));
+            FechaOpcional(item, "archivadaEn"),
+            MapeoCompartir.AEnlace(item));
     }
 
     private static DateTimeOffset? FechaOpcional(Dictionary<string, AttributeValue> item, string clave) =>

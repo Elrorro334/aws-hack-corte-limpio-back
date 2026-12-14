@@ -182,44 +182,44 @@ Estados: Propuesto · Aprobado · Implementado · Verificado · Retirado.
 | NFR-006-13 | p95 de `GET /v1/catalogo` < 400 ms | 006 | Pendiente de medición en producción | T-012 |
 | NFR-006-14 | Escrituras en la tabla principal (incluidos `DeleteItem` y `BatchWriteItem`) solo sobre `USR#*` | 006 | Implementado | T-009, T-010 |
 
-## Spec 007 (borrador): Compartir por WhatsApp, vista pública y PDF
+## Spec 007 (implementada): Compartir por WhatsApp, vista pública y PDF
 
 | ID | Resumen | Spec | Estado | Tareas |
 |----|---------|------|--------|--------|
-| FR-007-01 | Obtener el perfil del taller o 404 | 007 | Propuesto | T-007, T-009 |
-| FR-007-02 | Guardar el perfil del taller completo | 007 | Propuesto | T-002, T-007, T-009 |
-| FR-007-03 | Plantilla de mensaje por defecto | 007 | Propuesto | T-002, T-007, T-009 |
-| FR-007-04 | Plantilla solo con marcadores permitidos y con `{enlace}` | 007 | Propuesto | T-002, T-007, T-009 |
-| FR-007-05 | Cambiar el nombre del cliente | 007 | Propuesto | T-007, T-009 |
-| FR-007-06 | Crear enlace o actualizar la instantánea conservando el token | 007 | Propuesto | T-008, T-009 |
-| FR-007-07 | 409 `COTIZACION_INCOMPLETA` con la lista ordenada de pendientes | 007 | Propuesto | T-003, T-008, T-009 |
-| FR-007-08 | No compartir archivadas; archivar revoca el enlace | 007 | Propuesto | T-008, T-009 |
-| FR-007-09 | Vigencia al fin del día en CDMX | 007 | Propuesto | T-004, T-008, T-009 |
+| FR-007-01 | Obtener el perfil del taller o 404 | 007 | Implementado | T-007, T-009 |
+| FR-007-02 | Guardar el perfil del taller completo | 007 | Implementado | T-002, T-007, T-009 |
+| FR-007-03 | Plantilla de mensaje por defecto | 007 | Implementado | T-002, T-007, T-009 |
+| FR-007-04 | Plantilla solo con marcadores permitidos y con `{enlace}` | 007 | Implementado | T-002, T-007, T-009 |
+| FR-007-05 | Cambiar el nombre del cliente | 007 | Implementado | T-007, T-009 |
+| FR-007-06 | Crear enlace o actualizar la instantánea conservando el token | 007 | Implementado | T-008, T-009 |
+| FR-007-07 | 409 `COTIZACION_INCOMPLETA` con la lista ordenada de pendientes | 007 | Implementado | T-003, T-008, T-009 |
+| FR-007-08 | No compartir archivadas; archivar revoca el enlace | 007 | Implementado | T-008, T-009 |
+| FR-007-09 | Vigencia al fin del día en CDMX | 007 | Implementado | T-004, T-008, T-009 |
 | FR-007-10 | Consultar el estado del enlace | 007 | Propuesto | T-008, T-009 |
-| FR-007-11 | Marcar `desactualizado` si la cotización cambió | 007 | Propuesto | T-008, T-009 |
-| FR-007-12 | Revocar de forma idempotente | 007 | Propuesto | T-008, T-009 |
-| FR-007-13 | Emitir un enlace nuevo y revocar el anterior | 007 | Propuesto | T-008, T-009 |
-| FR-007-14 | Contenido de la instantánea pública | 007 | Propuesto | T-004, T-008, T-009 |
-| FR-007-15 | Partidas legibles con precio por pieza calculado por el back | 007 | Propuesto | T-004, T-008, T-009 |
-| FR-007-16 | La instantánea excluye ids, descripción, notas, preguntas y claves | 007 | Propuesto | T-004, T-008, T-009 |
-| FR-007-17 | Lectura pública con contador de vistas | 007 | Propuesto | T-008, T-009 |
-| FR-007-18 | 404 `ENLACE_NO_DISPONIBLE` idéntico en todos los casos negativos | 007 | Propuesto | T-008, T-009 |
+| FR-007-11 | Marcar `desactualizado` si la cotización cambió | 007 | Implementado | T-008, T-009 |
+| FR-007-12 | Revocar de forma idempotente | 007 | Implementado | T-008, T-009 |
+| FR-007-13 | Emitir un enlace nuevo y revocar el anterior | 007 | Implementado | T-008, T-009 |
+| FR-007-14 | Contenido de la instantánea pública | 007 | Implementado | T-004, T-008, T-009 |
+| FR-007-15 | Partidas legibles con precio por pieza calculado por el back | 007 | Implementado | T-004, T-008, T-009 |
+| FR-007-16 | La instantánea excluye ids, descripción, notas, preguntas y claves | 007 | Implementado | T-004, T-008, T-009 |
+| FR-007-17 | Lectura pública con contador de vistas | 007 | Implementado | T-008, T-009 |
+| FR-007-18 | 404 `ENLACE_NO_DISPONIBLE` idéntico en todos los casos negativos | 007 | Implementado | T-008, T-009 |
 
 | ID | Resumen | Spec | Estado | Tareas |
 |----|---------|------|--------|--------|
-| NFR-007-01 | Token de 256 bits; llave pública por SHA-256 | 007 | Propuesto | T-005, T-006 |
-| NFR-007-02 | Logs sin token, instantánea ni datos personales | 007 | Propuesto | T-008 |
-| NFR-007-03 | Ruta pública sin autorizador con regla de WAF dedicada | 007 | Propuesto | T-010 |
-| NFR-007-04 | Encabezados `no-store`, `noindex` y `no-referrer` | 007 | Propuesto | T-009 |
-| NFR-007-05 | Escrituras atómicas con `TransactWriteItems` y condición | 007 | Propuesto | T-006 |
-| NFR-007-06 | TTL y comprobación de vigencia al leer | 007 | Propuesto | T-006 |
-| NFR-007-07 | Lectura pública O(1); falla del contador no rompe la respuesta | 007 | Propuesto | T-006 |
-| NFR-007-08 | Instantánea menor a 64 KB | 007 | Propuesto | T-004 |
-| NFR-007-09 | `DeleteItem` solo sobre `COMP#*`; TTL en la tabla | 007 | Propuesto | T-006, T-010, T-011 |
+| NFR-007-01 | Token de 256 bits; llave pública por SHA-256 | 007 | Implementado | T-005, T-006 |
+| NFR-007-02 | Logs sin token, instantánea ni datos personales | 007 | Implementado | T-008 |
+| NFR-007-03 | Ruta pública sin autorizador con regla de WAF dedicada | 007 | Implementado | T-010 |
+| NFR-007-04 | Encabezados `no-store`, `noindex` y `no-referrer` | 007 | Implementado | T-009 |
+| NFR-007-05 | Escrituras atómicas con `TransactWriteItems` y condición | 007 | Implementado | T-006 |
+| NFR-007-06 | TTL y comprobación de vigencia al leer | 007 | Implementado | T-006 |
+| NFR-007-07 | Lectura pública O(1); falla del contador no rompe la respuesta | 007 | Implementado | T-006 |
+| NFR-007-08 | Instantánea menor a 64 KB | 007 | Implementado | T-004 |
+| NFR-007-09 | `DeleteItem` solo sobre `COMP#*`; TTL en la tabla | 007 | Implementado | T-006, T-010, T-011 |
 | NFR-007-10 | p95 de la lectura pública < 500 ms | 007 | Propuesto | T-013 |
-| NFR-007-11 | Contrato aditivo; el front 005 sigue funcionando | 007 | Propuesto | T-001 |
-| NFR-007-12 | Importes del back, sin recalcular en clientes | 007 | Propuesto | T-004 |
-| NFR-007-13 | Validación de teléfono, correo y textos del perfil | 007 | Propuesto | T-002 |
+| NFR-007-11 | Contrato aditivo; el front 005 sigue funcionando | 007 | Implementado | T-001 |
+| NFR-007-12 | Importes del back, sin recalcular en clientes | 007 | Implementado | T-004 |
+| NFR-007-13 | Validación de teléfono, correo y textos del perfil | 007 | Implementado | T-002 |
 
 ## Spec 008 (borrador): Conversación con imágenes y voz
 
