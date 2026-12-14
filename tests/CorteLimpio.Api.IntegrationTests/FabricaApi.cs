@@ -26,7 +26,9 @@ public sealed class FabricaApi : WebApplicationFactory<Program>
     public const string Emisor = "https://cognito-idp.us-east-2.amazonaws.com/us-east-2_Prueba";
     public const string ClienteId = "cliente-prueba";
 
-    public static readonly RsaSecurityKey Llave = new(RSA.Create(2048)) { KeyId = "llave-prueba" };
+    private static readonly RSA ParLlaves = RSA.Create(2048);
+
+    public static readonly RsaSecurityKey Llave = new(ParLlaves) { KeyId = "llave-prueba" };
 
     public bool UsarJwt { get; set; }
 

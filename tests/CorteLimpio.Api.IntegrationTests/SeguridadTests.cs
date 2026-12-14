@@ -85,7 +85,8 @@ public sealed class SeguridadTests : IDisposable
 
     public static TheoryData<string?> TokensInvalidos()
     {
-        var otraLlave = new RsaSecurityKey(System.Security.Cryptography.RSA.Create(2048)) { KeyId = "otra" };
+        using var otroPar = System.Security.Cryptography.RSA.Create(2048);
+        var otraLlave = new RsaSecurityKey(otroPar) { KeyId = "otra" };
         return
         [
             (string?)null,

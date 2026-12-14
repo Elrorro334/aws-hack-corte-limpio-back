@@ -111,8 +111,8 @@ public sealed class ApiTests : IDisposable
         Assert.Equal($"/v1/cotizaciones/{id}", respuesta.Headers.Location!.OriginalString);
         Assert.Equal("borrador", (string?)cuerpo["estado"]);
         Assert.Equal("Sra. LÃ³pez", (string?)cuerpo["cliente"]);
-        Assert.True(cuerpo.ContainsKey("actualizadaEn"));
-        Assert.Null(cuerpo["actualizadaEn"]);
+        Assert.True(cuerpo.TryGetPropertyValue("actualizadaEn", out var actualizadaEn));
+        Assert.Null(actualizadaEn);
 
         var partidas = cuerpo["partidas"]!.AsArray();
         var completa = partidas[0]!.AsObject();
@@ -242,7 +242,7 @@ public sealed class ApiTests : IDisposable
                         lineaAluminio = "linea_2",
                         acabado = "natural",
                         vidrio = "claro_6mm",
-                        notas = (string?)null
+                        notas = default(string)
                     }
                 }
             },
