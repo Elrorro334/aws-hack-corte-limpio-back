@@ -1,3 +1,5 @@
+using CorteLimpio.Application.Cotizaciones.BuscarCotizaciones;
+using CorteLimpio.Application.Cotizaciones.ObtenerResumen;
 using CorteLimpio.Application.Abstractions.Mensajeria;
 using CorteLimpio.Application.Catalogo.ObtenerCatalogo;
 using CorteLimpio.Application.Cotizaciones.ActualizarPartidas;
@@ -47,7 +49,12 @@ public sealed class ContratosAplicacionTests
         Assert.Equal(typeof(GenerarBorradorProtegido), Implementacion(typeof(ICommandHandler<GenerarBorradorCommand, CotizacionDto>)));
         Assert.Equal(typeof(GenerarBorradorHandler), Implementacion(typeof(GenerarBorradorHandler)));
         Assert.Equal(typeof(ActualizarPartidasHandler), Implementacion(typeof(ICommandHandler<ActualizarPartidasCommand, CotizacionDto>)));
-        Assert.All(servicios, d => Assert.Equal(ServiceLifetime.Scoped, d.Lifetime));
+        Assert.Equal(typeof(BuscarCotizacionesHandler), Implementacion(typeof(IQueryHandler<BuscarCotizacionesQuery, ResultadoBusquedaDto>)));
+        Assert.Equal(typeof(ObtenerResumenHandler), Implementacion(typeof(IQueryHandler<ObtenerResumenQuery, ResumenCotizaciones>)));
+        var limites = Assert.Single(servicios, d => d.ServiceType == typeof(LimitesRecorrido));
+        Assert.Equal(ServiceLifetime.Singleton, limites.Lifetime);
+        Assert.Same(LimitesRecorrido.PorDefecto, limites.ImplementationInstance);
+        Assert.All(servicios.Where(d => d.ServiceType != typeof(LimitesRecorrido)), d => Assert.Equal(ServiceLifetime.Scoped, d.Lifetime));
     }
 
     [Fact]

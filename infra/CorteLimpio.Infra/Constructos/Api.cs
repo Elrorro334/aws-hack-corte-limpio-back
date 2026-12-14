@@ -230,6 +230,21 @@ public sealed class Api : Construct
             }
         }));
 
+        cotizaciones.AddResource("busquedas").AddMethod("POST", integracion, ProtegidoCon(new MethodOptions
+        {
+            RequestValidator = validadorCuerpo,
+            RequestModels = new Dictionary<string, IModel>
+            {
+                [Json] = RestApi.AddModel("BuscarCotizacionesSolicitud", new ModelOptions
+                {
+                    ContentType = Json,
+                    ModelName = "BuscarCotizacionesSolicitud",
+                    Schema = ModelosSolicitud.BuscarCotizaciones()
+                })
+            }
+        }));
+        cotizaciones.AddResource("resumen").AddMethod("GET", integracion, protegido);
+
         var cotizacion = cotizaciones.AddResource("{id}");
         cotizacion.AddMethod("GET", integracion, protegido);
         cotizacion.AddResource("partidas").AddMethod("PUT", integracion, ProtegidoCon(new MethodOptions
