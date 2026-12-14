@@ -20,8 +20,10 @@ public sealed class MapeoCotizacionTests
     [Fact]
     public void Nulos_Lanzan()
     {
-        Assert.Throws<ArgumentNullException>(() => ((Cotizacion)null!).ADto());
-        Assert.Throws<ArgumentNullException>(() => ((Partida)null!).ADto());
+        Cotizacion cotizacion = null!;
+        Partida partida = null!;
+        Assert.Throws<ArgumentNullException>(() => cotizacion.ADto());
+        Assert.Throws<ArgumentNullException>(() => partida.ADto());
     }
 
     [Theory]

@@ -19,20 +19,20 @@ internal static class MapeoCatalogo
             return null;
         }
 
-        var categoria = categoriaTexto switch
+        CategoriaMaterial? categoria = categoriaTexto switch
         {
             "vidrio" => CategoriaMaterial.Vidrio,
             "perfil" => CategoriaMaterial.Perfil,
             "mano_obra" => CategoriaMaterial.ManoObra,
-            _ => (CategoriaMaterial?)null
+            _ => null
         };
 
-        var unidad = unidadTexto switch
+        Unidad? unidad = unidadTexto switch
         {
             "m2" => Unidad.M2,
             "ml" => Unidad.Ml,
             "pieza" => Unidad.Pieza,
-            _ => (Unidad?)null
+            _ => null
         };
 
         if (categoria is null || unidad is null || Material.UnidadDe(categoria.Value) != unidad)

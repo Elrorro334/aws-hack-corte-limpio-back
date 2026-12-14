@@ -81,6 +81,8 @@ internal sealed class DynamoAlmacenIdempotencia(
         }
         catch (ConditionalCheckFailedException)
         {
+            // La clave ya quedó ligada a una cotización: no se libera.
+            return;
         }
     }
 

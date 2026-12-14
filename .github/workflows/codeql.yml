@@ -32,3 +32,13 @@ jobs:
       - name: Compilación para el análisis
         run: dotnet build CorteLimpio.slnx --configuration Release
       - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:csharp
+          output: sarif-resultados
+          upload: never
+      - name: Omitir código generado en obj/
+        run: python3 .github/scripts/filtrar_sarif.py sarif-resultados
+      - uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: sarif-resultados
+          category: /language:csharp

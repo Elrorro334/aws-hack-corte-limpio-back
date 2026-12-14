@@ -21,19 +21,8 @@ internal static class InterpreteRespuesta
             return null;
         }
 
-        var resultado = new List<EspecificacionPartida>(partidas.Count);
-        foreach (var nodo in partidas)
-        {
-            var especificacion = InterpretarPartida(nodo);
-            if (especificacion is null)
-            {
-                return null;
-            }
-
-            resultado.Add(especificacion);
-        }
-
-        return resultado;
+        var interpretadas = partidas.Select(InterpretarPartida).ToList();
+        return interpretadas.Contains(null) ? null : [.. interpretadas.OfType<EspecificacionPartida>()];
     }
 
     private static EspecificacionPartida? InterpretarPartida(JsonNode? nodo)
@@ -86,13 +75,13 @@ internal static class InterpreteRespuesta
         }
 
         var valor = Decimal(objeto["valor"]);
-        var unidad = Cadena(objeto["unidad"])?.ToLowerInvariant() switch
+        UnidadMedida? unidad = Cadena(objeto["unidad"])?.ToLowerInvariant() switch
         {
             "mm" => UnidadMedida.Milimetros,
             "cm" => UnidadMedida.Centimetros,
             "m" => UnidadMedida.Metros,
             "in" or "pulgadas" => UnidadMedida.Pulgadas,
-            _ => (UnidadMedida?)null
+            _ => null
         };
 
         if (valor is null || unidad is null)
