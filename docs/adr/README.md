@@ -29,3 +29,6 @@ Reglas:
 | [0009](0009-cambio-a-nova-2-lite.md) | Amazon Nova 2 Lite como modelo por defecto | Elección de modelo reemplazada por 0010 | 2026-12-12 |
 | [0010](0010-cambio-a-claude-haiku-4-5.md) | Claude Haiku 4.5 como modelo por defecto | Aceptado | 2026-12-13 |
 | [0011](0011-configuracion-en-ssm-parameter-store.md) | Configuración de la API en SSM Parameter Store | Aceptado | 2026-12-13 |
+| [0012](0012-catalogo-personal-por-usuario.md) | Catálogo personal como capa sobre el catálogo base | Propuesto | 2026-12-13 |
+| [0013](0013-enlace-publico-y-pdf.md) | Enlace público con instantánea y PDF generado en el front | Propuesto | 2026-12-13 |
+| [0014](0014-conversacion-multimodal-y-cargas-s3.md) | Conversación por operaciones e imágenes por carga prefirmada a S3 | Propuesto | 2026-12-13 |
