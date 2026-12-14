@@ -1,7 +1,7 @@
 # Spec 003: Diseño del inicio de sesión de Cognito
 
 - **ID:** 003-diseno-login-cognito
-- **Estado:** Borrador
+- **Estado:** Implementado (falta la prueba manual T-013)
 - **Fecha:** 2026-12-13
 - **Repos afectados:** back (infraestructura de Cognito) · front (parámetro de idioma)
 
