@@ -14,7 +14,16 @@ public sealed record ActualizarMaterialCommand(
     decimal? PrecioUnitario,
     bool? Activo,
     string? Nombre,
-    string? SolicitudId) : ICommand<MaterialPersonalDto>;
+    string? SolicitudId) : ICommand<MaterialPersonalDto>
+{
+    /// <summary>Nueva línea de un perfil propio; cambia su clave si hace falta.</summary>
+    public string? Linea { get; init; }
+
+    /// <summary>Nuevo acabado de un perfil propio; cambia su clave si hace falta.</summary>
+    public string? Acabado { get; init; }
+
+    public bool Renombra => Linea is not null || Acabado is not null;
+}
 
 public sealed class ActualizarMaterialHandler(
     ICatalogoRepository catalogoBase,
@@ -52,12 +61,17 @@ public sealed class ActualizarMaterialHandler(
             return ErroresCatalogo.MaterialNoEncontrado;
         }
 
-        if (esBase && command.Nombre is not null)
+        if (esBase && (command.Nombre is not null || command.Renombra))
         {
             return ErroresCatalogo.ParametrosInvalidos("El nombre de un material base no se puede cambiar.");
         }
 
         var ahora = reloj.Ahora;
+        if (command.Renombra)
+        {
+            return await RenombrarAsync(command, catalogo, capa, previo!, usuario, ahora, cancellationToken).ConfigureAwait(false);
+        }
+
         var precio = command.PrecioUnitario is { } monto ? Dinero.Mxn(monto) : previo?.Precio;
         var activo = command.Activo ?? previo?.Activo ?? true;
         var nuevo = esBase
@@ -88,6 +102,67 @@ public sealed class ActualizarMaterialHandler(
         return MaterialPersonalDto.Desde(material);
     }
 
+    private async Task<Result<MaterialPersonalDto>> RenombrarAsync(
+        ActualizarMaterialCommand command,
+        CatalogoPrecios catalogo,
+        IReadOnlyList<RegistroPersonal> capa,
+        RegistroPersonal previo,
+        string usuario,
+        DateTimeOffset ahora,
+        CancellationToken cancellationToken)
+    {
+        if (previo.Categoria != CategoriaMaterial.Perfil)
+        {
+            return ErroresCatalogo.ParametrosInvalidos("La línea y el acabado solo aplican a perfiles.");
+        }
+
+        var linea = (command.Linea ?? previo.Linea ?? string.Empty).Trim();
+        var acabado = (command.Acabado ?? previo.Acabado ?? string.Empty).Trim();
+        if (!NombreMaterial.EsParteValida(linea) || !NombreMaterial.EsParteValida(acabado))
+        {
+            return ErroresCatalogo.ParametrosInvalidos(
+                $"El perfil necesita línea y acabado de 1 a {NombreMaterial.LongitudMaximaParte} caracteres válidos.");
+        }
+
+        var clave = NombreMaterial.ClavePerfil(linea, acabado);
+        if (clave is null)
+        {
+            return ErroresCatalogo.ParametrosInvalidos("La línea y el acabado no generan una clave válida.");
+        }
+
+        var nombre = command.Nombre?.Trim() ?? CrearMaterialHandler.NombrePorDefecto(linea, acabado);
+        var precio = command.PrecioUnitario is { } monto ? Dinero.Mxn(monto) : previo.Precio!.Value;
+        var nuevo = RegistroPersonal.Propio(
+            CategoriaMaterial.Perfil, clave, nombre, precio, command.Activo ?? previo.Activo, linea, acabado, ahora);
+
+        if (clave == previo.Clave)
+        {
+            await repositorio.GuardarAsync(usuario, nuevo, cancellationToken).ConfigureAwait(false);
+        }
+        else
+        {
+            var ocupada = catalogo.Materiales.Any(m => m.Categoria == CategoriaMaterial.Perfil && m.Clave == clave)
+                || capa.Any(r => r.Categoria == CategoriaMaterial.Perfil && r.Clave == clave);
+            if (ocupada || !await repositorio.RenombrarAsync(usuario, previo.Clave, nuevo, cancellationToken).ConfigureAwait(false))
+            {
+                return ErroresCatalogo.MaterialDuplicado;
+            }
+        }
+
+        AuditoriaCatalogo.Registrar(
+            logger ?? NullLogger<ActualizarMaterialHandler>.Instance,
+            AuditoriaCatalogo.AccionRenombrar,
+            usuario,
+            CategoriaMaterial.Perfil,
+            clave,
+            1,
+            command.SolicitudId);
+
+        var material = CombinadorCatalogo.Combinar(catalogo, [nuevo]).Vista
+            .Single(m => m.Categoria == CategoriaMaterial.Perfil && m.Clave == clave);
+        return MaterialPersonalDto.Desde(material);
+    }
+
     internal static string Accion(bool? activoSolicitado, bool activoPrevio)
     {
         if (activoSolicitado == false)
@@ -100,9 +175,9 @@ public sealed class ActualizarMaterialHandler(
 
     private static Error? Validar(ActualizarMaterialCommand command)
     {
-        if (command.PrecioUnitario is null && command.Activo is null && command.Nombre is null)
+        if (command.PrecioUnitario is null && command.Activo is null && command.Nombre is null && !command.Renombra)
         {
-            return ErroresCatalogo.ParametrosInvalidos("Envía al menos precioUnitario, activo o nombre.");
+            return ErroresCatalogo.ParametrosInvalidos("Envía al menos precioUnitario, activo, nombre, linea o acabado.");
         }
 
         if (command.PrecioUnitario is { } precio && !AjusteMasivo.EsPrecioValido(precio))

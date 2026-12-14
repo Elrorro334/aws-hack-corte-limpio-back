@@ -54,6 +54,20 @@ internal sealed class CapaPersonalEnMemoria : ICatalogoPersonalRepository
         return Task.FromResult(borrado);
     }
 
+    public bool RechazarRenombrado { get; set; }
+
+    public Task<bool> RenombrarAsync(string propietarioId, string claveAnterior, RegistroPersonal nuevo, CancellationToken cancellationToken)
+    {
+        if (RechazarRenombrado || Datos.ContainsKey((propietarioId, nuevo.Categoria, nuevo.Clave)) || !Datos.Remove((propietarioId, nuevo.Categoria, claveAnterior)))
+        {
+            return Task.FromResult(false);
+        }
+
+        Escrituras++;
+        Sembrar(propietarioId, nuevo);
+        return Task.FromResult(true);
+    }
+
     public Task<IReadOnlyList<OperacionLote>> EscribirLoteAsync(
         string propietarioId,
         IReadOnlyList<OperacionLote> operaciones,

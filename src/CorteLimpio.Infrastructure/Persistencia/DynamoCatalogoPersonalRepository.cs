@@ -129,6 +129,53 @@ internal sealed partial class DynamoCatalogoPersonalRepository(
         }
     }
 
+    public async Task<bool> RenombrarAsync(
+        string propietarioId,
+        string claveAnterior,
+        RegistroPersonal nuevo,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(nuevo);
+
+        var tabla = opciones.Value.TableName;
+        try
+        {
+            await dynamo.TransactWriteItemsAsync(
+                new TransactWriteItemsRequest
+                {
+                    TransactItems =
+                    [
+                        new TransactWriteItem
+                        {
+                            Put = new Put
+                            {
+                                TableName = tabla,
+                                Item = MapeoCatalogoPersonal.AItem(propietarioId, nuevo),
+                                ConditionExpression = "attribute_not_exists(#sk)",
+                                ExpressionAttributeNames = new() { ["#sk"] = ClavesTabla.Sk }
+                            }
+                        },
+                        new TransactWriteItem
+                        {
+                            Delete = new Delete
+                            {
+                                TableName = tabla,
+                                Key = MapeoCatalogoPersonal.Llave(propietarioId, nuevo.Categoria, claveAnterior),
+                                ConditionExpression = "attribute_exists(#sk)",
+                                ExpressionAttributeNames = new() { ["#sk"] = ClavesTabla.Sk }
+                            }
+                        }
+                    ]
+                },
+                cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+        catch (TransactionCanceledException)
+        {
+            return false;
+        }
+    }
+
     public async Task<IReadOnlyList<OperacionLote>> EscribirLoteAsync(
         string propietarioId,
         IReadOnlyList<OperacionLote> operaciones,

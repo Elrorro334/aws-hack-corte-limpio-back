@@ -175,7 +175,9 @@ internal static class ModelosSolicitud
         {
             ["precioUnitario"] = Precio(),
             ["activo"] = new JsonSchema { Type = JsonSchemaType.BOOLEAN },
-            ["nombre"] = Texto(2, 60)
+            ["nombre"] = Texto(2, 60),
+            ["linea"] = Texto(1, 40),
+            ["acabado"] = Texto(1, 40)
         }
     };
 

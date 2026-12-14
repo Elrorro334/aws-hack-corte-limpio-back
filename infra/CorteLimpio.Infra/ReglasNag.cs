@@ -49,7 +49,8 @@ public static class ReglasNag
             ("AwsSolutions-S1", "Bucket temporal de imágenes que se borran al terminar el turno o a 1 día; los registros de acceso duplicarían metadatos de cargas de usuarios sin valor de auditoría adicional al de CloudTrail y la auditoría por turno (NFR-008-15)."));
 
         Suprimir(stack, raiz + "/Identidad/Usuarios/Resource",
-            ("AwsSolutions-COG8", "El plan Plus de Cognito cobra por usuario activo; el registro exige MFA y contraseña fuerte, y el WAF limita la tasa. Se reevalúa al pasar a producción con clientes."));
+            ("AwsSolutions-COG2", "MFA opcional por decisión del producto: cada usuario activa TOTP desde su perfil y, una vez activo, se exige en cada inicio de sesión. Se compensa con contraseña fuerte de 12 caracteres, revocación de tokens y límite de tasa del WAF."),
+            ("AwsSolutions-COG8", "El plan Plus de Cognito cobra por usuario activo; el registro exige contraseña fuerte, el MFA TOTP está disponible para cada usuario y el WAF limita la tasa. Se reevalúa al pasar a producción con clientes."));
     }
 
     private static void Suprimir(Stack stack, string ruta, params (string Id, string Motivo)[] reglas) =>

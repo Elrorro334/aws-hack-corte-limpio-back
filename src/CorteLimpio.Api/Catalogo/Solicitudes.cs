@@ -10,7 +10,12 @@ public sealed record CrearMaterialSolicitud(
     string? Acabado,
     decimal? PrecioUnitario);
 
-public sealed record ActualizarMaterialSolicitud(decimal? PrecioUnitario, bool? Activo, string? Nombre);
+public sealed record ActualizarMaterialSolicitud(decimal? PrecioUnitario, bool? Activo, string? Nombre)
+{
+    public string? Linea { get; init; }
+
+    public string? Acabado { get; init; }
+}
 
 public sealed record AjusteMasivoSolicitud(string? Categoria, decimal? Porcentaje);
 

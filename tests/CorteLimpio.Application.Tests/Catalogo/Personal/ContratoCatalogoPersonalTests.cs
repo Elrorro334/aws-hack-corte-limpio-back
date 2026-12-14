@@ -85,7 +85,7 @@ public sealed class ContratoCatalogoPersonalTests
 
     public static TheoryData<ActualizarMaterialCommand, string> ActualizacionesInvalidas => new()
     {
-        { new ActualizarMaterialCommand("vidrio", "claro_6mm", null, null, null, null), "Envía al menos precioUnitario, activo o nombre." },
+        { new ActualizarMaterialCommand("vidrio", "claro_6mm", null, null, null, null), "Envía al menos precioUnitario, activo, nombre, linea o acabado." },
         { new ActualizarMaterialCommand("vidrio", "claro_6mm", 1_000_000m, null, null, null), "El precio debe estar entre 0.01 y 999999.99, con hasta 2 decimales." },
         { new ActualizarMaterialCommand("vidrio", "claro_6mm", null, null, "<b>", null), "El nombre debe tener entre 2 y 60 caracteres válidos." },
         { new ActualizarMaterialCommand("vidrio", "claro_6mm", null, null, "Claro nuevo", null), "El nombre de un material base no se puede cambiar." },

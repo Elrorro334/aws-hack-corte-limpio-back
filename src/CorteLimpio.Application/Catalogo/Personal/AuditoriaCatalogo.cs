@@ -13,6 +13,7 @@ public static partial class AuditoriaCatalogo
     public const string AccionDesactivar = "desactivar";
     public const string AccionActivar = "activar";
     public const string AccionBorrar = "borrar";
+    public const string AccionRenombrar = "renombrar";
     public const string AccionAjusteMasivo = "ajuste_masivo";
     public const string AccionConflictoClave = "conflicto_clave";
     public const string AccionReversion = "reversion_fallida";

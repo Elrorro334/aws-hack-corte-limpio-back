@@ -20,6 +20,13 @@ public interface ICatalogoPersonalRepository
     Task<bool> BorrarAsync(string propietarioId, CategoriaMaterial categoria, string clave, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Cambia la clave de un material propio en una sola transacción: crea <paramref name="nuevo"/>
+    /// solo si su clave está libre y borra <paramref name="claveAnterior"/> solo si existe.
+    /// Devuelve <c>false</c> si alguna condición falla (no se escribe nada).
+    /// </summary>
+    Task<bool> RenombrarAsync(string propietarioId, string claveAnterior, RegistroPersonal nuevo, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Escribe el lote en grupos de 25 con reintentos de los elementos no procesados. Devuelve
     /// las operaciones que no se pudieron escribir (vacío si todo se escribió).
     /// </summary>
