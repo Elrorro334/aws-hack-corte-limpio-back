@@ -18,7 +18,7 @@ public sealed class ObtenerCotizacionHandlerTests
         {
             Respuesta = Result.Exito<IReadOnlyList<EspecificacionPartida>>([Especificaciones.Corrediza()])
         };
-        var generar = new GenerarBorradorHandler(
+        var generar = Fabrica.Borrador(
             copiloto, new CatalogoFalso(), _repositorio, new GeneradorSecuencial(), new RelojFijo(), _usuario, new ParametrosFijos());
         var resultado = await generar.Handle(new GenerarBorradorCommand("ventana", null), TestContext.Current.CancellationToken);
         return resultado.Valor.Id;

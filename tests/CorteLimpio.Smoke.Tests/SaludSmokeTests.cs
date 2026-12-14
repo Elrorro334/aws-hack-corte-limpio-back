@@ -80,6 +80,9 @@ public sealed class SaludSmokeTests
     [InlineData("GET", "v1/cotizaciones/01JF0000000000000000000001/compartido")]
     [InlineData("PUT", "v1/cotizaciones/01JF0000000000000000000001/compartido")]
     [InlineData("DELETE", "v1/cotizaciones/01JF0000000000000000000001/compartido")]
+    [InlineData("POST", "v1/cargas/imagenes")]
+    [InlineData("GET", "v1/cotizaciones/01JF0000000000000000000001/mensajes")]
+    [InlineData("POST", "v1/cotizaciones/01JF0000000000000000000001/mensajes")]
     public async Task Cotizaciones_SinToken_NoAutenticado(string metodo, string ruta)
     {
         RequiereEntorno();

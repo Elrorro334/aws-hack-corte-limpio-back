@@ -57,6 +57,14 @@ public sealed class FabricaApi : WebApplicationFactory<Program>
 
     private CompartidosEnMemoria? _compartidos;
 
+    public ConversacionesEnMemoria Conversaciones => _conversaciones ??= new ConversacionesEnMemoria(Cotizaciones);
+
+    private ConversacionesEnMemoria? _conversaciones;
+
+    public CargasEnMemoria Cargas { get; } = new();
+
+    public CopilotoConversacionProgramable CopilotoConversacion { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
@@ -94,6 +102,14 @@ public sealed class FabricaApi : WebApplicationFactory<Program>
             servicios.AddSingleton<IPerfilTallerRepository>(Perfiles);
             servicios.AddSingleton<ICompartidoRepository>(Compartidos);
             servicios.AddSingleton<IGeneradorToken>(new GeneradorTokenSecuencial());
+            servicios.RemoveAll<IConversacionRepository>();
+            servicios.RemoveAll<IAlmacenCargas>();
+            servicios.RemoveAll<IRegistroCargas>();
+            servicios.RemoveAll<ICopilotoConversacion>();
+            servicios.AddSingleton<IConversacionRepository>(Conversaciones);
+            servicios.AddSingleton<IAlmacenCargas>(Cargas);
+            servicios.AddSingleton<IRegistroCargas>(Cargas);
+            servicios.AddSingleton<ICopilotoConversacion>(CopilotoConversacion);
             if (UsarJwt)
             {
                 servicios.Configure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, opciones =>
@@ -337,10 +353,17 @@ public sealed class CuotasProgramables : IControlCuotas
 
     public int Limite { get; set; } = int.MaxValue;
 
-    public Task<ResultadoCuota> ConsumirAsync(string propietarioId, CancellationToken cancellationToken) =>
-        Task.FromResult(Interlocked.Increment(ref _consumidas) <= Limite
+    public int Consumidas => _consumidas;
+
+    public AmbitoCuota? UltimoAmbito { get; private set; }
+
+    public Task<ResultadoCuota> ConsumirAsync(string propietarioId, int unidades, AmbitoCuota ambito, CancellationToken cancellationToken)
+    {
+        UltimoAmbito = ambito;
+        return Task.FromResult(Interlocked.Add(ref _consumidas, unidades) <= Limite
             ? new ResultadoCuota(true, TimeSpan.Zero)
             : new ResultadoCuota(false, TimeSpan.FromSeconds(90.2)));
+    }
 }
 
 public sealed class CatalogoPersonalEnMemoria : ICatalogoPersonalRepository

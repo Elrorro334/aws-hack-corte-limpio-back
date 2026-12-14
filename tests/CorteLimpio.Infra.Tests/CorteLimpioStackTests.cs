@@ -10,6 +10,8 @@ public sealed class CorteLimpioStackTests
     private static readonly string[] TiposPermitidos =
     [
         "AWS::KMS::Key",
+        "AWS::S3::Bucket",
+        "AWS::S3::BucketPolicy",
         "AWS::DynamoDB::GlobalTable",
         "AWS::Lambda::Function",
         "AWS::SSM::Parameter",
@@ -133,7 +135,7 @@ public sealed class CorteLimpioStackTests
             ["Architectures"] = new[] { "arm64" },
             ["Handler"] = "CorteLimpio.Api",
             ["MemorySize"] = 1024,
-            ["Timeout"] = 20,
+            ["Timeout"] = 28,
             ["ReservedConcurrentExecutions"] = 5,
             ["Environment"] = new Dictionary<string, object>
             {
@@ -197,10 +199,10 @@ public sealed class CorteLimpioStackTests
         var verbos = metodos.Select(m => (string)m["Properties"]!["HttpMethod"]!).Where(v => v != "OPTIONS").OrderBy(v => v).ToList();
 
         Assert.Equal(
-            ["DELETE", "DELETE", "GET", "GET", "GET", "GET", "GET", "GET", "GET", "GET", "GET", "POST", "POST", "POST", "POST", "PUT", "PUT", "PUT", "PUT", "PUT", "PUT"],
+            ["DELETE", "DELETE", "GET", "GET", "GET", "GET", "GET", "GET", "GET", "GET", "GET", "GET", "POST", "POST", "POST", "POST", "POST", "POST", "PUT", "PUT", "PUT", "PUT", "PUT", "PUT"],
             verbos);
-        Assert.Equal(9, metodos.Count(m => m["Properties"]!["RequestValidatorId"] is not null));
-        Plantilla.AssertCantidad("AWS::ApiGateway::Model", 9);
+        Assert.Equal(11, metodos.Count(m => m["Properties"]!["RequestValidatorId"] is not null));
+        Plantilla.AssertCantidad("AWS::ApiGateway::Model", 11);
         Plantilla.AssertRecursoCon("AWS::ApiGateway::RequestValidator", new Dictionary<string, object>
         {
             ["ValidateRequestBody"] = true,
@@ -220,7 +222,7 @@ public sealed class CorteLimpioStackTests
                 ["required"] = new[] { "descripcion" },
                 ["properties"] = Match.ObjectLike(new Dictionary<string, object>
                 {
-                    ["descripcion"] = new Dictionary<string, object> { ["type"] = "string", ["minLength"] = 1, ["maxLength"] = 2000 }
+                    ["descripcion"] = new Dictionary<string, object> { ["type"] = "string", ["minLength"] = 0, ["maxLength"] = 2000 }
                 })
             })
         });
@@ -610,7 +612,7 @@ public sealed class CorteLimpioStackTests
         var protegidos = metodos.Where(p => (string?)p["AuthorizationType"] == "COGNITO_USER_POOLS").ToList();
         var publicos = metodos.Where(p => (string?)p["AuthorizationType"] != "COGNITO_USER_POOLS").ToList();
 
-        Assert.Equal(19, protegidos.Count);
+        Assert.Equal(22, protegidos.Count);
         Assert.All(protegidos, p => Assert.Equal(["openid"], p["AuthorizationScopes"]!.AsArray().Select(s => (string)s!)));
         Assert.Equal(2, publicos.Count);
         Assert.All(publicos, p =>
@@ -764,7 +766,7 @@ public sealed class CorteLimpioStackTests
             .ToList();
 
         Assert.Equal(
-            ["BEDROCK_GUARDRAIL_ID", "BEDROCK_GUARDRAIL_VERSION", "BEDROCK_MODEL_ID", "CACHE_TABLE_NAME", "COGNITO_AUTHORITY", "COGNITO_CLIENT_ID", "CORS_ORIGINS", "CUOTA_BORRADORES_POR_HORA", "IVA_TASA", "TABLE_NAME"],
+            ["BEDROCK_GUARDRAIL_ID", "BEDROCK_GUARDRAIL_VERSION", "BEDROCK_MODEL_ID", "CACHE_TABLE_NAME", "CARGAS_BUCKET", "CARGAS_KMS_KEY_ID", "COGNITO_AUTHORITY", "COGNITO_CLIENT_ID", "CORS_ORIGINS", "CUOTA_BORRADORES_POR_HORA", "IVA_TASA", "TABLE_NAME"],
             parametros.Select(p => ((string)p["Name"]!)["/corte-limpio/".Length..]).Order(StringComparer.Ordinal));
         Assert.All(parametros, p =>
         {

@@ -26,6 +26,7 @@ public sealed class DependencyInjectionTests
         servicios.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
         servicios.AddSingleton(Substitute.For<IAmazonDynamoDB>());
         servicios.AddSingleton(Substitute.For<IAmazonBedrockRuntime>());
+        servicios.AddSingleton(Substitute.For<Amazon.S3.IAmazonS3>());
         servicios.AddScoped(_ => Substitute.For<IUsuarioActual>());
         servicios.AddInfrastructure(configuracion);
         return servicios.BuildServiceProvider();
@@ -56,6 +57,11 @@ public sealed class DependencyInjectionTests
         Assert.NotNull(alcance.ServiceProvider.GetRequiredService<IControlCuotas>());
         Assert.Equal(0.16m, alcance.ServiceProvider.GetRequiredService<IParametrosCotizacion>().IvaTasa);
         Assert.Equal("us-east-2", alcance.ServiceProvider.GetRequiredService<AWSOptions>().Region.SystemName);
+        Assert.IsType<CorteLimpio.Infrastructure.Cargas.S3AlmacenCargas>(alcance.ServiceProvider.GetRequiredService<IAlmacenCargas>());
+        Assert.IsType<CorteLimpio.Infrastructure.Cargas.DynamoRegistroCargas>(alcance.ServiceProvider.GetRequiredService<IRegistroCargas>());
+        Assert.IsType<CorteLimpio.Infrastructure.Persistencia.DynamoConversacionRepository>(alcance.ServiceProvider.GetRequiredService<IConversacionRepository>());
+        Assert.IsType<BedrockCopilotoConversacion>(alcance.ServiceProvider.GetRequiredService<ICopilotoConversacion>());
+        Assert.NotNull(alcance.ServiceProvider.GetRequiredService<Amazon.S3.IAmazonS3>());
     }
 
     [Fact]
@@ -88,5 +94,19 @@ public sealed class DependencyInjectionTests
     public void ConfiguracionNula_Lanza()
     {
         Assert.Throws<ArgumentNullException>(() => new ServiceCollection().AddInfrastructure(null!));
+    }
+
+    [Fact]
+    public void RegistraLosClientesDeAws()
+    {
+        var configuracion = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>()).Build();
+        var servicios = new ServiceCollection();
+
+        servicios.AddInfrastructure(configuracion);
+
+        Assert.Contains(servicios, d => d.ServiceType == typeof(Amazon.S3.IAmazonS3));
+        Assert.Contains(servicios, d => d.ServiceType == typeof(IAmazonDynamoDB));
+        Assert.Contains(servicios, d => d.ServiceType == typeof(IAmazonBedrockRuntime));
+        Assert.Contains(servicios, d => d.ServiceType == typeof(TimeProvider));
     }
 }

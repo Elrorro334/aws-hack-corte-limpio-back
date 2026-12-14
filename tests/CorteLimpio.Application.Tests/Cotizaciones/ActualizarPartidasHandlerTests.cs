@@ -32,7 +32,7 @@ public sealed class ActualizarPartidasHandlerTests
         {
             Respuesta = Result.Exito<IReadOnlyList<EspecificacionPartida>>([Especificaciones.Corrediza(altoMm: null)])
         };
-        var generar = new GenerarBorradorHandler(
+        var generar = Fabrica.Borrador(
             copiloto, new CatalogoFalso(), _repositorio, _generador, _reloj, _usuario, new ParametrosFijos());
         var resultado = await generar.Handle(new GenerarBorradorCommand("ventana", null), TestContext.Current.CancellationToken);
         return (resultado.Valor.Id, resultado.Valor.Partidas[0].Id);

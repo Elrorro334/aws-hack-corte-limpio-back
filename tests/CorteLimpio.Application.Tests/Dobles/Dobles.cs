@@ -273,9 +273,15 @@ internal sealed class CuotasFalsas : IControlCuotas
 
     public int Consumos { get; private set; }
 
-    public Task<ResultadoCuota> ConsumirAsync(string propietarioId, CancellationToken cancellationToken)
+    public int Unidades { get; private set; }
+
+    public AmbitoCuota? Ambito { get; private set; }
+
+    public Task<ResultadoCuota> ConsumirAsync(string propietarioId, int unidades, AmbitoCuota ambito, CancellationToken cancellationToken)
     {
         Consumos++;
+        Unidades += unidades;
+        Ambito = ambito;
         return Task.FromResult(Resultado);
     }
 }

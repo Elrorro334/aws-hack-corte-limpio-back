@@ -48,6 +48,12 @@ internal sealed class ValidadorOpcionesCorteLimpio : IValidateOptions<OpcionesCo
                 $"Las variables {OpcionesCorteLimpio.ClaveGuardrailId} y {OpcionesCorteLimpio.ClaveGuardrailVersion} van juntas.");
         }
 
+        if (string.IsNullOrWhiteSpace(options.CargasBucket) != string.IsNullOrWhiteSpace(options.CargasKmsKeyId))
+        {
+            fallas.Add(
+                $"Las variables {OpcionesCorteLimpio.ClaveCargasBucket} y {OpcionesCorteLimpio.ClaveCargasKms} van juntas.");
+        }
+
         return fallas.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(fallas);
     }
 

@@ -19,7 +19,7 @@ public sealed class GenerarBorradorProtegidoTests
 
     private GenerarBorradorProtegido Crear()
     {
-        var interno = new GenerarBorradorHandler(
+        var interno = Fabrica.Borrador(
             _copiloto, new CatalogoFalso(), _repositorio, new GeneradorSecuencial(), new RelojFijo(), new UsuarioFijo(), new ParametrosFijos());
         return new GenerarBorradorProtegido(interno, _idempotencia, _cuotas, _repositorio, new UsuarioFijo());
     }

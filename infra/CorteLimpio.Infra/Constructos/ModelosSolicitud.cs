@@ -16,8 +16,59 @@ internal static class ModelosSolicitud
         AdditionalProperties = false,
         Properties = new Dictionary<string, IJsonSchema>
         {
-            ["descripcion"] = new JsonSchema { Type = JsonSchemaType.STRING, MinLength = 1, MaxLength = 2000 },
-            ["cliente"] = new JsonSchema { Type = JsonSchemaType.STRING, MaxLength = 120 }
+            // Spec 008: vacía solo cuando trae imágenes; la regla completa la aplica la aplicación.
+            ["descripcion"] = new JsonSchema { Type = JsonSchemaType.STRING, MinLength = 0, MaxLength = 2000 },
+            ["cliente"] = new JsonSchema { Type = JsonSchemaType.STRING, MaxLength = 120 },
+            ["imagenes"] = IdsCarga()
+        }
+    };
+
+    /// <summary>Hasta 3 ids de carga ULID sin repetir (spec 008).</summary>
+    public static JsonSchema IdsCarga() => new()
+    {
+        Type = JsonSchemaType.ARRAY,
+        MaxItems = 3,
+        UniqueItems = true,
+        Items = new JsonSchema { Type = JsonSchemaType.STRING, Pattern = "^[0-9A-HJKMNP-TV-Z]{26}$" }
+    };
+
+    public static JsonSchema EnviarMensaje() => new()
+    {
+        Schema = JsonSchemaVersion.DRAFT4,
+        Type = JsonSchemaType.OBJECT,
+        AdditionalProperties = false,
+        Properties = new Dictionary<string, IJsonSchema>
+        {
+            ["texto"] = new JsonSchema { Type = JsonSchemaType.STRING, MaxLength = 2000 },
+            ["imagenes"] = IdsCarga()
+        }
+    };
+
+    public static JsonSchema SolicitarCargas() => new()
+    {
+        Schema = JsonSchemaVersion.DRAFT4,
+        Type = JsonSchemaType.OBJECT,
+        Required = ["imagenes"],
+        AdditionalProperties = false,
+        Properties = new Dictionary<string, IJsonSchema>
+        {
+            ["imagenes"] = new JsonSchema
+            {
+                Type = JsonSchemaType.ARRAY,
+                MinItems = 1,
+                MaxItems = 3,
+                Items = new JsonSchema
+                {
+                    Type = JsonSchemaType.OBJECT,
+                    Required = ["tipo", "bytes"],
+                    AdditionalProperties = false,
+                    Properties = new Dictionary<string, IJsonSchema>
+                    {
+                        ["tipo"] = new JsonSchema { Type = JsonSchemaType.STRING, Enum = ["image/jpeg", "image/png", "image/webp"] },
+                        ["bytes"] = new JsonSchema { Type = JsonSchemaType.INTEGER, Minimum = 1, Maximum = 1572864 }
+                    }
+                }
+            }
         }
     };
 

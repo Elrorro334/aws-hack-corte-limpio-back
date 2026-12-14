@@ -126,7 +126,7 @@ public sealed class ContratosAplicacionTests
         {
             Respuesta = Result.Exito<IReadOnlyList<EspecificacionPartida>>([Especificaciones.Corrediza()])
         };
-        var creada = await new GenerarBorradorHandler(
+        var creada = await Fabrica.Borrador(
             copiloto, new CatalogoFalso(), _repositorio, new GeneradorSecuencial(), new RelojFijo(), new UsuarioFijo(), new ParametrosFijos())
             .Handle(new GenerarBorradorCommand("ventana", null), Ct);
         var actualizar = new ActualizarPartidasHandler(

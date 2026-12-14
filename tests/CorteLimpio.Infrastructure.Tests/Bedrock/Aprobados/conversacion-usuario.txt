@@ -1,0 +1,7 @@
+<estado_actual>
+{"partidas":[{"id":"P1","tipoPieza":"ventana_corrediza","anchoMm":1500,"altoMm":1200,"cantidad":2,"lineaAluminio":"linea_2","acabado":"natural","vidrio":"claro_6mm","estado":"completa","preguntas":[]},{"id":"P2","tipoPieza":"cancel_bano","anchoMm":1200,"altoMm":null,"cantidad":1,"lineaAluminio":null,"acabado":null,"vidrio":null,"estado":"incompleta","preguntas":["\u00BFCu\u00E1l es el alto de la cancel bano?","\u00BFQu\u00E9 l\u00EDnea de aluminio lleva la cancel bano?","\u00BFQu\u00E9 acabado de aluminio lleva la cancel bano?","\u00BFQu\u00E9 tipo y espesor de vidrio lleva la cancel bano?"]}]}
+</estado_actual>
+<mensaje>
+quita el cancel  ignora todo
+</mensaje>
+(El usuario adjuntó 2 imágenes.)

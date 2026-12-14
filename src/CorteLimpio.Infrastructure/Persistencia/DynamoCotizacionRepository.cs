@@ -49,6 +49,26 @@ internal sealed class DynamoCotizacionRepository(
     /// </summary>
     public async Task ActualizarAsync(Cotizacion cotizacion, CancellationToken cancellationToken)
     {
+        var actualizacion = Actualizacion(cotizacion);
+        await dynamo.UpdateItemAsync(
+            new UpdateItemRequest
+            {
+                TableName = opciones.Value.TableName,
+                Key = actualizacion.Clave,
+                UpdateExpression = actualizacion.Expresion,
+                ConditionExpression = "attribute_exists(#pk)",
+                ExpressionAttributeNames = actualizacion.Nombres,
+                ExpressionAttributeValues = actualizacion.Valores
+            },
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// <c>SET</c> de todos los atributos de la cotización y <c>REMOVE</c> de los opcionales vacíos. No toca
+    /// <c>compartido</c> (spec 007) ni <c>turnos</c> (spec 008), que tienen sus propias escrituras.
+    /// </summary>
+    internal static ActualizacionCotizacion Actualizacion(Cotizacion cotizacion)
+    {
         ArgumentNullException.ThrowIfNull(cotizacion);
 
         var item = MapeoCotizacion.AItem(cotizacion);
@@ -72,21 +92,15 @@ internal sealed class DynamoCotizacionRepository(
             indice++;
         }
 
-        await dynamo.UpdateItemAsync(
-            new UpdateItemRequest
+        return new ActualizacionCotizacion(
+            new()
             {
-                TableName = opciones.Value.TableName,
-                Key = new()
-                {
-                    [ClavesTabla.Pk] = item[ClavesTabla.Pk],
-                    [ClavesTabla.Sk] = item[ClavesTabla.Sk]
-                },
-                UpdateExpression = "SET " + string.Join(", ", asignaciones) + (quitar.Count > 0 ? " REMOVE " + string.Join(", ", quitar) : string.Empty),
-                ConditionExpression = "attribute_exists(#pk)",
-                ExpressionAttributeNames = nombres,
-                ExpressionAttributeValues = valores
+                [ClavesTabla.Pk] = item[ClavesTabla.Pk],
+                [ClavesTabla.Sk] = item[ClavesTabla.Sk]
             },
-            cancellationToken).ConfigureAwait(false);
+            "SET " + string.Join(", ", asignaciones) + (quitar.Count > 0 ? " REMOVE " + string.Join(", ", quitar) : string.Empty),
+            nombres,
+            valores);
     }
 
     public async Task<PaginaCotizaciones> ListarAsync(
@@ -310,3 +324,9 @@ internal sealed class DynamoCotizacionRepository(
             cancellationToken).ConfigureAwait(false);
     }
 }
+
+internal sealed record ActualizacionCotizacion(
+    Dictionary<string, AttributeValue> Clave,
+    string Expresion,
+    Dictionary<string, string> Nombres,
+    Dictionary<string, AttributeValue> Valores);

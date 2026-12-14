@@ -8,6 +8,9 @@ public sealed class Cotizacion
     public const int LongitudMaximaDescripcion = 2000;
     public const int LongitudMaximaCliente = 120;
 
+    /// <summary>Descripción de un borrador creado solo con imágenes (FR-008-03).</summary>
+    public const string DescripcionSoloImagenes = "Cotización creada a partir de imágenes.";
+
     private Cotizacion(
         string id,
         string propietarioId,
@@ -19,7 +22,8 @@ public sealed class Cotizacion
         DateTimeOffset creadaEn,
         DateTimeOffset? actualizadaEn,
         DateTimeOffset? archivadaEn,
-        EnlaceCompartido? compartido)
+        EnlaceCompartido? compartido,
+        int turnos)
     {
         Id = id;
         PropietarioId = propietarioId;
@@ -32,6 +36,7 @@ public sealed class Cotizacion
         ActualizadaEn = actualizadaEn;
         ArchivadaEn = archivadaEn;
         Compartido = compartido;
+        Turnos = turnos;
     }
 
     public string Id { get; }
@@ -56,6 +61,9 @@ public sealed class Cotizacion
 
     /// <summary>Enlace público activo (spec 007), o nulo si nunca se compartió o se revocó.</summary>
     public EnlaceCompartido? Compartido { get; }
+
+    /// <summary>Turnos de conversación guardados (spec 008); 0 en cotizaciones anteriores a esa spec.</summary>
+    public int Turnos { get; private set; }
 
     public bool EstaArchivada => ArchivadaEn.HasValue;
 
@@ -85,7 +93,8 @@ public sealed class Cotizacion
             creadaEn,
             null,
             null,
-            null);
+            null,
+            1);
     }
 
     public static Cotizacion Rehidratar(
@@ -99,8 +108,16 @@ public sealed class Cotizacion
         DateTimeOffset creadaEn,
         DateTimeOffset? actualizadaEn,
         DateTimeOffset? archivadaEn = null,
-        EnlaceCompartido? compartido = null) =>
-        new(id, propietarioId, estado, cliente, descripcion, partidas, totales, creadaEn, actualizadaEn, archivadaEn, compartido);
+        EnlaceCompartido? compartido = null,
+        int turnos = 0) =>
+        new(id, propietarioId, estado, cliente, descripcion, partidas, totales, creadaEn, actualizadaEn, archivadaEn, compartido, turnos);
+
+    /// <summary>Registra el número del último turno guardado (spec 008).</summary>
+    public void RegistrarTurno(int numero)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(numero, Turnos);
+        Turnos = numero;
+    }
 
     public bool PerteneceA(string propietarioId) =>
         string.Equals(PropietarioId, propietarioId, StringComparison.Ordinal);

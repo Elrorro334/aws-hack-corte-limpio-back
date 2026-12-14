@@ -20,7 +20,7 @@ public sealed class Api : Construct
     private static readonly string[] ParticionesDeUsuario = ["USR#*"];
     private static readonly string[] ParticionesPublicas = ["COMP#*"];
 
-    public Api(Construct scope, string id, ConfiguracionStack configuracion, Datos datos, Copiloto copiloto, IKey llave, Identidad identidad)
+    public Api(Construct scope, string id, ConfiguracionStack configuracion, Datos datos, Copiloto copiloto, IKey llave, Identidad identidad, Cargas cargas)
         : base(scope, id)
     {
         ArgumentNullException.ThrowIfNull(configuracion);
@@ -47,7 +47,8 @@ public sealed class Api : Construct
             Handler = "CorteLimpio.Api",
             Code = Code.FromAsset(configuracion.RutaCodigoLambda),
             MemorySize = 1024,
-            Timeout = Duration.Seconds(20),
+            // NFR-008-11: 22 s de Bedrock con imágenes más lectura de S3; menor que los 29 s de API Gateway.
+            Timeout = Duration.Seconds(28),
             ReservedConcurrentExecutions = configuracion.ConcurrenciaReservada,
             LogGroup = LogsFuncion,
             LoggingFormat = LoggingFormat.JSON,
@@ -128,8 +129,26 @@ public sealed class Api : Construct
             Actions = ["kms:Decrypt", "kms:Encrypt", "kms:GenerateDataKey", "kms:DescribeKey"],
             Resources = [llave.KeyArn]
         }));
+        Funcion.AddToRolePolicy(new PolicyStatement(new PolicyStatementProps
+        {
+            Sid = "CargasTemporalesDeImagenes",
+            Actions = ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"],
+            Resources = [cargas.Bucket.ArnForObjects(Cargas.Prefijo + "*")]
+        }));
+        Funcion.AddToRolePolicy(new PolicyStatement(new PolicyStatementProps
+        {
+            Sid = "CifrarCargasViaS3",
+            Actions = ["kms:GenerateDataKey", "kms:Decrypt"],
+            Resources = [llave.KeyArn],
+            Conditions = new Dictionary<string, object>
+            {
+                ["StringEquals"] = new Dictionary<string, object> { ["kms:ViaService"] = $"s3.{Stack.Of(this).Region}.amazonaws.com" }
+            }
+        }));
         var valores = new Dictionary<string, string>
         {
+            ["CARGAS_BUCKET"] = cargas.Bucket.BucketName,
+            ["CARGAS_KMS_KEY_ID"] = llave.KeyArn,
             ["BEDROCK_MODEL_ID"] = copiloto.ModeloId,
             ["TABLE_NAME"] = datos.Principal.TableName,
             ["CACHE_TABLE_NAME"] = datos.Cache.TableName,
@@ -366,10 +385,25 @@ public sealed class Api : Construct
             RequestModels = new Dictionary<string, IModel> { [Json] = Modelo("CambiarClienteSolicitud", ModelosSolicitud.CambiarCliente()) }
         }));
         // El cuerpo de PUT compartido es opcional; lo valida la API con límite de 1 KB (FR-007-06, 13).
+        var mensajes = cotizacion.AddResource("mensajes");
+        mensajes.AddMethod("GET", integracion, protegido);
+        mensajes.AddMethod("POST", integracion, ProtegidoCon(new MethodOptions
+        {
+            RequestValidator = validadorCuerpo,
+            RequestParameters = new Dictionary<string, bool> { ["method.request.header.Idempotency-Key"] = true },
+            RequestModels = new Dictionary<string, IModel> { [Json] = Modelo("EnviarMensajeSolicitud", ModelosSolicitud.EnviarMensaje()) }
+        }));
+
         var compartido = cotizacion.AddResource("compartido");
         compartido.AddMethod("GET", integracion, protegido);
         compartido.AddMethod("PUT", integracion, protegido);
         compartido.AddMethod("DELETE", integracion, protegido);
+
+        raiz.AddResource("cargas").AddResource("imagenes").AddMethod("POST", integracion, ProtegidoCon(new MethodOptions
+        {
+            RequestValidator = validadorCuerpo,
+            RequestModels = new Dictionary<string, IModel> { [Json] = Modelo("SolicitarCargasSolicitud", ModelosSolicitud.SolicitarCargas()) }
+        }));
 
         var perfil = raiz.AddResource("perfil");
         perfil.AddMethod("GET", integracion, protegido);

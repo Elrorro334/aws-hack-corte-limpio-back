@@ -36,7 +36,7 @@ public sealed class Copiloto : Construct
         var guardrail = new CfnGuardrail(this, "Guardrail", new CfnGuardrailProps
         {
             Name = "corte-limpio-copiloto",
-            Description = "Bloquea inyección de prompt y contenido dañino en las descripciones de cotización.",
+            Description = "Bloquea inyección de prompt y contenido dañino en descripciones, mensajes e imágenes de cotización.",
             BlockedInputMessaging = "La descripción contiene contenido no permitido.",
             BlockedOutputsMessaging = "La respuesta del copiloto fue bloqueada.",
             ContentPolicyConfig = new CfnGuardrail.ContentPolicyConfigProperty
@@ -56,7 +56,7 @@ public sealed class Copiloto : Construct
         var version = new CfnGuardrailVersion(this, "VersionGuardrail", new CfnGuardrailVersionProps
         {
             GuardrailIdentifier = guardrail.AttrGuardrailId,
-            Description = "Versión fija usada por la Lambda."
+            Description = "Versión fija usada por la Lambda: filtros de texto e imagen (spec 008)."
         });
 
         GuardrailId = guardrail.AttrGuardrailId;
@@ -87,10 +87,15 @@ public sealed class Copiloto : Construct
 
     public PolicyStatement PermisoGuardrail { get; }
 
+    /// <summary>
+    /// NFR-008-10: los filtros de contenido evalúan texto e imágenes de entrada. PROMPT_ATTACK solo admite texto.
+    /// </summary>
     private static CfnGuardrail.ContentFilterConfigProperty Filtro(string tipo, string entrada, string salida) => new()
     {
         Type = tipo,
         InputStrength = entrada,
-        OutputStrength = salida
+        OutputStrength = salida,
+        InputModalities = tipo == "PROMPT_ATTACK" ? ["TEXT"] : ["TEXT", "IMAGE"],
+        OutputModalities = ["TEXT"]
     };
 }
