@@ -1,7 +1,7 @@
 # Plan 005: Búsqueda, filtros y resumen de cotizaciones
 
 - **Spec:** [spec.md](spec.md)
-- **Estado:** Borrador
+- **Estado:** Implementado y desplegado; E2E y p95 pendientes.
 
 ## 1. Resumen técnico
 

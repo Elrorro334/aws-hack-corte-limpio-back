@@ -1,7 +1,7 @@
 # Spec 004: Mis cotizaciones (gestor e historial por usuario)
 
 - **ID:** 004-mis-cotizaciones
-- **Estado:** Borrador
+- **Estado:** Desplegada; E2E y medición p95 pendientes (T-013 y T-014).
 - **Fecha:** 2026-12-13
 - **Repos afectados:** back (dueño del contrato y de estos requisitos) · front (spec 004 de interfaz)
 

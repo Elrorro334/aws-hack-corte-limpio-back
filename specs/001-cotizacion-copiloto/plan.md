@@ -1,7 +1,7 @@
 # Plan 001: Copiloto de cotización
 
 - **Spec:** [spec.md](spec.md)
-- **Estado:** Borrador
+- **Estado:** Implementado y desplegado. Este plan describe la entrega inicial; el contrato actual es 0.8.0.
 
 ## 1. Resumen técnico
 

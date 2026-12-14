@@ -4,13 +4,9 @@
 
 ## Estado actual
 
-- Fase: arranque. Estructura documental SDD creada y spec `001-cotizacion-copiloto` activa en estado Borrador.
-- Código: fases 0 a 4 de la spec 001 implementadas (T-001 a T-020, más avances parciales de T-024, T-033 y T-038). Domain con `Result`, `Medida`, `Dinero`, catálogo, `Cotizacion` y `CalculadoraCotizacion`; Application con los cuatro casos de uso; Infrastructure con opciones validadas, ULID, repositorios DynamoDB y Bedrock Converse con la herramienta `registrar_partidas`; Api con salud, catálogo, cotizaciones, mapeo de errores, CORS y hosting Lambda. CDK con constructs `Seguridad` (llave KMS), `Datos`, `Copiloto`, `Api` e `Identidad` (T-021 a T-023, T-030); la Lambda valida el JWT de Cognito, aplica encabezados de seguridad y limita el cuerpo a 16 KB (T-034). `cdk synth` correcto y sin desplegar.
-- Calidad: 440 pruebas en verde (7 de smoke omitidas en local sin `SMOKE_BASE_URL`); cobertura de 99.4 % de líneas y 94.9 % de ramas; mutación ≥ 90 % en las cuatro capas (Domain 91.25 %, Application 99.37 %, Infrastructure 93.19 %, Api 94.05 %).
-- Spec 003 (Diseño del inicio de sesión de Cognito): Entrega A desplegada en `main` (`run 49143372483`), front T-012 (`lang=es`) integrado en `main` (PR #8), y Entrega B lista en `feature/003-estilo-login-cognito` (T-005 a T-011: `Settings` exportado de Cognito con paleta de Corte Limpio en modo claro, `logo-corte-limpio.png` como `FORM_LOGO`/`LIGHT`/`PNG`, `RecursosIncrustados`, plantilla de 195 481 bytes < 1 MB y `cdk diff` actualizando solo `ManagedLoginBranding` sin reemplazos). Pendiente T-013 (prueba manual E2E con cuenta nueva tras despliegue).
-- Fases 0 a 5 subidas a `origin/chore/estructura-base`; Cognito y JWT sin commit, pendientes de revisión del usuario.
-- También listos WAF (T-029), guardrail (T-038), idempotencia (T-037) y cuotas (T-039).
-- Spec 004 (Mis cotizaciones — gestor e historial por usuario): implementada en `feature/004-mis-cotizaciones` (T-001 a T-012, T-015, T-016). Contrato OpenAPI en `0.3.0` (aditivo), `GET /v1/cotizaciones` con paginación por cursor opaco y `Query` descendente (máx. 5 lecturas, sin `Scan`), `PUT /v1/cotizaciones/{id}/archivo` (borrado lógico idempotente, auditoría con hash de `sub` sin PII, bloqueo de edición 409 en archivadas), métodos en API Gateway con Cognito y validador, 9 pruebas smoke en `despliegue.yml`, y paleta del logo en `managed-login-settings.json` (NFR-004-16). Pendientes T-013 y T-014 en producción tras el merge y despliegue.
+- Specs `001` y `003`–`008` integradas y desplegadas. El backend publica OpenAPI 0.8.0, sincronizado por el frontend en su PR #27. RAG (002) sigue en borrador.
+- Revisión `303c313` (PR #37): edición de líneas y acabados propios y TOTP opcional desde el perfil del frontend. [Despliegue y smoke en verde](https://github.com/Elrorro334/aws-hack-corte-limpio-back/actions/runs/49360732539). Los smoke no prueban de punta a punta los flujos autenticados ni el MFA de cuentas existentes.
+- La spec 008 incluye firmas S3, borrador con imágenes y conversación de hasta 30 turnos. El dictado y el PDF residen en el frontend. Consulta [el índice de specs](specs/README.md) para los pendientes por funcionalidad.
 
 ## Entorno
 
@@ -65,12 +61,9 @@
 
 - Acceso a Anthropic Haiku 5.5 denegado en la cuenta (`AccessDeniedException`); se usa Haiku 4.5 (ADR-0010), que ya pasó una prueba manual de CA-001-01 y CA-001-02. Falta repetirla de punta a punta en T-026.
 - Spec 002: verificar que Knowledge Bases acepte Cohere Embed v4 con S3 Vectors en `us-east-2` y definir qué manuales tienen derechos de uso.
-- Confirmar el dominio final del frontend para CORS.
-- El alcance de seguridad y la mutación al 90 % aumentan el trabajo antes del 14 de diciembre; priorizar el flujo de borrador de punta a punta.
-- Preparación del despliegue hecha el 2026-12-13: bootstrap de CDK en us-east-2, stack `CorteLimpioDespliegue` desplegado, entorno `produccion` en GitHub (solo `main`, secreto `AWS_DEPLOY_ROLE_ARN` y variables con la URL de Amplify y `localhost:3000`) y `main` protegida con PR y los cinco checks de CI y CodeQL. Bedrock Haiku 4.5 autorizado en us-east-2. El primer `cdk deploy` ocurre al integrar en `main`.
-- Cuota de concurrencia de Lambda en 10: con concurrencia reservada el despliegue falla.
+- Si una cuenta previa no tenía TOTP configurado como preferido, verificar su estado tras el cambio a MFA opcional. No hay evidencia de que se hayan actualizado las preferencias de esas cuentas.
+- Quedan mediciones p95 en producción, verificaciones de guardrail con imágenes y pruebas E2E autenticadas. No se cierran solo por un despliegue verde.
 - Para ejecutar localmente con `dotnet run`, los endpoints que usan AWS necesitan credenciales (`aws login`), una tabla `corte-limpio-dev` (o `TABLE_NAME`) con la semilla, y acceso a Haiku 4.5 en `us-east-2`. Sin `COGNITO_AUTHORITY` en `Development` se usa `USUARIO_DESARROLLO`. Sin credenciales, el borrador responde 500 porque el cliente de Bedrock no se puede construir.
-- Spec 005 (Búsqueda, filtros y resumen): implementada en `feature/005-busqueda-filtros-resumen` (T-001 a T-012). Contrato 0.4.0 en `main` (PR #18). Pendientes T-013 (medición p95 con 200 cotizaciones), T-014 (E2E con el front 005) y T-015 (cierre).
 
 ## Bitácora
 

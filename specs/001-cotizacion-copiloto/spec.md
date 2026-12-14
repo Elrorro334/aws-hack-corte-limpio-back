@@ -1,7 +1,7 @@
 # Spec 001: Copiloto de cotización
 
 - **ID:** 001-cotizacion-copiloto
-- **Estado:** Borrador
+- **Estado:** Desplegada; verificaciones autenticadas pendientes. El contrato acumulado vigente es 0.8.0.
 - **Fecha:** 2026-12-12
 - **Repos afectados:** back (dueño del contrato) · front (consumidor)
 
