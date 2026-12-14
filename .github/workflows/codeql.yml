@@ -37,7 +37,31 @@ jobs:
           output: sarif-resultados
           upload: never
       - name: Omitir código generado en obj/
-        run: python3 .github/scripts/filtrar_sarif.py sarif-resultados
+        run: |
+          python3 - <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          def es_generado(resultado: dict) -> bool:
+              for ubicacion in resultado.get("locations", []):
+                  uri = ubicacion.get("physicalLocation", {}).get("artifactLocation", {}).get("uri", "")
+                  if "obj" in uri.replace("\\", "/").split("/"):
+                      return True
+              return False
+
+          archivos = list(Path("sarif-resultados").glob("*.sarif"))
+          if not archivos:
+              sys.exit("No hay archivos SARIF en sarif-resultados.")
+          for archivo in archivos:
+              sarif = json.loads(archivo.read_text(encoding="utf-8"))
+              for corrida in sarif.get("runs", []):
+                  resultados = corrida.get("results", [])
+                  conservados = [r for r in resultados if not es_generado(r)]
+                  print(f"{archivo.name}: {len(resultados) - len(conservados)} resultados en obj/ omitidos, {len(conservados)} conservados.")
+                  corrida["results"] = conservados
+              archivo.write_text(json.dumps(sarif), encoding="utf-8")
+          PY
       - uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: sarif-resultados
