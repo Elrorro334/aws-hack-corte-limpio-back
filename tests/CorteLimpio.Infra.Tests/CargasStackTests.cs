@@ -226,4 +226,19 @@ public sealed class CargasStackTests
             })
         });
     }
+
+    [Fact]
+    public void PoliticaDeRecursosDeLaLambda_SinTestInvokeYBajoElLimite()
+    {
+        var permisos = PlantillaStack.Recursos(PlantillaStack.Json, "AWS::Lambda::Permission")
+            .Select(p => p["Properties"]!.AsObject())
+            .Where(p => (string?)p["Principal"] == "apigateway.amazonaws.com")
+            .ToList();
+
+        Assert.NotEmpty(permisos);
+        Assert.DoesNotContain(permisos, p => p["SourceArn"]!.ToJsonString().Contains("test-invoke-stage", StringComparison.Ordinal));
+
+        // Cada sentencia de la política real ocupa unos 350 bytes; Lambda limita la política a 20 480.
+        Assert.True(permisos.Count * 350 < 20_480, $"{permisos.Count} permisos de API Gateway");
+    }
 }

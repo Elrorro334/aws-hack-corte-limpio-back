@@ -271,7 +271,9 @@ public sealed class Api : Construct
             RequestParameters = extra.RequestParameters
         };
 
-        var integracion = new LambdaIntegration(Funcion, new LambdaIntegrationOptions { Proxy = true });
+        // Sin permisos de "test invoke" de la consola: con un permiso por método y etapa, la política de
+        // recursos de la Lambda pasaba el límite de 20 KB al agregar las rutas de la spec 008.
+        var integracion = new LambdaIntegration(Funcion, new LambdaIntegrationOptions { Proxy = true, AllowTestInvoke = false });
         var raiz = RestApi.Root.AddResource("v1");
 
         raiz.AddResource("salud").AddMethod("GET", integracion);
