@@ -65,7 +65,7 @@ Estados: Propuesto · Aprobado · Implementado · Verificado · Retirado.
 | NFR-002-07 | Auditoría de manuales usados sin texto del usuario | 002 | Propuesto | T-007, T-008 |
 | NFR-002-08 | Cumplir los NFR transversales | 002 | Propuesto | Todas |
 
-## Spec 003 (borrador)
+## Spec 003
 
 | ID | Resumen | Spec | Estado | Tareas |
 |----|---------|------|--------|--------|

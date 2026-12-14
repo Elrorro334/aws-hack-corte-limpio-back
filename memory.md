@@ -22,7 +22,8 @@
 | Repo backend | https://github.com/Elrorro334/aws-hack-corte-limpio-back.git |
 | Repo frontend | https://github.com/Elrorro334/aws-hack-corte-limpio-front.git |
 | Rama principal | `main` (única que despliega) |
-| Rama de trabajo actual | `feature/004-mis-cotizaciones` |
+| Rama de trabajo actual | Una rama por tarea desde `main` (`tipo/NNN-desc`) |
+| URL del API | `https://x53zup7yw2.execute-api.us-east-2.amazonaws.com/api/` (`GET v1/salud` responde 200) |
 | Región AWS | `us-east-2` (US East, Ohio) |
 | Fecha de entrega | 2026-12-14 |
 
@@ -73,6 +74,7 @@
 
 ## Bitácora
 
+- 2026-12-13: Cierre de documentación. Spec 001: T-025 (URL del API publicada en Entorno y en el README; `GET v1/salud` responde 200) y T-028 (gitleaks corre en el job «Secretos, dependencias y SBOM» de cada PR y de cada despliegue). Spec 003: T-011 (PR #11 y #12 mergeados, despliegue en verde) y T-014. Siguen abiertas las tareas que necesitan una cuenta de prueba con MFA: 001 T-026, T-027 y T-041 (el smoke cubre salud y 401 sin token, falta el borrador autenticado), 003 T-013, 004 T-013 y T-014, 005 T-013 y T-014.
 - 2026-12-13: T-032 de la spec 001: `cdk-nag` 2.38.2 (AwsSolutions) aplicado en `Program.cs` sobre `CorteLimpioStack`, así que `cdk synth` falla en CI si aparece un hallazgo nuevo; la misma regla corre en `Infra.Tests`. Se probó la 3.x y se descartó por ser experimental. Siete supresiones, cada una con motivo en `ReglasNag`: `/v1/salud` público (APIG4, COG4), sin logs de ejecución del stage porque guardan cuerpos y tokens sin cifrar (APIG6), políticas de servicio de AWS para logs de API Gateway y de la Lambda (IAM4), región comodín del modelo base por el perfil de inferencia entre regiones (IAM5, acotada por regex) y plan Plus de Cognito por costo por usuario (COG8).
 - 2026-12-13: T-031 de la spec 001: construct `Observabilidad` con tema SNS cifrado con la llave KMS del stack y solo por TLS, y cinco alarmas de 5 minutos con acción SNS: 5xx del API (≥ 1), pico de 4xx (≥ 50), errores de la Lambda (≥ 1), bloqueos del WAF (≥ 20) y fallas de Bedrock (≥ 3, con filtro de métricas sobre los logs de la función). La llave permite `kms:Decrypt` y `kms:GenerateDataKey` a CloudWatch solo de la cuenta. El correo se pasa con la variable `ALERTAS_CORREO` del entorno `produccion`; sin ella, el tema queda sin suscriptores. Los logs ya estaban cifrados con retención de 7 días.
 - 2026-12-13: T-040 de la spec 001: `AuditoriaCotizacion` registra `accion=crear|editar`, id de la cotización, hash SHA-256 del `sub`, número de partidas y `solicitudId` (el `TraceIdentifier`), sin cliente, descripción, notas ni totales. Se emite después de guardar; una repetición idempotente no duplica el evento. Prueba de integración que captura los logs de `POST /borradores` y `PUT /partidas`.
