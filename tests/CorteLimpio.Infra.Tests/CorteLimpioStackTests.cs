@@ -442,7 +442,16 @@ public sealed class CorteLimpioStackTests
         Plantilla.AssertRecursoCon("AWS::ApiGateway::Model", new Dictionary<string, object>
         {
             ["Name"] = "ActualizarMaterialSolicitud",
-            ["Schema"] = Match.ObjectLike(new Dictionary<string, object> { ["additionalProperties"] = false, ["minProperties"] = 1 })
+            ["Schema"] = Match.ObjectLike(new Dictionary<string, object>
+            {
+                ["additionalProperties"] = false,
+                ["minProperties"] = 1,
+                ["properties"] = Match.ObjectLike(new Dictionary<string, object>
+                {
+                    ["linea"] = Match.ObjectLike(new Dictionary<string, object> { ["minLength"] = 1, ["maxLength"] = 40 }),
+                    ["acabado"] = Match.ObjectLike(new Dictionary<string, object> { ["minLength"] = 1, ["maxLength"] = 40 })
+                })
+            })
         });
         Plantilla.AssertRecursoCon("AWS::ApiGateway::Model", new Dictionary<string, object>
         {
@@ -472,12 +481,12 @@ public sealed class CorteLimpioStackTests
     }
 
     [Fact]
-    public void T_030_UserPool_MfaTotpObligatorioYPoliticaFuerte()
+    public void T_030_UserPool_MfaTotpOpcionalYPoliticaFuerte()
     {
         Plantilla.AssertCantidad("AWS::Cognito::UserPool", 1);
         Plantilla.AssertRecursoCon("AWS::Cognito::UserPool", new Dictionary<string, object>
         {
-            ["MfaConfiguration"] = "ON",
+            ["MfaConfiguration"] = "OPTIONAL",
             ["EnabledMfas"] = new[] { "SOFTWARE_TOKEN_MFA" },
             ["UsernameAttributes"] = new[] { "email" },
             ["AutoVerifiedAttributes"] = new[] { "email" },
@@ -509,7 +518,7 @@ public sealed class CorteLimpioStackTests
             ["GenerateSecret"] = false,
             ["AllowedOAuthFlows"] = new[] { "code" },
             ["AllowedOAuthFlowsUserPoolClient"] = true,
-            ["AllowedOAuthScopes"] = new[] { "openid", "email", "profile" },
+            ["AllowedOAuthScopes"] = new[] { "openid", "email", "profile", "aws.cognito.signin.user.admin" },
             ["CallbackURLs"] = new[] { "http://localhost:3000/api/auth/callback" },
             ["LogoutURLs"] = new[] { "http://localhost:3000/sesion-cerrada" },
             ["SupportedIdentityProviders"] = new[] { "COGNITO" },

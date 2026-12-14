@@ -86,6 +86,7 @@ public sealed class CatalogoController : ControllerBase
     [ProducesResponseType(typeof(MaterialPersonalRespuesta), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Actualizar(
         string categoria,
         string clave,
@@ -104,7 +105,11 @@ public sealed class CatalogoController : ControllerBase
                 solicitud.PrecioUnitario,
                 solicitud.Activo,
                 solicitud.Nombre,
-                HttpContext.TraceIdentifier),
+                HttpContext.TraceIdentifier)
+            {
+                Linea = solicitud.Linea,
+                Acabado = solicitud.Acabado
+            },
             cancellationToken).ConfigureAwait(false);
 
         return resultado.EsExitoso

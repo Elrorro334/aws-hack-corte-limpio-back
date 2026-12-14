@@ -29,7 +29,8 @@ public sealed class Identidad : Construct
             {
                 Email = new StandardAttribute { Required = true, Mutable = true }
             },
-            Mfa = Mfa.REQUIRED,
+            // Cada usuario decide si activa TOTP desde su perfil; quien lo activa siempre lo usa al entrar.
+            Mfa = Mfa.OPTIONAL,
             MfaSecondFactor = new MfaSecondFactor { Otp = true, Sms = false },
             PasswordPolicy = new PasswordPolicy
             {
@@ -53,7 +54,8 @@ public sealed class Identidad : Construct
             OAuth = new OAuthSettings
             {
                 Flows = new OAuthFlows { AuthorizationCodeGrant = true, ImplicitCodeGrant = false },
-                Scopes = [OAuthScope.OPENID, OAuthScope.EMAIL, OAuthScope.PROFILE],
+                // COGNITO_ADMIN permite que el usuario administre solo su propio TOTP con su token de acceso.
+                Scopes = [OAuthScope.OPENID, OAuthScope.EMAIL, OAuthScope.PROFILE, OAuthScope.COGNITO_ADMIN],
                 CallbackUrls = [.. configuracion.UrlsCallback],
                 LogoutUrls = [.. configuracion.UrlsLogout]
             },

@@ -299,6 +299,160 @@ public sealed class CatalogoPersonalHandlersTests
     }
 
     [Fact]
+    public async Task RenombrarLineaCambiaLaClaveConservaPrecioYEstadoYAudita()
+    {
+        await Crear().Handle(Perfil(), Ct);
+        await Actualizar().Handle(new ActualizarMaterialCommand("perfil", "eurovent_35_negro", 400m, false, null, null), Ct);
+        var log = new LoggerCapturado<ActualizarMaterialHandler>();
+
+        var resultado = await Actualizar(log).Handle(
+            new ActualizarMaterialCommand("perfil", "eurovent_35_negro", null, null, null, "req-7") { Linea = "Eurovent 45" }, Ct);
+
+        var material = resultado.Valor;
+        Assert.Equal("eurovent_45_negro", material.Clave);
+        Assert.Equal("Eurovent 45", material.Linea);
+        Assert.Equal("Negro", material.Acabado);
+        Assert.Equal("Línea Eurovent 45 Negro", material.Nombre);
+        Assert.Equal(400m, material.PrecioUnitario);
+        Assert.False(material.Activo);
+        Assert.Equal("propio", material.Origen);
+        var registro = Assert.Single(_capa.De(UsuarioA));
+        Assert.Equal("eurovent_45_negro", registro.Clave);
+        Assert.Equal(_reloj.Ahora, registro.ActualizadoEn);
+        Assert.Contains(log.Mensajes, m => m.Contains("accion=renombrar", StringComparison.Ordinal)
+            && m.Contains("clave=eurovent_45_negro", StringComparison.Ordinal)
+            && m.Contains("solicitudId=req-7", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task RenombrarAcabadoConNombrePrecioYActivoExplicitos()
+    {
+        await Crear().Handle(Perfil(), Ct);
+
+        var material = (await Actualizar().Handle(
+            new ActualizarMaterialCommand("perfil", "eurovent_35_negro", 380m, false, "Euro mate", null) { Acabado = "Negro mate" }, Ct)).Valor;
+
+        Assert.Equal("eurovent_35_negro_mate", material.Clave);
+        Assert.Equal("Euro mate", material.Nombre);
+        Assert.Equal("Eurovent 35", material.Linea);
+        Assert.Equal("Negro mate", material.Acabado);
+        Assert.Equal(380m, material.PrecioUnitario);
+        Assert.False(material.Activo);
+    }
+
+    [Fact]
+    public async Task RenombrarSinCambiarLaClaveSoloActualizaLosTextos()
+    {
+        await Crear().Handle(Perfil(), Ct);
+
+        var material = (await Actualizar().Handle(
+            new ActualizarMaterialCommand("perfil", "eurovent_35_negro", null, null, null, null) { Linea = " EUROVENT 35 ", Acabado = "negro" }, Ct)).Valor;
+
+        Assert.Equal("eurovent_35_negro", material.Clave);
+        Assert.Equal("EUROVENT 35", material.Linea);
+        Assert.Equal("negro", material.Acabado);
+        Assert.Equal("Línea EUROVENT 35 negro", material.Nombre);
+        Assert.Equal(365m, material.PrecioUnitario);
+        Assert.True(material.Activo);
+        Assert.Single(_capa.De(UsuarioA));
+    }
+
+    [Fact]
+    public async Task RenombrarHaciaUnaClaveOcupadaEsDuplicado()
+    {
+        await Crear().Handle(Perfil(), Ct);
+        await Crear().Handle(Perfil(acabado: "Blanco"), Ct);
+
+        var propia = await Actualizar().Handle(
+            new ActualizarMaterialCommand("perfil", "eurovent_35_negro", null, null, null, null) { Acabado = "Blanco" }, Ct);
+        await Crear().Handle(Perfil(linea: "Uno", acabado: "Natural"), Ct);
+        var deBase = await Actualizar().Handle(
+            new ActualizarMaterialCommand("perfil", "uno_natural", null, null, null, null) { Linea = "Linea 2" }, Ct);
+
+        Assert.Equal("MATERIAL_DUPLICADO", propia.Error!.Codigo);
+        Assert.Equal("MATERIAL_DUPLICADO", deBase.Error!.Codigo);
+        Assert.Equal(3, _capa.De(UsuarioA).Count);
+        Assert.Contains(_capa.De(UsuarioA), r => r.Clave == "eurovent_35_negro");
+    }
+
+    [Fact]
+    public async Task RenombrarFallaSiElRepositorioRechazaLaTransaccion()
+    {
+        await Crear().Handle(Perfil(), Ct);
+        _capa.Sembrar(UsuarioB, Propio(CategoriaMaterial.Perfil, "eurovent_45_negro", 1m));
+        _capa.RechazarRenombrado = true;
+
+        var resultado = await Actualizar().Handle(
+            new ActualizarMaterialCommand("perfil", "eurovent_35_negro", null, null, null, null) { Linea = "Eurovent 45" }, Ct);
+
+        Assert.Equal("MATERIAL_DUPLICADO", resultado.Error!.Codigo);
+        Assert.Equal("eurovent_35_negro", Assert.Single(_capa.De(UsuarioA)).Clave);
+    }
+
+    [Fact]
+    public async Task RenombrarUnMaterialBaseOUnVidrioSeRechaza()
+    {
+        await Crear().Handle(Vidrio(), Ct);
+
+        var deBase = await Actualizar().Handle(
+            new ActualizarMaterialCommand("perfil", "linea_2_natural", null, null, null, null) { Linea = "Otra" }, Ct);
+        var acabadoBase = await Actualizar().Handle(
+            new ActualizarMaterialCommand("perfil", "linea_2_natural", null, null, null, null) { Acabado = "Otro" }, Ct);
+        var vidrio = await Actualizar().Handle(
+            new ActualizarMaterialCommand("vidrio", "filtrasol_6_mm", null, null, null, null) { Linea = "Otra" }, Ct);
+
+        Assert.Equal("El nombre de un material base no se puede cambiar.", deBase.Error!.Mensaje);
+        Assert.Equal("PARAMETROS_INVALIDOS", acabadoBase.Error!.Codigo);
+        Assert.Equal("La línea y el acabado solo aplican a perfiles.", vidrio.Error!.Mensaje);
+        Assert.DoesNotContain(_capa.De(UsuarioA), r => r.Categoria == CategoriaMaterial.Perfil);
+    }
+
+    [Theory]
+    [InlineData("", "Negro")]
+    [InlineData("Eurovent", "   ")]
+    [InlineData("<script>", "Negro")]
+    [InlineData("Eurovent", "--")]
+    public async Task RenombrarConPartesInvalidasSeRechaza(string linea, string acabado)
+    {
+        await Crear().Handle(Perfil(), Ct);
+
+        var resultado = await Actualizar().Handle(
+            new ActualizarMaterialCommand("perfil", "eurovent_35_negro", null, null, null, null) { Linea = linea, Acabado = acabado }, Ct);
+
+        Assert.Equal("PARAMETROS_INVALIDOS", resultado.Error!.Codigo);
+        Assert.Equal("eurovent_35_negro", Assert.Single(_capa.De(UsuarioA)).Clave);
+    }
+
+    [Fact]
+    public async Task SoloLineaOAcabadoBastanComoCambio()
+    {
+        await Crear().Handle(Perfil(), Ct);
+
+        var soloLinea = await Actualizar().Handle(
+            new ActualizarMaterialCommand("perfil", "eurovent_35_negro", null, null, null, null) { Linea = "Eurovent 35" }, Ct);
+        var soloAcabado = await Actualizar().Handle(
+            new ActualizarMaterialCommand("perfil", "eurovent_35_negro", null, null, null, null) { Acabado = "Negro" }, Ct);
+        var nada = await Actualizar().Handle(new ActualizarMaterialCommand("perfil", "eurovent_35_negro", null, null, null, null), Ct);
+
+        Assert.True(soloLinea.EsExitoso);
+        Assert.True(soloAcabado.EsExitoso);
+        Assert.Equal("Envía al menos precioUnitario, activo, nombre, linea o acabado.", nada.Error!.Mensaje);
+    }
+
+    [Theory]
+    [InlineData("Línea 3", "Nogal", "Línea 3 Nogal")]
+    [InlineData("linea 3", "Nogal", "linea 3 Nogal")]
+    [InlineData("3", "Blanco", "Línea 3 Blanco")]
+    [InlineData("Lineal", "Blanco", "Línea Lineal Blanco")]
+    [InlineData("Española 4600", "Negro", "Línea Española 4600 Negro")]
+    public void NombrePorDefectoNoRepiteLaPalabraLinea(string linea, string acabado, string esperado) =>
+        Assert.Equal(esperado, CrearMaterialHandler.NombrePorDefecto(linea, acabado));
+
+    [Fact]
+    public void NombrePorDefectoExigeLinea() =>
+        Assert.Throws<ArgumentNullException>(() => CrearMaterialHandler.NombrePorDefecto(null!, "x"));
+
+    [Fact]
     public async Task ActualizarInexistenteEsNoEncontrado()
     {
         var resultado = await Actualizar().Handle(new ActualizarMaterialCommand("vidrio", "no_existe", 1m, null, null, null), Ct);

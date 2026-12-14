@@ -135,6 +135,12 @@ paths:
           $ref: "#/components/responses/NoAutenticado"
         "404":
           $ref: "#/components/responses/MaterialNoEncontrado"
+        "409":
+          description: MATERIAL_DUPLICADO al renombrar hacia una clave que ya existe
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "429":
           $ref: "#/components/responses/LimiteExcedido"
         "500":
@@ -1205,7 +1211,7 @@ components:
       type: object
       additionalProperties: false
       minProperties: 1
-      description: nombre solo aplica a materiales propios.
+      description: "nombre solo aplica a materiales propios. linea y acabado solo aplican a perfiles propios: renombran el perfil y, si su clave cambia, la respuesta trae la clave nueva (409 MATERIAL_DUPLICADO si ya existe)."
       properties:
         precioUnitario:
           type: number
@@ -1218,6 +1224,14 @@ components:
           type: string
           minLength: 2
           maxLength: 60
+        linea:
+          type: string
+          minLength: 1
+          maxLength: 40
+        acabado:
+          type: string
+          minLength: 1
+          maxLength: 40
     AjusteMasivoSolicitud:
       type: object
       additionalProperties: false

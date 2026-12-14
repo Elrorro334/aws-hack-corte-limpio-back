@@ -120,6 +120,29 @@ public sealed class CatalogoPersonalDynamoLocalTests(DynamoDbLocal dynamoLocal) 
     }
 
     [Fact]
+    public async Task RenombrarMueveLaClaveEnUnaTransaccionCondicional()
+    {
+        var repo = Repositorio();
+        var usuario = Usuario();
+        Assert.True(await repo.CrearAsync(usuario, Propio("eurovent_35_negro"), Ct));
+        Assert.True(await repo.CrearAsync(usuario, Propio("eurovent_35_blanco"), Ct));
+
+        Assert.True(await repo.RenombrarAsync(usuario, "eurovent_35_negro", Propio("eurovent_45_negro", 330m), Ct));
+
+        var claves = (await repo.ObtenerAsync(usuario, Ct)).Select(r => r.Clave).Order().ToList();
+        Assert.Equal(["eurovent_35_blanco", "eurovent_45_negro"], claves);
+        Assert.Equal(330m, (await repo.ObtenerAsync(usuario, Ct)).Single(r => r.Clave == "eurovent_45_negro").Precio!.Value.Monto);
+
+        Assert.False(await repo.RenombrarAsync(usuario, "eurovent_45_negro", Propio("eurovent_35_blanco", 1m), Ct));
+        Assert.False(await repo.RenombrarAsync(usuario, "no_existe", Propio("otra_clave"), Ct));
+        Assert.False(await repo.RenombrarAsync(Usuario(), "eurovent_45_negro", Propio("robada"), Ct));
+
+        var finales = await repo.ObtenerAsync(usuario, Ct);
+        Assert.Equal(2, finales.Count);
+        Assert.Equal(310m, finales.Single(r => r.Clave == "eurovent_35_blanco").Precio!.Value.Monto);
+    }
+
+    [Fact]
     public async Task LosMaterialesNoAparecenEnElListadoDeCotizaciones()
     {
         var repo = Repositorio();

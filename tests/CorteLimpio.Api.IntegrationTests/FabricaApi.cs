@@ -402,6 +402,24 @@ public sealed class CatalogoPersonalEnMemoria : ICatalogoPersonalRepository
         return Task.FromResult(borrado);
     }
 
+    public Task<bool> RenombrarAsync(string propietarioId, string claveAnterior, RegistroPersonal nuevo, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(nuevo);
+        if (!_datos.TryAdd((propietarioId, nuevo.Categoria, nuevo.Clave), nuevo))
+        {
+            return Task.FromResult(false);
+        }
+
+        if (!_datos.TryRemove((propietarioId, nuevo.Categoria, claveAnterior), out _))
+        {
+            _datos.TryRemove((propietarioId, nuevo.Categoria, nuevo.Clave), out _);
+            return Task.FromResult(false);
+        }
+
+        Escrituras++;
+        return Task.FromResult(true);
+    }
+
     public Task<IReadOnlyList<OperacionLote>> EscribirLoteAsync(
         string propietarioId,
         IReadOnlyList<OperacionLote> operaciones,

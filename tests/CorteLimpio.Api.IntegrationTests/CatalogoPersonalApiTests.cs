@@ -95,6 +95,38 @@ public sealed class CatalogoPersonalApiTests : IDisposable
     }
 
     [Fact]
+    public async Task RenombrarLineaPropiaPorPutCambiaLaClaveSoloParaSuDueno()
+    {
+        var a = Cliente();
+        using var creado = await a.PostAsJsonAsync(Materiales, new { categoria = "perfil", linea = "Eurovent 35", acabado = "negro", precioUnitario = 365.00m }, Ct);
+        Assert.Equal(HttpStatusCode.Created, creado.StatusCode);
+
+        using var renombrado = await EnviarJson(a, HttpMethod.Put, Materiales + "/perfil/eurovent_35_negro", """{"linea":"Eurovent 45","acabado":"Negro mate"}""");
+
+        Assert.Equal(HttpStatusCode.OK, renombrado.StatusCode);
+        var cuerpo = await Json(renombrado);
+        Assert.Equal("eurovent_45_negro_mate", (string?)cuerpo["clave"]);
+        Assert.Equal("Eurovent 45", (string?)cuerpo["linea"]);
+        Assert.Equal("Negro mate", (string?)cuerpo["acabado"]);
+        Assert.Equal(365.00m, (decimal)cuerpo["precioUnitario"]!);
+
+        using var personal = await a.GetAsync(Personal, Ct);
+        var claves = (await Json(personal))["materiales"]!.AsArray()
+            .Where(m => (string?)m!["origen"] == "propio").Select(m => (string?)m!["clave"]).ToList();
+        Assert.Equal(["eurovent_45_negro_mate"], claves);
+
+        var b = Cliente("usuario-b");
+        await AssertError(
+            await EnviarJson(b, HttpMethod.Put, Materiales + "/perfil/eurovent_45_negro_mate", """{"linea":"Robada"}"""),
+            HttpStatusCode.NotFound,
+            "MATERIAL_NO_ENCONTRADO");
+        await AssertError(
+            await EnviarJson(a, HttpMethod.Put, Materiales + "/perfil/linea_2_natural", """{"linea":"Otra"}"""),
+            HttpStatusCode.BadRequest,
+            "PARAMETROS_INVALIDOS");
+    }
+
+    [Fact]
     public async Task CA_006_04_LineaPropiaCotizaConSuPrecio()
     {
         var a = Cliente();

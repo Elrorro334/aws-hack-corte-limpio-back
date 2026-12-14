@@ -143,7 +143,10 @@ public sealed class CrearMaterialHandler(
 
     public static string NombrePorDefecto(string linea, string acabado)
     {
-        var nombre = $"Línea {linea} {acabado}";
+        ArgumentNullException.ThrowIfNull(linea);
+        var claveLinea = NombreMaterial.Clave(linea);
+        var yaDiceLinea = claveLinea is not null && claveLinea.StartsWith("linea_", StringComparison.Ordinal);
+        var nombre = yaDiceLinea ? $"{linea} {acabado}" : $"Línea {linea} {acabado}";
         return nombre[..Math.Min(nombre.Length, NombreMaterial.LongitudMaximaNombre)].TrimEnd();
     }
 }
