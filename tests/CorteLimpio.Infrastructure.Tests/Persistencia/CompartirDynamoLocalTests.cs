@@ -53,7 +53,7 @@ public sealed class CompartirDynamoLocalTests(DynamoDbLocal dynamoLocal) : IClas
             dynamoLocal.Tabla,
             new Dictionary<string, AttributeValue> { ["PK"] = new() { S = pk }, ["SK"] = new() { S = sk } },
             true,
-            Ct)).Item;
+            Ct)).Item ?? [];
 
     [Fact]
     public async Task Perfil_SeGuardaReemplazaYSoloLoLeeSuDueno()

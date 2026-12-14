@@ -248,12 +248,9 @@ internal sealed partial class DynamoCompartidoRepository(
     {
         try
         {
-            foreach (var item in items)
+            foreach (var update in items.Where(i => i.Update is not null).Select(i => i.Update))
             {
-                if (item.Update is { } update)
-                {
-                    update.ExpressionAttributeNames = SoloUsados(update.ExpressionAttributeNames, update.UpdateExpression, update.ConditionExpression);
-                }
+                update.ExpressionAttributeNames = SoloUsados(update.ExpressionAttributeNames, update.UpdateExpression, update.ConditionExpression);
             }
 
             await dynamo.TransactWriteItemsAsync(new TransactWriteItemsRequest { TransactItems = items }, cancellationToken)

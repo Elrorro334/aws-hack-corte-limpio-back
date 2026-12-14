@@ -112,34 +112,24 @@ public sealed class SaludSmokeTests
 
         using var cliente = Cliente();
         var ruta = new Uri("v1/publico/cotizaciones/" + new string('A', 43), UriKind.Relative);
-        HttpResponseMessage? respuesta = null;
-        try
+        for (var intento = 1; intento < IntentosPropagacion; intento++)
         {
-            for (var intento = 0; intento < IntentosPropagacion; intento++)
+            using var previa = await cliente.GetAsync(ruta, TestContext.Current.CancellationToken);
+            if (previa.StatusCode != HttpStatusCode.Forbidden)
             {
-                if (intento > 0)
-                {
-                    await Task.Delay(EsperaPropagacion, TestContext.Current.CancellationToken);
-                }
-
-                respuesta?.Dispose();
-                respuesta = await cliente.GetAsync(ruta, TestContext.Current.CancellationToken);
-                if (respuesta.StatusCode != HttpStatusCode.Forbidden)
-                {
-                    break;
-                }
+                break;
             }
 
-            var cuerpo = await respuesta!.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-            Assert.Equal(HttpStatusCode.NotFound, respuesta.StatusCode);
-            Assert.Contains("ENLACE_NO_DISPONIBLE", cuerpo, StringComparison.Ordinal);
-            Assert.Equal("noindex, nofollow, noarchive", respuesta.Headers.GetValues("X-Robots-Tag").Single());
-            Assert.Equal("no-referrer", respuesta.Headers.GetValues("Referrer-Policy").Single());
+            await Task.Delay(EsperaPropagacion, TestContext.Current.CancellationToken);
         }
-        finally
-        {
-            respuesta?.Dispose();
-        }
+
+        using var respuesta = await cliente.GetAsync(ruta, TestContext.Current.CancellationToken);
+        var cuerpo = await respuesta.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NotFound, respuesta.StatusCode);
+        Assert.Contains("ENLACE_NO_DISPONIBLE", cuerpo, StringComparison.Ordinal);
+        Assert.Equal("noindex, nofollow, noarchive", respuesta.Headers.GetValues("X-Robots-Tag").Single());
+        Assert.Equal("no-referrer", respuesta.Headers.GetValues("Referrer-Policy").Single());
     }
 
     [Fact]
