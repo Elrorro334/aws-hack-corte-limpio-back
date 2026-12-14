@@ -4,6 +4,7 @@ namespace CorteLimpio.Infra.Constructos;
 
 internal static class ModelosSolicitud
 {
+    private const string Imagenes = "imagenes";
     private const string PatronFecha = "^[0-9]{4}-[0-9]{2}-[0-9]{2}$";
 
     private static readonly string[] TiposPieza = ["ventana_corrediza", "ventana_fija", "puerta_abatible", "cancel_bano", "vitrina"];
@@ -19,7 +20,7 @@ internal static class ModelosSolicitud
             // Spec 008: vacía solo cuando trae imágenes; la regla completa la aplica la aplicación.
             ["descripcion"] = new JsonSchema { Type = JsonSchemaType.STRING, MinLength = 0, MaxLength = 2000 },
             ["cliente"] = new JsonSchema { Type = JsonSchemaType.STRING, MaxLength = 120 },
-            ["imagenes"] = IdsCarga()
+            [Imagenes] = IdsCarga()
         }
     };
 
@@ -40,7 +41,7 @@ internal static class ModelosSolicitud
         Properties = new Dictionary<string, IJsonSchema>
         {
             ["texto"] = new JsonSchema { Type = JsonSchemaType.STRING, MaxLength = 2000 },
-            ["imagenes"] = IdsCarga()
+            [Imagenes] = IdsCarga()
         }
     };
 
@@ -48,11 +49,11 @@ internal static class ModelosSolicitud
     {
         Schema = JsonSchemaVersion.DRAFT4,
         Type = JsonSchemaType.OBJECT,
-        Required = ["imagenes"],
+        Required = [Imagenes],
         AdditionalProperties = false,
         Properties = new Dictionary<string, IJsonSchema>
         {
-            ["imagenes"] = new JsonSchema
+            [Imagenes] = new JsonSchema
             {
                 Type = JsonSchemaType.ARRAY,
                 MinItems = 1,

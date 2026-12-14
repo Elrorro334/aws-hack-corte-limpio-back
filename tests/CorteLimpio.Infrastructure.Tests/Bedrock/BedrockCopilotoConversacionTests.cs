@@ -298,7 +298,7 @@ public sealed class BedrockCopilotoConversacionTests
     };
 
     [Theory]
-    [MemberData(nameof(ErroresDefinitivos))]
+    [MemberData(nameof(ErroresDefinitivos), DisableDiscoveryEnumeration = true)]
     public async Task ErrorDefinitivo_NoReintenta(Exception error)
     {
         _bedrock.ConverseAsync(Arg.Any<ConverseRequest>(), Arg.Any<CancellationToken>()).ThrowsAsync(error);

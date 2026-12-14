@@ -43,32 +43,17 @@ internal sealed partial class BedrockCopilotoConversacion(
 
         for (var intento = 1; intento <= Intentos; intento++)
         {
-            var inicio = Stopwatch.GetTimestamp();
-            ConverseResponse respuesta;
-            try
+            var (respuesta, reintentar, latencia) = await InvocarAsync(solicitud, intento, combinado.Token, cancellationToken).ConfigureAwait(false);
+            if (respuesta is null)
             {
-                respuesta = await bedrock.ConverseAsync(solicitud, combinado.Token).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
-            {
-                var latenciaTiempo = Latencia(inicio);
-                LogResultado(intento, latenciaTiempo, "timeout", null, null);
-                break;
-            }
-            catch (Exception ex) when (ex is AmazonServiceException or AmazonClientException or HttpRequestException)
-            {
-                var latenciaFalla = Latencia(inicio);
-                var codigo = (ex as AmazonServiceException)?.ErrorCode ?? ex.GetType().Name;
-                LogFalla(intento, latenciaFalla, codigo);
-                if (ex is ValidationException or AccessDeniedException or ResourceNotFoundException)
+                if (reintentar)
                 {
-                    break;
+                    continue;
                 }
 
-                continue;
+                break;
             }
 
-            var latencia = Latencia(inicio);
             var tokensEntrada = respuesta.Usage?.InputTokens;
             var tokensSalida = respuesta.Usage?.OutputTokens;
             if (respuesta.StopReason == StopReason.Guardrail_intervened)
@@ -78,19 +63,7 @@ internal sealed partial class BedrockCopilotoConversacion(
             }
 
             var uso = respuesta.Output?.Message?.Content?.FirstOrDefault(b => b.ToolUse?.Name == PromptConversacion.NombreHerramienta)?.ToolUse;
-            InterpretacionCambios? valida = null;
-            string? error = null;
-            if (uso is not null)
-            {
-                valida = InterpreteCambios.Interpretar(ConversorDocumento.AJson(uso.Input), out error);
-                if (valida is not null && contexto.Validar(valida.Cambios) is { } motivo)
-                {
-                    error = motivo;
-                    valida = null;
-                }
-            }
-
-            if (valida is not null)
+            if (Interpretar(uso, contexto, out var error) is { } valida)
             {
                 LogResultado(intento, latencia, "ok", tokensEntrada, tokensSalida);
                 return new SalidaTurno(valida.Respuesta, valida.Cambios, tokensEntrada, tokensSalida);
@@ -107,6 +80,55 @@ internal sealed partial class BedrockCopilotoConversacion(
         }
 
         return ErroresAplicacion.CopilotoNoDisponible;
+    }
+
+    /// <summary>
+    /// Llama a Bedrock una vez. Sin respuesta indica si vale la pena reintentar: no tras el tiempo agotado ni
+    /// ante errores definitivos (validación, acceso, recurso inexistente).
+    /// </summary>
+    private async Task<(ConverseResponse? Respuesta, bool Reintentar, double Latencia)> InvocarAsync(
+        ConverseRequest solicitud,
+        int intento,
+        CancellationToken token,
+        CancellationToken externo)
+    {
+        var inicio = Stopwatch.GetTimestamp();
+        try
+        {
+            var respuesta = await bedrock.ConverseAsync(solicitud, token).ConfigureAwait(false);
+            return (respuesta, false, Latencia(inicio));
+        }
+        catch (OperationCanceledException) when (!externo.IsCancellationRequested)
+        {
+            var latenciaTiempo = Latencia(inicio);
+            LogResultado(intento, latenciaTiempo, "timeout", null, null);
+            return (null, false, 0);
+        }
+        catch (Exception ex) when (ex is AmazonServiceException or AmazonClientException or HttpRequestException)
+        {
+            var codigo = (ex as AmazonServiceException)?.ErrorCode ?? ex.GetType().Name;
+            var latenciaFalla = Latencia(inicio);
+            LogFalla(intento, latenciaFalla, codigo);
+            return (null, ex is not (ValidationException or AccessDeniedException or ResourceNotFoundException), 0);
+        }
+    }
+
+    private static InterpretacionCambios? Interpretar(ToolUseBlock? uso, ContextoTurno contexto, out string? error)
+    {
+        error = null;
+        if (uso is null)
+        {
+            return null;
+        }
+
+        var valida = InterpreteCambios.Interpretar(ConversorDocumento.AJson(uso.Input), out error);
+        if (valida is not null && contexto.Validar(valida.Cambios) is { } motivo)
+        {
+            error = motivo;
+            return null;
+        }
+
+        return valida;
     }
 
     /// <summary>Devuelve al modelo su intento con el error para que lo corrija (FR-008-08).</summary>

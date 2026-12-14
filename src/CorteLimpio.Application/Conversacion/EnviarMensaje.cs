@@ -22,17 +22,21 @@ public sealed record EnviarMensajeCommand(
     string? ClaveIdempotencia = null,
     string? SolicitudId = null) : ICommand<ResultadoMensajeDto>;
 
+/// <summary>Lo que el turno necesita para recalcular la cotización: catálogo, IVA, ids y hora.</summary>
+public sealed record RecalculoTurno(
+    ICatalogoEfectivo CatalogoEfectivo,
+    IParametrosCotizacion Parametros,
+    IGeneradorId GeneradorId,
+    IReloj Reloj);
+
 /// <summary>Un turno de conversación sobre una cotización (FR-008-05 a 15).</summary>
 public sealed class EnviarMensajeHandler(
     ICopilotoConversacion copiloto,
-    ICatalogoEfectivo catalogoEfectivo,
+    RecalculoTurno recalculo,
     ICotizacionRepository cotizaciones,
     IConversacionRepository conversaciones,
     ImagenesTurno imagenes,
-    IGeneradorId generadorId,
-    IReloj reloj,
     IUsuarioActual usuarioActual,
-    IParametrosCotizacion parametros,
     ILogger<EnviarMensajeHandler>? logger = null) : ICommandHandler<EnviarMensajeCommand, ResultadoMensajeDto>
 {
     public async Task<Result<ResultadoMensajeDto>> Handle(EnviarMensajeCommand command, CancellationToken cancellationToken)
@@ -110,7 +114,7 @@ public sealed class EnviarMensajeHandler(
         var historial = HistorialConversacion.Completar(
             cotizacion,
             await conversaciones.ListarAsync(usuario, cotizacion.Id, cancellationToken).ConfigureAwait(false));
-        var catalogo = (await catalogoEfectivo.ObtenerAsync(cancellationToken).ConfigureAwait(false)).Efectivo;
+        var catalogo = (await recalculo.CatalogoEfectivo.ObtenerAsync(cancellationToken).ConfigureAwait(false)).Efectivo;
         var actuales = cotizacion.Partidas;
         var texto = command.Texto?.Trim() ?? string.Empty;
 
@@ -132,13 +136,13 @@ public sealed class EnviarMensajeHandler(
         var cambiadas = !salida.Valor.Cambios.EstaVacio;
         if (cambiadas)
         {
-            var aplicados = AplicadorCambios.Aplicar(actuales, salida.Valor.Cambios, catalogo, parametros.IvaTasa, generadorId.Nuevo);
+            var aplicados = AplicadorCambios.Aplicar(actuales, salida.Valor.Cambios, catalogo, recalculo.Parametros.IvaTasa, recalculo.GeneradorId.Nuevo);
             if (aplicados.EsFallido)
             {
                 return ErroresAplicacion.CopilotoNoDisponible;
             }
 
-            var reemplazo = cotizacion.ReemplazarPartidas(aplicados.Valor.Partidas, aplicados.Valor.Totales, reloj.Ahora);
+            var reemplazo = cotizacion.ReemplazarPartidas(aplicados.Valor.Partidas, aplicados.Valor.Totales, recalculo.Reloj.Ahora);
             if (reemplazo.EsFallido)
             {
                 return reemplazo.Error!;
@@ -148,7 +152,7 @@ public sealed class EnviarMensajeHandler(
         }
 
         var leidos = cotizacion.Turnos;
-        var turno = new Turno(ReglasConversacion.SiguienteTurno(leidos), texto, ids.Count, salida.Valor.Respuesta, resumen, reloj.Ahora)
+        var turno = new Turno(ReglasConversacion.SiguienteTurno(leidos), texto, ids.Count, salida.Valor.Respuesta, resumen, recalculo.Reloj.Ahora)
         {
             TokensEntrada = salida.Valor.TokensEntrada,
             TokensSalida = salida.Valor.TokensSalida
