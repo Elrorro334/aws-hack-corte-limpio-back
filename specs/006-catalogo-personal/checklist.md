@@ -32,6 +32,8 @@
 
 ## Evidencia
 
+Validación manual acotada en producción por el dueño del proyecto (2026-12-14): catálogo separado por cuenta. No acredita la medición p95 ni el E2E completo de todas las operaciones.
+
 | Medición | Resultado | Fecha |
 |----------|-----------|-------|
 | p95 `GET /v1/catalogo` (200 propios, 30 ajustes, 20 solicitudes) | Pendiente | — |

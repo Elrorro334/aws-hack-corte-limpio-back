@@ -32,3 +32,4 @@ Reglas:
 | [0012](0012-catalogo-personal-por-usuario.md) | Catálogo personal como capa sobre el catálogo base | Propuesto | 2026-12-13 |
 | [0013](0013-enlace-publico-y-pdf.md) | Enlace público con instantánea y PDF generado en el front | Propuesto | 2026-12-13 |
 | [0014](0014-conversacion-multimodal-y-cargas-s3.md) | Conversación por operaciones e imágenes por carga prefirmada a S3 | Aceptado | 2026-12-14 |
+| [0015](0015-mfa-totp-opcional.md) | MFA TOTP opcional y autogestionado | Aceptado; reemplaza parcialmente 0003 | 2026-12-14 |

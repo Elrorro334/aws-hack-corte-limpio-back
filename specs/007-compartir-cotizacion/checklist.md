@@ -33,6 +33,8 @@
 
 ## Evidencia
 
+Validación manual acotada en producción por el dueño del proyecto (2026-12-14): compartir por WhatsApp y vista pública. No acredita descarga real del PDF, prueba móvil, E2E completo ni medición p95.
+
 | Medición | Resultado | Fecha |
 |----------|-----------|-------|
 | p95 `GET /v1/publico/cotizaciones/{token}` (20 solicitudes) | Pendiente | — |

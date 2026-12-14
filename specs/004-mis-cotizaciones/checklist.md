@@ -18,6 +18,7 @@
 - [x] El prompt aprobado y su versión no cambiaron.
 - [x] El smoke nuevo envía `User-Agent` y espera 401.
 - [ ] Prueba de punta a punta con cuentas reales en producción (T-013); el backend ya está desplegado.
+- [x] Validación manual acotada en producción por el dueño del proyecto (2026-12-14): historial con dos cuentas. Esto no cierra el T-013 completo ni el smoke autenticado.
 
 ## Definition of Done (DoD)
 
