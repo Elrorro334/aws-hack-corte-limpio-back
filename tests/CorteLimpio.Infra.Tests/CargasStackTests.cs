@@ -228,17 +228,17 @@ public sealed class CargasStackTests
     }
 
     [Fact]
-    public void PoliticaDeRecursosDeLaLambda_SinTestInvokeYBajoElLimite()
+    public void PoliticaDeRecursosDeLaLambda_UnSoloPermisoAcotadoALaEtapa()
     {
-        var permisos = PlantillaStack.Recursos(PlantillaStack.Json, "AWS::Lambda::Permission")
-            .Select(p => p["Properties"]!.AsObject())
-            .Where(p => (string?)p["Principal"] == "apigateway.amazonaws.com")
-            .ToList();
+        var permiso = Assert.Single(
+            PlantillaStack.Recursos(PlantillaStack.Json, "AWS::Lambda::Permission")
+                .Select(p => p["Properties"]!.AsObject()),
+            p => (string?)p["Principal"] == "apigateway.amazonaws.com");
 
-        Assert.NotEmpty(permisos);
-        Assert.DoesNotContain(permisos, p => p["SourceArn"]!.ToJsonString().Contains("test-invoke-stage", StringComparison.Ordinal));
-
-        // Cada sentencia de la política real ocupa unos 435 bytes (48 sumaron 20 864); Lambda limita la política a 20 480.
-        Assert.True(permisos.Count * 450 < 20_480, $"{permisos.Count} permisos de API Gateway");
+        Assert.Equal("lambda:InvokeFunction", (string?)permiso["Action"]);
+        var origen = permiso["SourceArn"]!.ToJsonString();
+        Assert.Contains("execute-api", origen, StringComparison.Ordinal);
+        Assert.Contains("/api/*/*", origen, StringComparison.Ordinal);
+        Assert.DoesNotContain("test-invoke-stage", origen, StringComparison.Ordinal);
     }
 }
