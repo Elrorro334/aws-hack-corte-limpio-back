@@ -63,6 +63,7 @@ jobs:
           LOGOUT_URLS: ${{ vars.LOGOUT_URLS }}
           COGNITO_DOMAIN_PREFIX: ${{ vars.COGNITO_DOMAIN_PREFIX }}
           RESERVED_CONCURRENCY: ${{ vars.RESERVED_CONCURRENCY }}
+          ALERTAS_CORREO: ${{ vars.ALERTAS_CORREO }}
         run: |
           set -euo pipefail
           for requerida in CORS_ORIGINS CALLBACK_URLS LOGOUT_URLS COGNITO_DOMAIN_PREFIX; do
@@ -76,7 +77,8 @@ jobs:
             -c callbackUrls="$CALLBACK_URLS" \
             -c logoutUrls="$LOGOUT_URLS" \
             -c cognitoDomainPrefix="$COGNITO_DOMAIN_PREFIX" \
-            -c reservedConcurrency="${RESERVED_CONCURRENCY:-0}"
+            -c reservedConcurrency="${RESERVED_CONCURRENCY:-0}" \
+            -c alertasCorreo="${ALERTAS_CORREO:-}"
       - name: Salidas del stack
         id: salidas
         run: |
