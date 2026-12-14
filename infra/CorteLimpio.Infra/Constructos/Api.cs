@@ -30,7 +30,7 @@ public sealed class Api : Construct
             throw new ArgumentException("Se requiere al menos un origen CORS.", nameof(configuracion));
         }
 
-        var logsFuncion = new LogGroup(this, "LogsFuncion", new LogGroupProps
+        LogsFuncion = new LogGroup(this, "LogsFuncion", new LogGroupProps
         {
             Retention = RetentionDays.ONE_WEEK,
             EncryptionKey = llave,
@@ -46,7 +46,7 @@ public sealed class Api : Construct
             MemorySize = 1024,
             Timeout = Duration.Seconds(20),
             ReservedConcurrentExecutions = configuracion.ConcurrenciaReservada,
-            LogGroup = logsFuncion,
+            LogGroup = LogsFuncion,
             LoggingFormat = LoggingFormat.JSON,
             Description = "Corte Limpio: API de cotización",
             Environment = new Dictionary<string, string>
@@ -340,6 +340,8 @@ public sealed class Api : Construct
 
     private static string Plantilla(string codigo, string mensaje) =>
         $$"""{"codigo":"{{codigo}}","mensaje":"{{mensaje}}","solicitudId":"$context.requestId"}""";
+
+    public LogGroup LogsFuncion { get; }
 
     public Function Funcion { get; }
 

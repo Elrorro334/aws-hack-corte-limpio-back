@@ -19,6 +19,7 @@ public sealed class CorteLimpioStack : Stack
         Identidad = new Identidad(this, "Identidad", configuracion);
         Api = new Api(this, "Api", configuracion, Datos, copiloto, seguridad.Llave, Identidad);
         Firewall = new Firewall(this, "Firewall", Api.RestApi);
+        Observabilidad = new Observabilidad(this, "Observabilidad", Api, Firewall, seguridad.Llave, configuracion.CorreoAlertas);
 
         _ = new CfnOutput(this, "ApiUrl", new CfnOutputProps { Value = Api.RestApi.Url, Description = "URL base del API" });
         _ = new CfnOutput(this, "TablaPrincipal", new CfnOutputProps { Value = Datos.Principal.TableName });
@@ -35,4 +36,6 @@ public sealed class CorteLimpioStack : Stack
     public Api Api { get; }
 
     public Firewall Firewall { get; }
+
+    public Observabilidad Observabilidad { get; }
 }

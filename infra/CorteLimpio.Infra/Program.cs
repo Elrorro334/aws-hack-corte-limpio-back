@@ -11,11 +11,12 @@ var entorno = new Amazon.CDK.Environment
     Region = "us-east-2"
 };
 
-_ = new CorteLimpioStack(app, "CorteLimpioStack", new StackProps
+var principal = new CorteLimpioStack(app, "CorteLimpioStack", new StackProps
 {
     Env = entorno,
     Description = "Corte Limpio: copiloto de cotización serverless"
 }, ContextoCdk.Configuracion(Contexto));
+ReglasNag.Aplicar(principal);
 
 _ = new DespliegueStack(app, "CorteLimpioDespliegue", new StackProps
 {
