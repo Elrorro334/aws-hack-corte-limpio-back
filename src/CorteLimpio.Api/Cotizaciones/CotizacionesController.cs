@@ -144,7 +144,7 @@ public sealed class CotizacionesController : ControllerBase
         ArgumentNullException.ThrowIfNull(handler);
 
         var resultado = await handler
-            .Handle(new GenerarBorradorCommand(solicitud.Descripcion, solicitud.Cliente, claveIdempotencia), cancellationToken)
+            .Handle(new GenerarBorradorCommand(solicitud.Descripcion, solicitud.Cliente, claveIdempotencia, HttpContext.TraceIdentifier), cancellationToken)
             .ConfigureAwait(false);
 
         return resultado.EsExitoso
@@ -183,7 +183,7 @@ public sealed class CotizacionesController : ControllerBase
         ArgumentNullException.ThrowIfNull(handler);
 
         var resultado = await handler
-            .Handle(new ActualizarPartidasCommand(id, solicitud.Partidas), cancellationToken)
+            .Handle(new ActualizarPartidasCommand(id, solicitud.Partidas, HttpContext.TraceIdentifier), cancellationToken)
             .ConfigureAwait(false);
 
         return resultado.EsExitoso ? Ok(resultado.Valor) : HttpContext.Problema(resultado.Error!);
