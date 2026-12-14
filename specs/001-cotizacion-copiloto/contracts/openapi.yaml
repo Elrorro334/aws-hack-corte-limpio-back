@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
   title: Corte Limpio API
-  version: 0.4.0
-  description: Contrato del flujo de cotización asistida (spec 001) y gestor de cotizaciones por usuario (spec 004) y búsqueda, filtros y resumen (spec 005). El backend es dueño de este contrato.
+  version: 0.6.0
+  description: Contrato del flujo de cotización asistida (spec 001), gestor de cotizaciones por usuario (spec 004), búsqueda, filtros y resumen (spec 005) y catálogo personal (spec 006). El backend es dueño de este contrato.
 servers:
   - url: "{apiBaseUrl}"
     variables:
@@ -33,10 +33,11 @@ paths:
     get:
       tags: [Catalogo]
       operationId: obtenerCatalogo
-      summary: Materiales y precios vigentes
+      summary: Catálogo efectivo del usuario (base + ajustes + propios activos)
+      description: Mismo esquema que antes de la spec 006. Responde con Cache-Control private, no-store.
       responses:
         "200":
-          description: Catálogo vigente
+          description: Catálogo efectivo del usuario
           content:
             application/json:
               schema:
@@ -47,6 +48,152 @@ paths:
           $ref: "#/components/responses/LimiteExcedido"
         "500":
           $ref: "#/components/responses/ErrorInterno"
+  /v1/catalogo/personal:
+    get:
+      tags: [Catalogo]
+      operationId: obtenerCatalogoPersonal
+      summary: Vista de administración del catálogo personal
+      responses:
+        "200":
+          description: Materiales base y propios con origen, estado y límites
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogoPersonal"
+        "401":
+          $ref: "#/components/responses/NoAutenticado"
+        "429":
+          $ref: "#/components/responses/LimiteExcedido"
+        "500":
+          $ref: "#/components/responses/ErrorInterno"
+  /v1/catalogo/materiales:
+    post:
+      tags: [Catalogo]
+      operationId: crearMaterial
+      summary: Crea un vidrio o perfil propio
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CrearMaterialSolicitud"
+      responses:
+        "201":
+          description: Material creado
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MaterialPersonal"
+        "400":
+          description: PARAMETROS_INVALIDOS o CATEGORIA_NO_PERMITIDA
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/NoAutenticado"
+        "409":
+          description: MATERIAL_DUPLICADO o LIMITE_MATERIALES
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          $ref: "#/components/responses/LimiteExcedido"
+        "500":
+          $ref: "#/components/responses/ErrorInterno"
+  /v1/catalogo/materiales/{categoria}/{clave}:
+    parameters:
+      - $ref: "#/components/parameters/CategoriaMaterial"
+      - $ref: "#/components/parameters/ClaveMaterial"
+    put:
+      tags: [Catalogo]
+      operationId: actualizarMaterial
+      summary: Ajusta un material base o actualiza un propio
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ActualizarMaterialSolicitud"
+      responses:
+        "200":
+          description: Material actualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MaterialPersonal"
+        "400":
+          $ref: "#/components/responses/ParametrosInvalidos"
+        "401":
+          $ref: "#/components/responses/NoAutenticado"
+        "404":
+          $ref: "#/components/responses/MaterialNoEncontrado"
+        "429":
+          $ref: "#/components/responses/LimiteExcedido"
+        "500":
+          $ref: "#/components/responses/ErrorInterno"
+    delete:
+      tags: [Catalogo]
+      operationId: borrarMaterial
+      summary: Borra un propio o quita el ajuste de un base
+      responses:
+        "204":
+          description: Borrado o ajuste quitado
+        "400":
+          $ref: "#/components/responses/ParametrosInvalidos"
+        "401":
+          $ref: "#/components/responses/NoAutenticado"
+        "404":
+          $ref: "#/components/responses/MaterialNoEncontrado"
+        "429":
+          $ref: "#/components/responses/LimiteExcedido"
+        "500":
+          $ref: "#/components/responses/ErrorInterno"
+  /v1/catalogo/ajustes-masivos:
+    post:
+      tags: [Catalogo]
+      operationId: aplicarAjusteMasivo
+      summary: Sube o baja por porcentaje los precios activos de una categoría
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AjusteMasivoSolicitud"
+      responses:
+        "200":
+          description: Ajuste aplicado (o resultado original si la clave se repite)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AjusteMasivoResultado"
+        "400":
+          $ref: "#/components/responses/ParametrosInvalidos"
+        "401":
+          $ref: "#/components/responses/NoAutenticado"
+        "409":
+          description: IDEMPOTENCIA_EN_CONFLICTO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          $ref: "#/components/responses/LimiteExcedido"
+        "500":
+          $ref: "#/components/responses/ErrorInterno"
+        "503":
+          description: CATALOGO_NO_DISPONIBLE; no se cambió ningún precio
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /v1/cotizaciones:
     get:
       tags: [Cotizaciones]
@@ -291,6 +438,20 @@ components:
         type: string
         format: uuid
       description: Clave única por intento de creación. Se respeta durante 24 horas por usuario.
+    CategoriaMaterial:
+      name: categoria
+      in: path
+      required: true
+      schema:
+        type: string
+        enum: [vidrio, perfil, mano_obra]
+    ClaveMaterial:
+      name: clave
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: "^[a-z0-9_]{1,80}$"
     CotizacionId:
       name: id
       in: path
@@ -358,6 +519,15 @@ components:
           example:
             codigo: COTIZACION_NO_ENCONTRADA
             mensaje: No existe una cotización con ese identificador.
+    MaterialNoEncontrado:
+      description: El material no existe en el catálogo del usuario o es base sin ajuste
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            codigo: MATERIAL_NO_ENCONTRADO
+            mensaje: No encontramos ese material en tu catálogo.
     CopilotoNoDisponible:
       description: El copiloto no pudo interpretar la solicitud
       content:
@@ -674,6 +844,135 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Material"
+    CrearMaterialSolicitud:
+      type: object
+      additionalProperties: false
+      required: [categoria, precioUnitario]
+      description: "vidrio exige nombre; perfil exige linea y acabado (nombre opcional); mano_obra responde 400 CATEGORIA_NO_PERMITIDA. Textos con el conjunto ^[\\p{L}\\p{N} .,/()\"+×x-]+$."
+      properties:
+        categoria:
+          type: string
+          enum: [vidrio, perfil, mano_obra]
+        nombre:
+          type: string
+          minLength: 2
+          maxLength: 60
+        linea:
+          type: string
+          minLength: 1
+          maxLength: 40
+        acabado:
+          type: string
+          minLength: 1
+          maxLength: 40
+        precioUnitario:
+          type: number
+          minimum: 0.01
+          maximum: 999999.99
+          multipleOf: 0.01
+    ActualizarMaterialSolicitud:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      description: nombre solo aplica a materiales propios.
+      properties:
+        precioUnitario:
+          type: number
+          minimum: 0.01
+          maximum: 999999.99
+          multipleOf: 0.01
+        activo:
+          type: boolean
+        nombre:
+          type: string
+          minLength: 2
+          maxLength: 60
+    AjusteMasivoSolicitud:
+      type: object
+      additionalProperties: false
+      required: [categoria, porcentaje]
+      properties:
+        categoria:
+          type: string
+          enum: [vidrio, perfil, mano_obra]
+        porcentaje:
+          type: number
+          minimum: -50
+          maximum: 100
+          multipleOf: 0.01
+          not:
+            const: 0
+    AjusteMasivoResultado:
+      type: object
+      additionalProperties: false
+      required: [categoria, porcentaje, actualizados]
+      properties:
+        categoria:
+          type: string
+          enum: [vidrio, perfil, mano_obra]
+        porcentaje:
+          type: number
+        actualizados:
+          type: integer
+          minimum: 0
+    MaterialPersonal:
+      type: object
+      additionalProperties: false
+      required: [clave, nombre, categoria, unidad, precioUnitario, moneda, origen, activo]
+      properties:
+        clave:
+          type: string
+        nombre:
+          type: string
+        categoria:
+          type: string
+          enum: [vidrio, perfil, mano_obra]
+        unidad:
+          type: string
+          enum: [m2, ml, pieza]
+        precioUnitario:
+          type: number
+        moneda:
+          type: string
+          enum: [MXN]
+        origen:
+          type: string
+          enum: [base, ajustado, propio]
+        activo:
+          type: boolean
+        precioBase:
+          type: number
+          description: Solo con origen ajustado.
+        linea:
+          type: string
+          description: Solo perfiles propios.
+        acabado:
+          type: string
+          description: Solo perfiles propios.
+        actualizadoEn:
+          type: string
+          format: date-time
+          description: Solo ajustados y propios.
+    CatalogoPersonal:
+      type: object
+      additionalProperties: false
+      required: [materiales, limites]
+      properties:
+        materiales:
+          type: array
+          items:
+            $ref: "#/components/schemas/MaterialPersonal"
+        limites:
+          type: object
+          additionalProperties: false
+          required: [propios, maximoPropios]
+          properties:
+            propios:
+              type: integer
+              minimum: 0
+            maximoPropios:
+              type: integer
+              const: 200
     Error:
       type: object
       required: [codigo, mensaje]
@@ -691,6 +990,11 @@ components:
             - LIMITE_EXCEDIDO
             - IDEMPOTENCIA_EN_CONFLICTO
             - PARAMETROS_INVALIDOS
+            - CATEGORIA_NO_PERMITIDA
+            - MATERIAL_DUPLICADO
+            - LIMITE_MATERIALES
+            - MATERIAL_NO_ENCONTRADO
+            - CATALOGO_NO_DISPONIBLE
             - ERROR_INTERNO
         mensaje:
           type: string

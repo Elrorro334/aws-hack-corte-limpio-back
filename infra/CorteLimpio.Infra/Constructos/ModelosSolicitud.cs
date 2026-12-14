@@ -83,6 +83,63 @@ internal static class ModelosSolicitud
         }
     };
 
+    private static readonly string[] Categorias = ["vidrio", "perfil", "mano_obra"];
+
+    // Las reglas finas (caracteres permitidos, 2 decimales, porcentaje distinto de 0) las valida
+    // la aplicación: draft-04 de API Gateway no tiene not/const y multipleOf con flotantes
+    // rechazaría precios válidos (NFR-006-03).
+    private static JsonSchema Precio() => new() { Type = JsonSchemaType.NUMBER, Minimum = 0.01, Maximum = 999999.99 };
+
+    private static JsonSchema Texto(double minimo, double maximo) => new()
+    {
+        Type = JsonSchemaType.STRING,
+        MinLength = minimo,
+        MaxLength = maximo
+    };
+
+    public static JsonSchema CrearMaterial() => new()
+    {
+        Schema = JsonSchemaVersion.DRAFT4,
+        Type = JsonSchemaType.OBJECT,
+        Required = ["categoria", "precioUnitario"],
+        AdditionalProperties = false,
+        Properties = new Dictionary<string, IJsonSchema>
+        {
+            ["categoria"] = new JsonSchema { Type = JsonSchemaType.STRING, Enum = Categorias },
+            ["nombre"] = Texto(2, 60),
+            ["linea"] = Texto(1, 40),
+            ["acabado"] = Texto(1, 40),
+            ["precioUnitario"] = Precio()
+        }
+    };
+
+    public static JsonSchema ActualizarMaterial() => new()
+    {
+        Schema = JsonSchemaVersion.DRAFT4,
+        Type = JsonSchemaType.OBJECT,
+        MinProperties = 1,
+        AdditionalProperties = false,
+        Properties = new Dictionary<string, IJsonSchema>
+        {
+            ["precioUnitario"] = Precio(),
+            ["activo"] = new JsonSchema { Type = JsonSchemaType.BOOLEAN },
+            ["nombre"] = Texto(2, 60)
+        }
+    };
+
+    public static JsonSchema AjusteMasivo() => new()
+    {
+        Schema = JsonSchemaVersion.DRAFT4,
+        Type = JsonSchemaType.OBJECT,
+        Required = ["categoria", "porcentaje"],
+        AdditionalProperties = false,
+        Properties = new Dictionary<string, IJsonSchema>
+        {
+            ["categoria"] = new JsonSchema { Type = JsonSchemaType.STRING, Enum = Categorias },
+            ["porcentaje"] = new JsonSchema { Type = JsonSchemaType.NUMBER, Minimum = -50, Maximum = 100 }
+        }
+    };
+
     public static JsonSchema CambiarArchivo() => new()
     {
         Schema = JsonSchemaVersion.DRAFT4,

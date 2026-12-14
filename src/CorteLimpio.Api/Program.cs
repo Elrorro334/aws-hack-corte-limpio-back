@@ -31,6 +31,7 @@ builder.Services
     {
         opciones.JsonSerializerOptions.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow;
         opciones.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.Never;
+        opciones.JsonSerializerOptions.NumberHandling = JsonNumberHandling.Strict;
     });
 builder.Services.Configure<ApiBehaviorOptions>(opciones =>
     opciones.InvalidModelStateResponseFactory = RespuestaModeloInvalido.Crear);

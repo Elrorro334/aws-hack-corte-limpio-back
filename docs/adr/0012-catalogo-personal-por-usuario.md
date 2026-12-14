@@ -1,6 +1,6 @@
 # ADR-0012: Catálogo personal como capa sobre el catálogo base
 
-- **Estado:** Propuesto
+- **Estado:** Aceptado
 - **Fecha:** 2026-12-13
 - **Spec:** [006](../../specs/006-catalogo-personal/spec.md)
 

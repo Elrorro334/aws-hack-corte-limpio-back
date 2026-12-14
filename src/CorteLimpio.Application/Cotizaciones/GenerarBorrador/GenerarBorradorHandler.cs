@@ -1,5 +1,6 @@
 using CorteLimpio.Application.Abstractions.Mensajeria;
 using CorteLimpio.Application.Abstractions.Puertos;
+using CorteLimpio.Application.Catalogo.Personal;
 using CorteLimpio.Application.Cotizaciones.Comun;
 using CorteLimpio.Domain.Comun;
 using CorteLimpio.Domain.Cotizaciones;
@@ -10,7 +11,7 @@ namespace CorteLimpio.Application.Cotizaciones.GenerarBorrador;
 
 public sealed class GenerarBorradorHandler(
     ICopilotoCotizacion copiloto,
-    ICatalogoRepository catalogoRepository,
+    ICatalogoEfectivo catalogoEfectivo,
     ICotizacionRepository cotizacionRepository,
     IGeneradorId generadorId,
     IReloj reloj,
@@ -29,7 +30,7 @@ public sealed class GenerarBorradorHandler(
 
         var descripcion = command.Descripcion!.Trim();
 
-        var catalogo = await catalogoRepository.ObtenerAsync(cancellationToken).ConfigureAwait(false);
+        var catalogo = (await catalogoEfectivo.ObtenerAsync(cancellationToken).ConfigureAwait(false)).Efectivo;
         var interpretacion = await copiloto.InterpretarAsync(descripcion, catalogo, cancellationToken).ConfigureAwait(false);
         if (interpretacion.EsFallido)
         {

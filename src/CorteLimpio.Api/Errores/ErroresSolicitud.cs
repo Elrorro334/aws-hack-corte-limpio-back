@@ -10,7 +10,8 @@ public static class ErroresSolicitud
         ArgumentNullException.ThrowIfNull(contexto);
 
         var ruta = contexto.Request.Path.Value;
-        if (ruta?.EndsWith("/archivo", StringComparison.OrdinalIgnoreCase) == true
+        if (EsCatalogo(ruta)
+            || ruta?.EndsWith("/archivo", StringComparison.OrdinalIgnoreCase) == true
             || ruta?.EndsWith("/busquedas", StringComparison.OrdinalIgnoreCase) == true)
         {
             return ErroresAplicacion.ParametrosInvalidos("Los parámetros enviados no tienen el formato esperado.");
@@ -20,4 +21,9 @@ public static class ErroresSolicitud
             ? ErroresAplicacion.PartidasInvalidas("Las partidas enviadas no tienen el formato esperado.")
             : ErroresAplicacion.DescripcionInvalida;
     }
+
+    public static bool EsCatalogo(string? ruta) =>
+        ruta is not null
+        && (ruta.EndsWith("/v1/catalogo", StringComparison.OrdinalIgnoreCase)
+            || ruta.Contains("/v1/catalogo/", StringComparison.OrdinalIgnoreCase));
 }

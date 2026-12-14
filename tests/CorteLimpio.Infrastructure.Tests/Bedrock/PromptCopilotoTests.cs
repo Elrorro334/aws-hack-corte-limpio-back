@@ -20,6 +20,41 @@ public sealed class PromptCopilotoTests
     }
 
     [Fact]
+    public void NFR_006_07_SistemaEnviaComoMaximo300ClavesYNingunNombreNiPrecio()
+    {
+        var materiales = Enumerable.Range(0, 250)
+            .Select(i => Material.Crear($"vidrio_{i:D3}", $"Vidrio secreto {i}", CategoriaMaterial.Vidrio, Unidad.M2, Dinero.Mxn(123.45m)))
+            .Concat(Enumerable.Range(0, 250)
+                .Select(i => Material.Crear($"perfil_{i:D3}", $"Perfil secreto {i}", CategoriaMaterial.Perfil, Unidad.Ml, Dinero.Mxn(678.9m))))
+            .ToList();
+
+        var sistema = PromptCopiloto.Sistema(new CatalogoPrecios(materiales));
+
+        Assert.Contains("vidrio_249", sistema, StringComparison.Ordinal);
+        Assert.Contains("perfil_049", sistema, StringComparison.Ordinal);
+        Assert.DoesNotContain("perfil_050", sistema, StringComparison.Ordinal);
+        Assert.DoesNotContain("secreto", sistema, StringComparison.Ordinal);
+        Assert.DoesNotContain("123.45", sistema, StringComparison.Ordinal);
+        Assert.DoesNotContain("678.9", sistema, StringComparison.Ordinal);
+        Assert.Equal(300, PromptCopiloto.MaximoClaves);
+    }
+
+    [Fact]
+    public void ConMasDe300VidriosNoSeEnvianPerfiles()
+    {
+        var materiales = Enumerable.Range(0, 301)
+            .Select(i => Material.Crear($"v{i:D3}", $"V {i}", CategoriaMaterial.Vidrio, Unidad.M2, Dinero.Mxn(1m)))
+            .Append(Material.Crear("perfil_x", "P", CategoriaMaterial.Perfil, Unidad.Ml, Dinero.Mxn(1m)))
+            .ToList();
+
+        var sistema = PromptCopiloto.Sistema(new CatalogoPrecios(materiales));
+
+        Assert.Contains("v299", sistema, StringComparison.Ordinal);
+        Assert.DoesNotContain("v300", sistema, StringComparison.Ordinal);
+        Assert.DoesNotContain("Perfiles del catálogo", sistema, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Sistema_CatalogoVacio_OmiteListas()
     {
         var sistema = PromptCopiloto.Sistema(new CatalogoPrecios([]));

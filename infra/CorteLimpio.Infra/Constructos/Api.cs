@@ -17,6 +17,8 @@ public sealed class Api : Construct
     public const double LimiteTasa = 20;
     public const double LimiteRafaga = 40;
 
+    private static readonly string[] ParticionesDeUsuario = ["USR#*"];
+
     public Api(Construct scope, string id, ConfiguracionStack configuracion, Datos datos, Copiloto copiloto, IKey llave, Identidad identidad)
         : base(scope, id)
     {
@@ -58,7 +60,35 @@ public sealed class Api : Construct
 
         Funcion.AddToRolePolicy(new PolicyStatement(new PolicyStatementProps
         {
-            Sid = "LeerYEscribirTablas",
+            Sid = "LeerTablaPrincipal",
+            Actions = ["dynamodb:GetItem", "dynamodb:Query"],
+            Resources = [datos.Principal.TableArn]
+        }));
+        // NFR-006-14: toda escritura en la tabla principal queda acotada a particiones USR#,
+        // así la Lambda nunca puede modificar el catálogo base (PK=CATALOGO).
+        Funcion.AddToRolePolicy(new PolicyStatement(new PolicyStatementProps
+        {
+            Sid = "EscribirSoloParticionesDeUsuario",
+            Actions =
+            [
+                "dynamodb:PutItem",
+                "dynamodb:UpdateItem",
+                "dynamodb:DeleteItem",
+                "dynamodb:BatchWriteItem",
+                "dynamodb:ConditionCheckItem"
+            ],
+            Resources = [datos.Principal.TableArn],
+            Conditions = new Dictionary<string, object>
+            {
+                ["ForAllValues:StringLike"] = new Dictionary<string, object>
+                {
+                    ["dynamodb:LeadingKeys"] = ParticionesDeUsuario
+                }
+            }
+        }));
+        Funcion.AddToRolePolicy(new PolicyStatement(new PolicyStatementProps
+        {
+            Sid = "LeerYEscribirCache",
             Actions =
             [
                 "dynamodb:GetItem",
@@ -68,7 +98,7 @@ public sealed class Api : Construct
                 "dynamodb:Query",
                 "dynamodb:ConditionCheckItem"
             ],
-            Resources = [datos.Principal.TableArn, datos.Cache.TableArn]
+            Resources = [datos.Cache.TableArn]
         }));
         Funcion.AddToRolePolicy(new PolicyStatement(new PolicyStatementProps
         {
@@ -204,7 +234,41 @@ public sealed class Api : Construct
         var raiz = RestApi.Root.AddResource("v1");
 
         raiz.AddResource("salud").AddMethod("GET", integracion);
-        raiz.AddResource("catalogo").AddMethod("GET", integracion, protegido);
+        var catalogo = raiz.AddResource("catalogo");
+        catalogo.AddMethod("GET", integracion, protegido);
+        catalogo.AddResource("personal").AddMethod("GET", integracion, protegido);
+
+        IModel Modelo(string nombre, JsonSchema esquema) => RestApi.AddModel(nombre, new ModelOptions
+        {
+            ContentType = Json,
+            ModelName = nombre,
+            Schema = esquema
+        });
+
+        var materiales = catalogo.AddResource("materiales");
+        materiales.AddMethod("POST", integracion, ProtegidoCon(new MethodOptions
+        {
+            RequestValidator = validadorCuerpo,
+            RequestModels = new Dictionary<string, IModel> { [Json] = Modelo("CrearMaterialSolicitud", ModelosSolicitud.CrearMaterial()) }
+        }));
+        var material = materiales.AddResource("{categoria}").AddResource("{clave}");
+        var parametrosMaterial = new Dictionary<string, bool>
+        {
+            ["method.request.path.categoria"] = true,
+            ["method.request.path.clave"] = true
+        };
+        material.AddMethod("PUT", integracion, ProtegidoCon(new MethodOptions
+        {
+            RequestValidator = validadorCuerpo,
+            RequestParameters = parametrosMaterial,
+            RequestModels = new Dictionary<string, IModel> { [Json] = Modelo("ActualizarMaterialSolicitud", ModelosSolicitud.ActualizarMaterial()) }
+        }));
+        material.AddMethod("DELETE", integracion, ProtegidoCon(new MethodOptions { RequestParameters = parametrosMaterial }));
+        catalogo.AddResource("ajustes-masivos").AddMethod("POST", integracion, ProtegidoCon(new MethodOptions
+        {
+            RequestValidator = validadorCuerpo,
+            RequestModels = new Dictionary<string, IModel> { [Json] = Modelo("AjusteMasivoSolicitud", ModelosSolicitud.AjusteMasivo()) }
+        }));
 
         var cotizaciones = raiz.AddResource("cotizaciones");
         cotizaciones.AddMethod("GET", integracion, ProtegidoCon(new MethodOptions

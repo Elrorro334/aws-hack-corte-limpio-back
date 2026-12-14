@@ -1,5 +1,6 @@
 using CorteLimpio.Application.Abstractions.Mensajeria;
 using CorteLimpio.Application.Catalogo.ObtenerCatalogo;
+using CorteLimpio.Application.Catalogo.Personal;
 using CorteLimpio.Application.Cotizaciones.ActualizarPartidas;
 using CorteLimpio.Application.Cotizaciones.BuscarCotizaciones;
 using CorteLimpio.Application.Cotizaciones.CambiarArchivo;
@@ -17,7 +18,13 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
+        services.AddScoped<ICatalogoEfectivo, CatalogoEfectivo>();
         services.AddScoped<IQueryHandler<ObtenerCatalogoQuery, CatalogoDto>, ObtenerCatalogoHandler>();
+        services.AddScoped<IQueryHandler<ObtenerCatalogoPersonalQuery, CatalogoPersonalDto>, ObtenerCatalogoPersonalHandler>();
+        services.AddScoped<ICommandHandler<CrearMaterialCommand, MaterialPersonalDto>, CrearMaterialHandler>();
+        services.AddScoped<ICommandHandler<ActualizarMaterialCommand, MaterialPersonalDto>, ActualizarMaterialHandler>();
+        services.AddScoped<ICommandHandler<BorrarMaterialCommand, Borrado>, BorrarMaterialHandler>();
+        services.AddScoped<ICommandHandler<AplicarAjusteMasivoCommand, AjusteMasivoDto>, AplicarAjusteMasivoHandler>();
         services.AddScoped<IQueryHandler<ObtenerCotizacionQuery, CotizacionDto>, ObtenerCotizacionHandler>();
         services.AddScoped<IQueryHandler<ListarCotizacionesQuery, ListaCotizacionesDto>, ListarCotizacionesHandler>();
         services.AddSingleton(LimitesRecorrido.PorDefecto);

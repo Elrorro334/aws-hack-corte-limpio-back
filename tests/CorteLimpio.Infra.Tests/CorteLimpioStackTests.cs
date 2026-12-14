@@ -190,9 +190,9 @@ public sealed class CorteLimpioStackTests
         var metodos = PlantillaStack.Recursos(PlantillaStack.Json, "AWS::ApiGateway::Method").ToList();
         var verbos = metodos.Select(m => (string)m["Properties"]!["HttpMethod"]!).Where(v => v != "OPTIONS").OrderBy(v => v).ToList();
 
-        Assert.Equal(["GET", "GET", "GET", "GET", "GET", "POST", "POST", "PUT", "PUT"], verbos);
-        Assert.Equal(4, metodos.Count(m => m["Properties"]!["RequestValidatorId"] is not null));
-        Plantilla.AssertCantidad("AWS::ApiGateway::Model", 4);
+        Assert.Equal(["DELETE", "GET", "GET", "GET", "GET", "GET", "GET", "POST", "POST", "POST", "POST", "PUT", "PUT", "PUT"], verbos);
+        Assert.Equal(7, metodos.Count(m => m["Properties"]!["RequestValidatorId"] is not null));
+        Plantilla.AssertCantidad("AWS::ApiGateway::Model", 7);
         Plantilla.AssertRecursoCon("AWS::ApiGateway::RequestValidator", new Dictionary<string, object>
         {
             ["ValidateRequestBody"] = true,
@@ -359,6 +359,91 @@ public sealed class CorteLimpioStackTests
     }
 
     [Fact]
+    public void NFR_006_14_EscriturasEnLaTablaPrincipalSoloEnParticionesDeUsuario()
+    {
+        var sentencias = PlantillaStack.Recursos(PlantillaStack.Json, "AWS::IAM::Policy")
+            .SelectMany(p => p["Properties"]!["PolicyDocument"]!["Statement"]!.AsArray())
+            .Select(s => s!.AsObject())
+            .ToList();
+
+        var escritura = sentencias.Single(s => (string?)s["Sid"] == "EscribirSoloParticionesDeUsuario");
+        Assert.Equal(
+            ["dynamodb:BatchWriteItem", "dynamodb:ConditionCheckItem", "dynamodb:DeleteItem", "dynamodb:PutItem", "dynamodb:UpdateItem"],
+            escritura["Action"]!.AsArray().Select(a => (string)a!).Order(StringComparer.Ordinal));
+        Assert.Equal(
+            """{"ForAllValues:StringLike":{"dynamodb:LeadingKeys":["USR#*"]}}""",
+            escritura["Condition"]!.ToJsonString());
+        Assert.Contains("DatosPrincipal", escritura["Resource"]!.ToJsonString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("DatosCache", escritura["Resource"]!.ToJsonString(), StringComparison.Ordinal);
+
+        var lectura = sentencias.Single(s => (string?)s["Sid"] == "LeerTablaPrincipal");
+        Assert.Equal(["dynamodb:GetItem", "dynamodb:Query"], lectura["Action"]!.AsArray().Select(a => (string)a!).Order(StringComparer.Ordinal));
+
+        var sinCondicionSobrePrincipal = sentencias
+            .Where(s => s["Condition"] is null && s["Resource"]!.ToJsonString().Contains("DatosPrincipal", StringComparison.Ordinal))
+            .SelectMany(s => s["Action"] is JsonArray lista ? lista.Select(a => (string)a!) : [(string)s["Action"]!])
+            .Where(a => a.StartsWith("dynamodb:", StringComparison.Ordinal))
+            .ToList();
+        Assert.All(sinCondicionSobrePrincipal, a => Assert.Contains(a, new[] { "dynamodb:GetItem", "dynamodb:Query" }));
+
+        var cache = sentencias.Single(s => (string?)s["Sid"] == "LeerYEscribirCache");
+        Assert.DoesNotContain("DatosPrincipal", cache["Resource"]!.ToJsonString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("BatchWriteItem", cache["Action"]!.ToJsonString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void NFR_006_10_RutasDelCatalogoProtegidasYConModelos()
+    {
+        var recursos = PlantillaStack.Recursos(PlantillaStack.Json, "AWS::ApiGateway::Resource")
+            .Select(r => (string)r["Properties"]!["PathPart"]!)
+            .ToList();
+        Assert.Contains("personal", recursos);
+        Assert.Contains("materiales", recursos);
+        Assert.Contains("{categoria}", recursos);
+        Assert.Contains("{clave}", recursos);
+        Assert.Contains("ajustes-masivos", recursos);
+
+        Plantilla.AssertRecursoCon("AWS::ApiGateway::Model", new Dictionary<string, object>
+        {
+            ["Name"] = "CrearMaterialSolicitud",
+            ["Schema"] = Match.ObjectLike(new Dictionary<string, object>
+            {
+                ["additionalProperties"] = false,
+                ["required"] = new[] { "categoria", "precioUnitario" },
+                ["properties"] = Match.ObjectLike(new Dictionary<string, object>
+                {
+                    ["categoria"] = new Dictionary<string, object> { ["type"] = "string", ["enum"] = new[] { "vidrio", "perfil", "mano_obra" } },
+                    ["nombre"] = new Dictionary<string, object> { ["type"] = "string", ["minLength"] = 2, ["maxLength"] = 60 },
+                    ["precioUnitario"] = new Dictionary<string, object> { ["type"] = "number", ["minimum"] = 0.01, ["maximum"] = 999999.99 }
+                })
+            })
+        });
+        Plantilla.AssertRecursoCon("AWS::ApiGateway::Model", new Dictionary<string, object>
+        {
+            ["Name"] = "ActualizarMaterialSolicitud",
+            ["Schema"] = Match.ObjectLike(new Dictionary<string, object> { ["additionalProperties"] = false, ["minProperties"] = 1 })
+        });
+        Plantilla.AssertRecursoCon("AWS::ApiGateway::Model", new Dictionary<string, object>
+        {
+            ["Name"] = "AjusteMasivoSolicitud",
+            ["Schema"] = Match.ObjectLike(new Dictionary<string, object>
+            {
+                ["additionalProperties"] = false,
+                ["properties"] = Match.ObjectLike(new Dictionary<string, object>
+                {
+                    ["porcentaje"] = new Dictionary<string, object> { ["type"] = "number", ["minimum"] = -50, ["maximum"] = 100 }
+                })
+            })
+        });
+
+        var borrar = PlantillaStack.Recursos(PlantillaStack.Json, "AWS::ApiGateway::Method")
+            .Select(m => m["Properties"]!.AsObject())
+            .Single(p => (string?)p["HttpMethod"] == "DELETE");
+        Assert.Equal("COGNITO_USER_POOLS", (string?)borrar["AuthorizationType"]);
+        Assert.True((bool)borrar["RequestParameters"]!["method.request.path.clave"]!);
+    }
+
+    [Fact]
     public void Salidas_ExponenUrlYTabla()
     {
         Plantilla.AssertSalida("ApiUrl", new Dictionary<string, object> { ["Value"] = Match.AnyValue() });
@@ -506,7 +591,7 @@ public sealed class CorteLimpioStackTests
         var protegidos = metodos.Where(p => (string?)p["AuthorizationType"] == "COGNITO_USER_POOLS").ToList();
         var publicos = metodos.Where(p => (string?)p["AuthorizationType"] != "COGNITO_USER_POOLS").ToList();
 
-        Assert.Equal(8, protegidos.Count);
+        Assert.Equal(13, protegidos.Count);
         Assert.All(protegidos, p => Assert.Equal(["openid"], p["AuthorizationScopes"]!.AsArray().Select(s => (string)s!)));
         var salud = Assert.Single(publicos);
         Assert.Equal("GET", (string?)salud["HttpMethod"]);
@@ -825,12 +910,18 @@ public sealed class CorteLimpioStackTests
             }
         });
 
-        var declaracionesDynamo = PlantillaStack.Recursos(json, "AWS::IAM::Policy")
+        // Spec 006 (NFR-006-14) partió la sentencia en lectura, escritura acotada a USR# y caché;
+        // la única acción nueva es BatchWriteItem, y solo sobre particiones de usuario.
+        string[] sids = ["LeerTablaPrincipal", "EscribirSoloParticionesDeUsuario", "LeerYEscribirCache"];
+        var accionesDynamo = PlantillaStack.Recursos(json, "AWS::IAM::Policy")
             .SelectMany(p => p["Properties"]!["PolicyDocument"]!["Statement"]!.AsArray())
-            .Single(s => (string?)s!["Sid"] == "LeerYEscribirTablas")!;
-        var accionesDynamo = declaracionesDynamo["Action"]!.AsArray().Select(a => (string)a!).OrderBy(a => a).ToList();
+            .Where(s => sids.Contains((string?)s!["Sid"]))
+            .SelectMany(s => s!["Action"]!.AsArray().Select(a => (string)a!))
+            .Distinct()
+            .OrderBy(a => a, StringComparer.Ordinal)
+            .ToList();
         Assert.Equal(
-            ["dynamodb:ConditionCheckItem", "dynamodb:DeleteItem", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:Query", "dynamodb:UpdateItem"],
+            ["dynamodb:BatchWriteItem", "dynamodb:ConditionCheckItem", "dynamodb:DeleteItem", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:Query", "dynamodb:UpdateItem"],
             accionesDynamo);
     }
 }

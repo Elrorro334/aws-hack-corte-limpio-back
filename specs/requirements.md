@@ -145,42 +145,42 @@ Estados: Propuesto · Aprobado · Implementado · Verificado · Retirado.
 | NFR-005-13 | Contrato 0.4.0 aditivo | 005 | Implementado | T-001 |
 | NFR-005-14 | DTOs `sealed record` y asincronía con `CancellationToken` | 005 | Implementado | T-009 |
 
-## Spec 006 (borrador): Catálogo personal
+## Spec 006: Catálogo personal
 
 | ID | Resumen | Spec | Estado | Tareas |
 |----|---------|------|--------|--------|
-| FR-006-01 | `GET /v1/catalogo` devuelve el catálogo efectivo con el esquema actual | 006 | Propuesto | T-003, T-008 |
-| FR-006-02 | Sin capa personal, el efectivo es el catálogo base | 006 | Propuesto | T-003, T-008 |
-| FR-006-03 | `GET /v1/catalogo/personal` con origen, estado, precio base y límites | 006 | Propuesto | T-003, T-006, T-008 |
-| FR-006-04 | Crear vidrio propio con clave derivada del nombre | 006 | Propuesto | T-006, T-008 |
-| FR-006-05 | Crear perfil propio por línea y acabado | 006 | Propuesto | T-006, T-008 |
-| FR-006-06 | 409 `MATERIAL_DUPLICADO` si la clave ya existe | 006 | Propuesto | T-006, T-008 |
-| FR-006-07 | 400 `CATEGORIA_NO_PERMITIDA` al crear mano de obra | 006 | Propuesto | T-006, T-008 |
-| FR-006-08 | Ajustar precio o estado de un material base (sin renombrar) | 006 | Propuesto | T-006, T-008 |
-| FR-006-09 | Editar precio, estado o nombre de un propio | 006 | Propuesto | T-006, T-008 |
-| FR-006-10 | Borrar propio o quitar ajuste; 404 si no hay nada que borrar | 006 | Propuesto | T-006, T-008 |
-| FR-006-11 | Ajuste masivo por porcentaje a los activos de una categoría | 006 | Propuesto | T-002, T-007, T-008 |
-| FR-006-12 | Copiloto y calculadora usan el catálogo efectivo | 006 | Propuesto | T-005 |
-| FR-006-13 | Las cotizaciones guardadas no se recalculan solas | 006 | Propuesto | T-005 |
-| FR-006-14 | Material inactivo o inexistente deja la partida `sin_precio` | 006 | Propuesto | T-003, T-005 |
-| FR-006-15 | 409 `LIMITE_MATERIALES` al pasar de 200 propios | 006 | Propuesto | T-006 |
+| FR-006-01 | `GET /v1/catalogo` devuelve el catálogo efectivo con el esquema actual | 006 | Implementado | T-003, T-008 |
+| FR-006-02 | Sin capa personal, el efectivo es el catálogo base | 006 | Implementado | T-003, T-008 |
+| FR-006-03 | `GET /v1/catalogo/personal` con origen, estado, precio base y límites | 006 | Implementado | T-003, T-006, T-008 |
+| FR-006-04 | Crear vidrio propio con clave derivada del nombre | 006 | Implementado | T-006, T-008 |
+| FR-006-05 | Crear perfil propio por línea y acabado | 006 | Implementado | T-006, T-008 |
+| FR-006-06 | 409 `MATERIAL_DUPLICADO` si la clave ya existe | 006 | Implementado | T-006, T-008 |
+| FR-006-07 | 400 `CATEGORIA_NO_PERMITIDA` al crear mano de obra | 006 | Implementado | T-006, T-008 |
+| FR-006-08 | Ajustar precio o estado de un material base (sin renombrar) | 006 | Implementado | T-006, T-008 |
+| FR-006-09 | Editar precio, estado o nombre de un propio | 006 | Implementado | T-006, T-008 |
+| FR-006-10 | Borrar propio o quitar ajuste; 404 si no hay nada que borrar | 006 | Implementado | T-006, T-008 |
+| FR-006-11 | Ajuste masivo por porcentaje a los activos de una categoría | 006 | Implementado | T-002, T-007, T-008 |
+| FR-006-12 | Copiloto y calculadora usan el catálogo efectivo | 006 | Implementado | T-005 |
+| FR-006-13 | Las cotizaciones guardadas no se recalculan solas | 006 | Implementado | T-005 |
+| FR-006-14 | Material inactivo o inexistente deja la partida `sin_precio` | 006 | Implementado | T-003, T-005 |
+| FR-006-15 | 409 `LIMITE_MATERIALES` al pasar de 200 propios | 006 | Implementado | T-006 |
 
 | ID | Resumen | Spec | Estado | Tareas |
 |----|---------|------|--------|--------|
-| NFR-006-01 | Capa personal en la partición del usuario derivada del token | 006 | Propuesto | T-004 |
-| NFR-006-02 | Nadie escribe en `CATALOGO` ni ve la capa de otro usuario | 006 | Propuesto | T-008 |
-| NFR-006-03 | Validación estricta del cuerpo; 400 sin escribir | 006 | Propuesto | T-002, T-008 |
-| NFR-006-04 | Validar `{categoria}` y `{clave}` antes de leer | 006 | Propuesto | T-008 |
-| NFR-006-05 | Capa personal en un `Query` sin caché; el base sigue cacheado | 006 | Propuesto | T-004 |
-| NFR-006-06 | Precios solo en el back con `decimal`; el prompt no lleva precios | 006 | Propuesto | T-002 |
-| NFR-006-07 | Máximo 300 claves al copiloto; nombres validados y tratados como datos | 006 | Propuesto | T-005 |
-| NFR-006-08 | Auditoría por escritura sin nombres propios ni precios | 006 | Propuesto | T-006 |
-| NFR-006-09 | Ajuste masivo idempotente, por lotes y con reversión | 006 | Propuesto | T-004, T-007 |
-| NFR-006-10 | Rutas con Cognito y validadores; literales sin choque con parámetros | 006 | Propuesto | T-008, T-009 |
-| NFR-006-11 | `private, no-store` en todas las rutas de catálogo | 006 | Propuesto | T-008 |
-| NFR-006-12 | Contrato aditivo; el front 005 sigue funcionando | 006 | Propuesto | T-001 |
-| NFR-006-13 | p95 de `GET /v1/catalogo` < 400 ms | 006 | Propuesto | T-012 |
-| NFR-006-14 | `DeleteItem` y `BatchWriteItem` solo sobre `USR#*` | 006 | Propuesto | T-009, T-010 |
+| NFR-006-01 | Capa personal en la partición del usuario derivada del token | 006 | Implementado | T-004 |
+| NFR-006-02 | Nadie escribe en `CATALOGO` ni ve la capa de otro usuario | 006 | Implementado | T-008 |
+| NFR-006-03 | Validación estricta del cuerpo; 400 sin escribir | 006 | Implementado | T-002, T-008 |
+| NFR-006-04 | Validar `{categoria}` y `{clave}` antes de leer | 006 | Implementado | T-008 |
+| NFR-006-05 | Capa personal en un `Query` sin caché; el base sigue cacheado | 006 | Implementado | T-004 |
+| NFR-006-06 | Precios solo en el back con `decimal`; el prompt no lleva precios | 006 | Implementado | T-002 |
+| NFR-006-07 | Máximo 300 claves al copiloto; nombres validados y tratados como datos | 006 | Implementado | T-005 |
+| NFR-006-08 | Auditoría por escritura sin nombres propios ni precios | 006 | Implementado | T-006 |
+| NFR-006-09 | Ajuste masivo idempotente, por lotes y con reversión | 006 | Implementado | T-004, T-007 |
+| NFR-006-10 | Rutas con Cognito y validadores; literales sin choque con parámetros | 006 | Implementado | T-008, T-009 |
+| NFR-006-11 | `private, no-store` en todas las rutas de catálogo | 006 | Implementado | T-008 |
+| NFR-006-12 | Contrato aditivo; el front 005 sigue funcionando | 006 | Implementado | T-001 |
+| NFR-006-13 | p95 de `GET /v1/catalogo` < 400 ms | 006 | Pendiente de medición en producción | T-012 |
+| NFR-006-14 | Escrituras en la tabla principal (incluidos `DeleteItem` y `BatchWriteItem`) solo sobre `USR#*` | 006 | Implementado | T-009, T-010 |
 
 ## Spec 007 (borrador): Compartir por WhatsApp, vista pública y PDF
 
