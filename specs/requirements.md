@@ -145,6 +145,123 @@ Estados: Propuesto · Aprobado · Implementado · Verificado · Retirado.
 | NFR-005-13 | Contrato 0.4.0 aditivo | 005 | Implementado | T-001 |
 | NFR-005-14 | DTOs `sealed record` y asincronía con `CancellationToken` | 005 | Implementado | T-009 |
 
+## Spec 006 (borrador): Catálogo personal
+
+| ID | Resumen | Spec | Estado | Tareas |
+|----|---------|------|--------|--------|
+| FR-006-01 | `GET /v1/catalogo` devuelve el catálogo efectivo con el esquema actual | 006 | Propuesto | T-003, T-008 |
+| FR-006-02 | Sin capa personal, el efectivo es el catálogo base | 006 | Propuesto | T-003, T-008 |
+| FR-006-03 | `GET /v1/catalogo/personal` con origen, estado, precio base y límites | 006 | Propuesto | T-003, T-006, T-008 |
+| FR-006-04 | Crear vidrio propio con clave derivada del nombre | 006 | Propuesto | T-006, T-008 |
+| FR-006-05 | Crear perfil propio por línea y acabado | 006 | Propuesto | T-006, T-008 |
+| FR-006-06 | 409 `MATERIAL_DUPLICADO` si la clave ya existe | 006 | Propuesto | T-006, T-008 |
+| FR-006-07 | 400 `CATEGORIA_NO_PERMITIDA` al crear mano de obra | 006 | Propuesto | T-006, T-008 |
+| FR-006-08 | Ajustar precio o estado de un material base (sin renombrar) | 006 | Propuesto | T-006, T-008 |
+| FR-006-09 | Editar precio, estado o nombre de un propio | 006 | Propuesto | T-006, T-008 |
+| FR-006-10 | Borrar propio o quitar ajuste; 404 si no hay nada que borrar | 006 | Propuesto | T-006, T-008 |
+| FR-006-11 | Ajuste masivo por porcentaje a los activos de una categoría | 006 | Propuesto | T-002, T-007, T-008 |
+| FR-006-12 | Copiloto y calculadora usan el catálogo efectivo | 006 | Propuesto | T-005 |
+| FR-006-13 | Las cotizaciones guardadas no se recalculan solas | 006 | Propuesto | T-005 |
+| FR-006-14 | Material inactivo o inexistente deja la partida `sin_precio` | 006 | Propuesto | T-003, T-005 |
+| FR-006-15 | 409 `LIMITE_MATERIALES` al pasar de 200 propios | 006 | Propuesto | T-006 |
+
+| ID | Resumen | Spec | Estado | Tareas |
+|----|---------|------|--------|--------|
+| NFR-006-01 | Capa personal en la partición del usuario derivada del token | 006 | Propuesto | T-004 |
+| NFR-006-02 | Nadie escribe en `CATALOGO` ni ve la capa de otro usuario | 006 | Propuesto | T-008 |
+| NFR-006-03 | Validación estricta del cuerpo; 400 sin escribir | 006 | Propuesto | T-002, T-008 |
+| NFR-006-04 | Validar `{categoria}` y `{clave}` antes de leer | 006 | Propuesto | T-008 |
+| NFR-006-05 | Capa personal en un `Query` sin caché; el base sigue cacheado | 006 | Propuesto | T-004 |
+| NFR-006-06 | Precios solo en el back con `decimal`; el prompt no lleva precios | 006 | Propuesto | T-002 |
+| NFR-006-07 | Máximo 300 claves al copiloto; nombres validados y tratados como datos | 006 | Propuesto | T-005 |
+| NFR-006-08 | Auditoría por escritura sin nombres propios ni precios | 006 | Propuesto | T-006 |
+| NFR-006-09 | Ajuste masivo idempotente, por lotes y con reversión | 006 | Propuesto | T-004, T-007 |
+| NFR-006-10 | Rutas con Cognito y validadores; literales sin choque con parámetros | 006 | Propuesto | T-008, T-009 |
+| NFR-006-11 | `private, no-store` en todas las rutas de catálogo | 006 | Propuesto | T-008 |
+| NFR-006-12 | Contrato aditivo; el front 005 sigue funcionando | 006 | Propuesto | T-001 |
+| NFR-006-13 | p95 de `GET /v1/catalogo` < 400 ms | 006 | Propuesto | T-012 |
+| NFR-006-14 | `DeleteItem` y `BatchWriteItem` solo sobre `USR#*` | 006 | Propuesto | T-009, T-010 |
+
+## Spec 007 (borrador): Compartir por WhatsApp, vista pública y PDF
+
+| ID | Resumen | Spec | Estado | Tareas |
+|----|---------|------|--------|--------|
+| FR-007-01 | Obtener el perfil del taller o 404 | 007 | Propuesto | T-007, T-009 |
+| FR-007-02 | Guardar el perfil del taller completo | 007 | Propuesto | T-002, T-007, T-009 |
+| FR-007-03 | Plantilla de mensaje por defecto | 007 | Propuesto | T-002, T-007, T-009 |
+| FR-007-04 | Plantilla solo con marcadores permitidos y con `{enlace}` | 007 | Propuesto | T-002, T-007, T-009 |
+| FR-007-05 | Cambiar el nombre del cliente | 007 | Propuesto | T-007, T-009 |
+| FR-007-06 | Crear enlace o actualizar la instantánea conservando el token | 007 | Propuesto | T-008, T-009 |
+| FR-007-07 | 409 `COTIZACION_INCOMPLETA` con la lista ordenada de pendientes | 007 | Propuesto | T-003, T-008, T-009 |
+| FR-007-08 | No compartir archivadas; archivar revoca el enlace | 007 | Propuesto | T-008, T-009 |
+| FR-007-09 | Vigencia al fin del día en CDMX | 007 | Propuesto | T-004, T-008, T-009 |
+| FR-007-10 | Consultar el estado del enlace | 007 | Propuesto | T-008, T-009 |
+| FR-007-11 | Marcar `desactualizado` si la cotización cambió | 007 | Propuesto | T-008, T-009 |
+| FR-007-12 | Revocar de forma idempotente | 007 | Propuesto | T-008, T-009 |
+| FR-007-13 | Emitir un enlace nuevo y revocar el anterior | 007 | Propuesto | T-008, T-009 |
+| FR-007-14 | Contenido de la instantánea pública | 007 | Propuesto | T-004, T-008, T-009 |
+| FR-007-15 | Partidas legibles con precio por pieza calculado por el back | 007 | Propuesto | T-004, T-008, T-009 |
+| FR-007-16 | La instantánea excluye ids, descripción, notas, preguntas y claves | 007 | Propuesto | T-004, T-008, T-009 |
+| FR-007-17 | Lectura pública con contador de vistas | 007 | Propuesto | T-008, T-009 |
+| FR-007-18 | 404 `ENLACE_NO_DISPONIBLE` idéntico en todos los casos negativos | 007 | Propuesto | T-008, T-009 |
+
+| ID | Resumen | Spec | Estado | Tareas |
+|----|---------|------|--------|--------|
+| NFR-007-01 | Token de 256 bits; llave pública por SHA-256 | 007 | Propuesto | T-005, T-006 |
+| NFR-007-02 | Logs sin token, instantánea ni datos personales | 007 | Propuesto | T-008 |
+| NFR-007-03 | Ruta pública sin autorizador con regla de WAF dedicada | 007 | Propuesto | T-010 |
+| NFR-007-04 | Encabezados `no-store`, `noindex` y `no-referrer` | 007 | Propuesto | T-009 |
+| NFR-007-05 | Escrituras atómicas con `TransactWriteItems` y condición | 007 | Propuesto | T-006 |
+| NFR-007-06 | TTL y comprobación de vigencia al leer | 007 | Propuesto | T-006 |
+| NFR-007-07 | Lectura pública O(1); falla del contador no rompe la respuesta | 007 | Propuesto | T-006 |
+| NFR-007-08 | Instantánea menor a 64 KB | 007 | Propuesto | T-004 |
+| NFR-007-09 | `DeleteItem` solo sobre `COMP#*`; TTL en la tabla | 007 | Propuesto | T-006, T-010, T-011 |
+| NFR-007-10 | p95 de la lectura pública < 500 ms | 007 | Propuesto | T-013 |
+| NFR-007-11 | Contrato aditivo; el front 005 sigue funcionando | 007 | Propuesto | T-001 |
+| NFR-007-12 | Importes del back, sin recalcular en clientes | 007 | Propuesto | T-004 |
+| NFR-007-13 | Validación de teléfono, correo y textos del perfil | 007 | Propuesto | T-002 |
+
+## Spec 008 (borrador): Conversación con imágenes y voz
+
+| ID | Resumen | Spec | Estado | Tareas |
+|----|---------|------|--------|--------|
+| FR-008-01 | Solicitar hasta 3 cargas con POST prefirmado | 008 | Propuesto | T-004, T-007, T-008 |
+| FR-008-02 | Condiciones de la firma: llave, tipo, tamaño, KMS y 15 minutos | 008 | Propuesto | T-004 |
+| FR-008-03 | Borrador con imágenes; descripción vacía solo con imágenes | 008 | Propuesto | T-007 |
+| FR-008-04 | El borrador guarda el turno 1 | 008 | Propuesto | T-007 |
+| FR-008-05 | Mensaje nuevo con historial, estado actual e imágenes | 008 | Propuesto | T-007, T-008 |
+| FR-008-06 | Aplicar eliminar, actualizar y agregar; recalcular | 008 | Propuesto | T-003, T-007 |
+| FR-008-07 | Actualizar solo los campos enviados; `null` vacía el campo | 008 | Propuesto | T-003, T-007 |
+| FR-008-08 | Cambios inválidos se descartan completos; un reintento y luego 503 | 008 | Propuesto | T-003, T-007 |
+| FR-008-09 | Respuesta con cotización y turno | 008 | Propuesto | T-003, T-007, T-008 |
+| FR-008-10 | Turno sin cambios no modifica la cotización | 008 | Propuesto | T-003, T-007 |
+| FR-008-11 | Historial de la conversación | 008 | Propuesto | T-007, T-008 |
+| FR-008-12 | 409 en cotizaciones archivadas | 008 | Propuesto | T-007 |
+| FR-008-13 | 409 `CONVERSACION_LLENA` a los 30 turnos | 008 | Propuesto | T-003, T-007 |
+| FR-008-14 | 400 `IMAGEN_INVALIDA` sin invocar a Bedrock | 008 | Propuesto | T-007 |
+| FR-008-15 | 422 si el Guardrail interviene; no se guarda el turno | 008 | Propuesto | T-007 |
+
+| ID | Resumen | Spec | Estado | Tareas |
+|----|---------|------|--------|--------|
+| NFR-008-01 | Bucket privado, KMS, TLS, sin CORS y con expiración de 1 día | 008 | Propuesto | T-009, T-010 |
+| NFR-008-02 | IAM solo sobre `cargas/*` y KMS vía S3 | 008 | Propuesto | T-009, T-010 |
+| NFR-008-03 | Llave de S3 derivada del hash del token | 008 | Propuesto | T-004 |
+| NFR-008-04 | Validar tamaño, firma y dimensiones por bytes | 008 | Propuesto | T-002 |
+| NFR-008-05 | Borrar imágenes al terminar y uso único de la carga | 008 | Propuesto | T-004, T-007 |
+| NFR-008-06 | No persistir imágenes ni su contenido | 008 | Propuesto | T-007 |
+| NFR-008-07 | Turno y cotización en una transacción con `turnos` | 008 | Propuesto | T-005 |
+| NFR-008-08 | Salida de `aplicar_cambios` validada contra esquema | 008 | Propuesto | T-006 |
+| NFR-008-09 | Texto e imágenes tratados como datos; sin precios | 008 | Propuesto | T-006 |
+| NFR-008-10 | Guardrail con `TEXT` e `IMAGE` | 008 | Propuesto | T-006, T-009, T-012 |
+| NFR-008-11 | Límites de 22 s y 12 s; Lambda a 28 s | 008 | Propuesto | T-006, T-009 |
+| NFR-008-12 | Idempotencia de mensajes | 008 | Propuesto | T-007 |
+| NFR-008-13 | Cuota ponderada por imagen y tope de cargas | 008 | Propuesto | T-007 |
+| NFR-008-14 | Sin caché del copiloto con imágenes ni en mensajes | 008 | Propuesto | T-007 |
+| NFR-008-15 | Auditoría por conteos, sin texto ni imágenes | 008 | Propuesto | T-007 |
+| NFR-008-16 | Cuerpos JSON menores a 16 KB | 008 | Propuesto | T-008 |
+| NFR-008-17 | p95 de 10 s sin imágenes y 20 s con 3 | 008 | Propuesto | T-012 |
+| NFR-008-18 | Contrato aditivo; el front 005 sigue funcionando | 008 | Propuesto | T-001 |
+
 ## Transversales (aplican a toda spec)
 
 Redactados en EARS. Toda spec los hereda (constitución P12, P13 y P14).
