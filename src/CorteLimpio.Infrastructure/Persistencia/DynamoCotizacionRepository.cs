@@ -125,6 +125,58 @@ internal sealed class DynamoCotizacionRepository(
         return new PaginaCotizaciones(resumenes, UltimoIdEvaluado: null, HayMas: false);
     }
 
+    public async Task<LecturaCotizaciones> LeerAsync(
+        string propietarioId,
+        RangoUlid? rango,
+        string? idDesde,
+        int tamano,
+        CancellationToken cancellationToken)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(tamano);
+
+        var pk = ClavesTabla.PkUsuario(propietarioId);
+        var valores = new Dictionary<string, AttributeValue> { [":pk"] = new AttributeValue { S = pk } };
+        string condicion;
+        if (rango is null)
+        {
+            condicion = "#pk = :pk AND begins_with(#sk, :cot)";
+            valores[":cot"] = new AttributeValue { S = ClavesTabla.PrefijoCotizacion };
+        }
+        else
+        {
+            condicion = "#pk = :pk AND #sk BETWEEN :min AND :max";
+            valores[":min"] = new AttributeValue { S = ClavesTabla.SkCotizacion(rango.Minimo) };
+            valores[":max"] = new AttributeValue { S = ClavesTabla.SkCotizacion(rango.Maximo) };
+        }
+
+        var respuesta = await dynamo.QueryAsync(
+            new QueryRequest
+            {
+                TableName = opciones.Value.TableName,
+                KeyConditionExpression = condicion,
+                ProjectionExpression = ProyeccionResumen,
+                ExpressionAttributeNames = new() { ["#pk"] = ClavesTabla.Pk, ["#sk"] = ClavesTabla.Sk },
+                ExpressionAttributeValues = valores,
+                ScanIndexForward = false,
+                Limit = tamano,
+                ExclusiveStartKey = idDesde is null
+                    ? null
+                    : new()
+                    {
+                        [ClavesTabla.Pk] = new AttributeValue { S = pk },
+                        [ClavesTabla.Sk] = new AttributeValue { S = ClavesTabla.SkCotizacion(idDesde) }
+                    }
+            },
+            cancellationToken).ConfigureAwait(false);
+
+        var elementos = respuesta.Items is { Count: > 0 }
+            ? respuesta.Items.Select(item => MapeoCotizacion.ACotizacion(item, propietarioId)).ToList()
+            : [];
+
+        var siguiente = respuesta.LastEvaluatedKey is { Count: > 0 } ? ExtraerIdDeSk(respuesta.LastEvaluatedKey) : null;
+        return new LecturaCotizaciones(elementos, siguiente);
+    }
+
     public async Task<bool> GuardarArchivoAsync(
         string propietarioId,
         string id,

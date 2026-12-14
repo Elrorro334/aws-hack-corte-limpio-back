@@ -6,6 +6,7 @@ namespace CorteLimpio.Api.Seguridad;
 public static class LimiteCuerpo
 {
     public const int LimiteCuerpoArchivoBytes = 1024;
+    public const int LimiteCuerpoBusquedaBytes = 2048;
 
     public static IApplicationBuilder UseLimiteCuerpo(this IApplicationBuilder app, long limiteBytes) =>
         app.Use(async (contexto, siguiente) =>
@@ -30,8 +31,16 @@ public static class LimiteCuerpo
             await siguiente(contexto).ConfigureAwait(false);
         });
 
-    private static long LimiteParaRuta(HttpContext contexto, long limitePorDefecto) =>
-        contexto.Request.Path.Value?.EndsWith("/archivo", StringComparison.OrdinalIgnoreCase) == true
-            ? Math.Min(limitePorDefecto, LimiteCuerpoArchivoBytes)
+    private static long LimiteParaRuta(HttpContext contexto, long limitePorDefecto)
+    {
+        var ruta = contexto.Request.Path.Value;
+        if (ruta?.EndsWith("/archivo", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            return Math.Min(limitePorDefecto, LimiteCuerpoArchivoBytes);
+        }
+
+        return ruta?.EndsWith("/busquedas", StringComparison.OrdinalIgnoreCase) == true
+            ? Math.Min(limitePorDefecto, LimiteCuerpoBusquedaBytes)
             : limitePorDefecto;
+    }
 }

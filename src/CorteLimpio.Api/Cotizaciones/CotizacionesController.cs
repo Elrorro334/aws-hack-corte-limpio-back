@@ -3,11 +3,14 @@ using CorteLimpio.Api.Errores;
 using CorteLimpio.Api.Seguridad;
 using CorteLimpio.Application.Abstractions.Mensajeria;
 using CorteLimpio.Application.Cotizaciones.ActualizarPartidas;
+using CorteLimpio.Application.Cotizaciones.BuscarCotizaciones;
 using CorteLimpio.Application.Cotizaciones.CambiarArchivo;
 using CorteLimpio.Application.Cotizaciones.Comun;
 using CorteLimpio.Application.Cotizaciones.GenerarBorrador;
 using CorteLimpio.Application.Cotizaciones.ListarCotizaciones;
 using CorteLimpio.Application.Cotizaciones.ObtenerCotizacion;
+using CorteLimpio.Application.Cotizaciones.ObtenerResumen;
+using CorteLimpio.Domain.Cotizaciones;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CorteLimpio.Api.Cotizaciones;
@@ -16,6 +19,8 @@ namespace CorteLimpio.Api.Cotizaciones;
 [Route("v1/cotizaciones")]
 public sealed class CotizacionesController : ControllerBase
 {
+    private const string CachePrivada = "private, no-store";
+
     [HttpGet]
     [ParametrosConsultaPermitidos("limite", "cursor", "archivadas")]
     [ProducesResponseType(typeof(ListaCotizacionesRespuesta), StatusCodes.Status200OK)]
@@ -60,6 +65,65 @@ public sealed class CotizacionesController : ControllerBase
         return resultado.EsExitoso
             ? Ok(ListaCotizacionesRespuesta.Desde(resultado.Valor))
             : HttpContext.Problema(resultado.Error!);
+    }
+
+    [HttpPost("busquedas")]
+    [ParametrosConsultaPermitidos]
+    [ProducesResponseType(typeof(ResultadoBusquedaRespuesta), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> Buscar(
+        [FromBody] BuscarCotizacionesSolicitud solicitud,
+        [FromServices] IQueryHandler<BuscarCotizacionesQuery, ResultadoBusquedaDto> handler,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(solicitud);
+        ArgumentNullException.ThrowIfNull(handler);
+
+        var resultado = await handler
+            .Handle(
+                new BuscarCotizacionesQuery(
+                    solicitud.Q,
+                    solicitud.Estado,
+                    solicitud.Desde,
+                    solicitud.Hasta,
+                    solicitud.Archivadas ?? false,
+                    solicitud.Limite ?? BuscarCotizacionesHandler.LimitePorDefecto,
+                    solicitud.Cursor,
+                    HttpContext.TraceIdentifier),
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        if (!resultado.EsExitoso)
+        {
+            return HttpContext.Problema(resultado.Error!);
+        }
+
+        Response.Headers.CacheControl = CachePrivada;
+        return Ok(ResultadoBusquedaRespuesta.Desde(resultado.Valor));
+    }
+
+    [HttpGet("resumen")]
+    [ParametrosConsultaPermitidos]
+    [ProducesResponseType(typeof(ResumenCotizacionesRespuesta), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> Resumen(
+        [FromServices] IQueryHandler<ObtenerResumenQuery, ResumenCotizaciones> handler,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+
+        var resultado = await handler.Handle(new ObtenerResumenQuery(), cancellationToken).ConfigureAwait(false);
+        if (!resultado.EsExitoso)
+        {
+            return HttpContext.Problema(resultado.Error!);
+        }
+
+        Response.Headers.CacheControl = CachePrivada;
+        return Ok(ResumenCotizacionesRespuesta.Desde(resultado.Valor));
     }
 
     [HttpPost("borradores")]
