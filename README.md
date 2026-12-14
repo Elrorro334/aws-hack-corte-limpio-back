@@ -10,14 +10,14 @@ API y la infraestructura en AWS: recibe descripciones en lenguaje natural, las i
 
 | Spec | Funcionalidad | Estado |
 |------|---------------|--------|
-| [001](specs/001-cotizacion-copiloto/spec.md) | Copiloto: descripción en lenguaje natural → borrador con partidas, preguntas y totales calculados por el sistema | Desplegada |
+| [001](specs/001-cotizacion-copiloto/spec.md) | Copiloto: descripción en lenguaje natural → borrador con partidas, preguntas y totales calculados por el sistema | Verificada |
 | [002](specs/002-rag-manuales-tecnicos/spec.md) | Advertencias técnicas con RAG sobre manuales (Knowledge Bases + S3 Vectors) | Especificada |
-| [003](specs/003-diseno-login-cognito/spec.md) | Inicio de sesión con managed login de Cognito, PKCE y MFA | Desplegada |
-| [004](specs/004-mis-cotizaciones/spec.md) | Mis cotizaciones: listado paginado, detalle y archivo reversible | Desplegada |
-| [005](specs/005-busqueda-filtros-resumen/spec.md) | Búsqueda, filtros y resumen del mes | Desplegada |
-| [006](specs/006-catalogo-personal/spec.md) | Catálogo personal: ajustar precios, desactivar materiales, vidrios y líneas propias, ajuste masivo por porcentaje | Desplegada |
-| [007](specs/007-compartir-cotizacion/spec.md) | Compartir por WhatsApp: perfil del taller, enlace público con instantánea, bloqueo por pendientes y datos para el PDF membretado | Desplegada |
-| [008](specs/008-conversacion-imagenes-voz/spec.md) | Conversación de hasta 30 turnos, hasta tres imágenes por mensaje y borradores con imágenes. El dictado es del frontend. | Desplegada; quedan mediciones y E2E autenticado |
+| [003](specs/003-diseno-login-cognito/spec.md) | Inicio de sesión con managed login de Cognito, PKCE y MFA | Verificada |
+| [004](specs/004-mis-cotizaciones/spec.md) | Mis cotizaciones: listado paginado, detalle y archivo reversible | Verificada |
+| [005](specs/005-busqueda-filtros-resumen/spec.md) | Búsqueda, filtros y resumen del mes | Verificada |
+| [006](specs/006-catalogo-personal/spec.md) | Catálogo personal: ajustar precios, desactivar materiales, vidrios y líneas propias, ajuste masivo por porcentaje | Verificada |
+| [007](specs/007-compartir-cotizacion/spec.md) | Compartir por WhatsApp: perfil del taller, enlace público con instantánea, bloqueo por pendientes y datos para el PDF membretado | Verificada |
+| [008](specs/008-conversacion-imagenes-voz/spec.md) | Conversación de hasta 30 turnos, hasta tres imágenes por mensaje y borradores con imágenes. El dictado es del frontend. | Verificada |
 
 El estado de cada requisito está en [specs/requirements.md](specs/requirements.md).
 
