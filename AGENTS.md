@@ -93,7 +93,7 @@ specs/                            Especificaciones SDD
 ## 6. Reglas de seguridad (P13, ADR-0003)
 
 - Revisa la matriz OWASP Top 10:2025 del plan antes de implementar y actualízala al terminar.
-- Todo endpoint, salvo `/v1/salud`, exige JWT de Cognito y filtra por propietario. Un recurso ajeno responde 404.
+- Salvo `GET /v1/salud` y `GET /v1/publico/cotizaciones/{token}`, los endpoints requieren JWT de Cognito y las operaciones sobre recursos filtran por propietario. Un recurso ajeno responde 404. La cotización pública solo devuelve la instantánea asociada a un enlace vigente.
 - Valida toda entrada y trata la salida del modelo como no confiable.
 - Nunca registres descripciones completas, tokens, datos personales ni secretos.
 - Errores: falla cerrado, mensaje genérico con `solicitudId`.

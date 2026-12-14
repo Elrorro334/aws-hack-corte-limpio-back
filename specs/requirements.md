@@ -115,7 +115,7 @@ Estados: Propuesto · Aprobado · Implementado · Verificado · Retirado.
 | NFR-004-15 | Fechas con `IReloj` / `TimeProvider` | 004 | Implementado | T-002, T-005 |
 | NFR-004-16 | Managed login con la paleta del logo | 004 | Implementado | T-016 |
 
-## Spec 005 (borrador)
+## Spec 005 (desplegada; medición p95 y E2E pendientes)
 
 | ID | Resumen | Spec | Estado | Tareas |
 |----|---------|------|--------|--------|
@@ -141,7 +141,7 @@ Estados: Propuesto · Aprobado · Implementado · Verificado · Retirado.
 | NFR-005-09 | Logs sin texto buscado ni datos del cliente | 005 | Implementado | T-008 |
 | NFR-005-10 | Autorizador, validador y `/resumen` antes de `{id}` | 005 | Implementado | T-009, T-010 |
 | NFR-005-11 | Fechas con `IReloj` y `TimeZoneInfo` | 005 | Implementado | T-003, T-005 |
-| NFR-005-12 | p95 de búsqueda y resumen | 005 | Implementado | T-013 |
+| NFR-005-12 | p95 de búsqueda y resumen | 005 | Pendiente de medición en producción | T-013 |
 | NFR-005-13 | Contrato 0.4.0 aditivo | 005 | Implementado | T-001 |
 | NFR-005-14 | DTOs `sealed record` y asincronía con `CancellationToken` | 005 | Implementado | T-009 |
 
@@ -221,7 +221,7 @@ Estados: Propuesto · Aprobado · Implementado · Verificado · Retirado.
 | NFR-007-12 | Importes del back, sin recalcular en clientes | 007 | Implementado | T-004 |
 | NFR-007-13 | Validación de teléfono, correo y textos del perfil | 007 | Implementado | T-002 |
 
-## Spec 008 (borrador): Conversación con imágenes y voz
+## Spec 008 (desplegada; mediciones y E2E pendientes): Conversación con imágenes y voz
 
 | ID | Resumen | Spec | Estado | Tareas |
 |----|---------|------|--------|--------|
@@ -263,6 +263,8 @@ Estados: Propuesto · Aprobado · Implementado · Verificado · Retirado.
 | NFR-008-18 | Contrato aditivo; el front 005 sigue funcionando | 008 | Implementado | T-001 |
 
 ## Transversales (aplican a toda spec)
+
+**Diferencia con el requisito original de MFA:** el PR #37 desplegó MFA TOTP opcional. NFR-T-05 conserva el texto histórico del ADR-0003; su obligatoriedad no describe la configuración actual. La verificación manual del flujo con TOTP sigue pendiente en T-013 de la spec 003.
 
 Redactados en EARS. Toda spec los hereda (constitución P12, P13 y P14).
 

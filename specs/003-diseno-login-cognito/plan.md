@@ -1,7 +1,7 @@
 # Plan 003: Diseño del inicio de sesión de Cognito
 
 - **Spec:** [spec.md](spec.md)
-- **Estado:** Borrador
+- **Estado:** Implementado y desplegado; T-013 manual pendiente. Este plan describe el cambio de marca previo al MFA opcional del PR #37.
 
 ## 1. Resumen técnico
 

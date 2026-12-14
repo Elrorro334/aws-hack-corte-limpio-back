@@ -17,12 +17,12 @@
 - [x] Ninguna respuesta de lista o archivo se cachea.
 - [x] El prompt aprobado y su versión no cambiaron.
 - [x] El smoke nuevo envía `User-Agent` y espera 401.
-- [ ] Prueba de punta a punta con cuentas reales hecha en producción (T-013; pendiente del merge y despliegue del back).
+- [ ] Prueba de punta a punta con cuentas reales en producción (T-013); el backend ya está desplegado.
 
 ## Definition of Done (DoD)
 
-- [ ] Todas las tareas de `tasks.md` están completas (pendientes T-013 y T-014 en producción tras el despliegue).
-- [ ] Todos los criterios de aceptación se verificaron (CA-004-14 y prueba E2E T-013 pendientes del despliegue).
+- [ ] Todas las tareas de `tasks.md` están completas (pendientes T-013 y T-014 en producción).
+- [ ] Todos los criterios de aceptación se verificaron (pendientes CA-004-14 y prueba E2E T-013).
 - [x] Compila sin advertencias nuevas y las pruebas pasan.
 - [x] Cobertura ≥ 90 % de líneas y ≥ 90 % de ramas.
 - [x] Puntaje de mutación ≥ 90 % en archivos cambiados (CI ejecuta la corrida completa).

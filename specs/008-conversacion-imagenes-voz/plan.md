@@ -1,7 +1,7 @@
 # Plan 008: Cotización conversacional con imágenes y dictado por voz
 
 - **Spec:** [spec.md](spec.md)
-- **Estado:** Borrador
+- **Estado:** Implementado y desplegado; verificaciones de producción pendientes. El despliegue usa un permiso de invocación compartido para API Gateway (PR #34).
 
 ## 1. Resumen técnico
 

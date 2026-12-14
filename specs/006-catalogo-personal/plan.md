@@ -1,7 +1,7 @@
 # Plan 006: Catálogo personal de precios, materiales y líneas
 
 - **Spec:** [spec.md](spec.md)
-- **Estado:** Borrador
+- **Estado:** Implementado y desplegado; E2E y p95 pendientes. El PR #37 amplió la edición de perfiles propios con línea y acabado.
 
 ## 1. Resumen técnico
 

@@ -1,7 +1,7 @@
 # Spec 007: Compartir la cotización por WhatsApp, vista pública y PDF membretado
 
 - **ID:** 007-compartir-cotizacion
-- **Estado:** Borrador
+- **Estado:** Desplegada; p95 de lectura pública y E2E con el frontend pendientes (T-013 y T-014).
 - **Fecha:** 2026-12-13
 - **Depende de:** spec 001 y spec 005 desplegadas. Es independiente de la 006 (puede integrarse antes o después).
 - **Repos afectados:** back (dueño del contrato, de los datos públicos y de estos requisitos) · front (spec 007: diálogo de compartir, WhatsApp, página pública y PDF)

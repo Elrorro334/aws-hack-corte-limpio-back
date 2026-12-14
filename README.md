@@ -17,7 +17,7 @@ API y la infraestructura en AWS: recibe descripciones en lenguaje natural, las i
 | [005](specs/005-busqueda-filtros-resumen/spec.md) | Búsqueda, filtros y resumen del mes | Desplegada |
 | [006](specs/006-catalogo-personal/spec.md) | Catálogo personal: ajustar precios, desactivar materiales, vidrios y líneas propias, ajuste masivo por porcentaje | Desplegada |
 | [007](specs/007-compartir-cotizacion/spec.md) | Compartir por WhatsApp: perfil del taller, enlace público con instantánea, bloqueo por pendientes y datos para el PDF membretado | Desplegada |
-| [008](specs/008-conversacion-imagenes-voz/spec.md) | Conversación de varios turnos, hasta 3 imágenes por mensaje y dictado por voz | Implementada, en integración |
+| [008](specs/008-conversacion-imagenes-voz/spec.md) | Conversación de hasta 30 turnos, hasta tres imágenes por mensaje y borradores con imágenes. El dictado es del frontend. | Desplegada; quedan mediciones y E2E autenticado |
 
 El estado de cada requisito está en [specs/requirements.md](specs/requirements.md).
 
@@ -48,8 +48,9 @@ Todo se define con AWS CDK en C# (`infra/CorteLimpio.Infra`) y vive en `us-east-
 |----------|---------|----------|
 | AWS WAF | Web ACL `corte-limpio` asociada al stage | Reputación de IP, IP anónimas, reglas comunes y entradas maliciosas (grupos administrados de AWS); 1 000 solicitudes por IP cada 5 minutos; cuerpo de hasta 16 KB. |
 | Amazon API Gateway | REST API regional, stage `api` | Rutas `/v1/...`, authorizer de Cognito, validación del cuerpo, throttling de 20 solicitudes por segundo con ráfaga de 40 y respuestas de error con el formato del contrato. |
-| AWS Lambda | Función .NET 10 en ARM64 | Ejecuta la API de ASP.NET Core (1 024 MB, 20 s de timeout). |
-| Amazon Cognito | User Pool, cliente web y dominio | Inicio de sesión con managed login y PKCE, MFA TOTP obligatorio. |
+| AWS Lambda | Función .NET 10 en ARM64 | Ejecuta la API de ASP.NET Core (1 024 MB y límite de 28 s). |
+| Amazon Cognito | User Pool, cliente web y dominio | Managed login con PKCE y MFA TOTP opcional. El cliente web dispone del scope `aws.cognito.signin.user.admin`. |
+| Amazon S3 | Bucket privado de cargas | POST prefirmados de 15 min, cifrado SSE-KMS y expiración de objetos a un día. |
 | Amazon Bedrock | Claude Haiku 4.5 por Converse y un guardrail | Interpreta las descripciones; el guardrail filtra ataques de prompt y contenido dañino. La IA nunca calcula precios. |
 | Amazon DynamoDB | Tabla principal y tabla de caché con TTL | Cotizaciones, catálogo base y capa personal de cada usuario (`USR#<hash>` / `MAT#...`), idempotencia y caché de respuestas del modelo; on-demand. |
 | AWS Systems Manager | Parameter Store bajo `/corte-limpio` | Configuración de la Lambda: modelo, tablas, CORS. |
@@ -63,11 +64,11 @@ Todo se define con AWS CDK en C# (`infra/CorteLimpio.Infra`) y vive en `us-east-
 |----------|---------|----------|
 | AWS IAM | Proveedor OIDC de GitHub y rol `corte-limpio-despliegue-github` | GitHub Actions obtiene credenciales temporales solo desde el entorno `produccion` de este repositorio; el rol solo puede asumir los roles de bootstrap de CDK. |
 
-El despliegue corre en GitHub Actions con cada push a `main`: CI completo, `cdk deploy` y smoke obligatorio contra el API desplegado. Detalle en [docs/ci-cd.md](docs/ci-cd.md).
+El despliegue corre en GitHub Actions con cada push a `main`: CI sin repetir la mutación del PR, `cdk deploy` y smoke contra el API desplegado. Detalle en [docs/ci-cd.md](docs/ci-cd.md).
 
 URL base del API: `https://x53zup7yw2.execute-api.us-east-2.amazonaws.com/api/` (por ejemplo, `GET {URL}v1/salud`).
 
-### Endpoints del contrato (v0.6.0)
+### Endpoints del [contrato 0.8.0](specs/001-cotizacion-copiloto/contracts/openapi.yaml)
 
 | Método | Ruta | Autenticación | Propósito |
 |--------|------|---------------|-----------|
@@ -75,7 +76,7 @@ URL base del API: `https://x53zup7yw2.execute-api.us-east-2.amazonaws.com/api/` 
 | `GET` | `/v1/catalogo` | Cognito Bearer (`access`) | Catálogo efectivo del usuario: base + ajustes + materiales propios activos (mismo esquema). |
 | `GET` | `/v1/catalogo/personal` | Cognito Bearer (`access`) | Vista de administración: origen, estado, precio base y límite de 200 propios. |
 | `POST` | `/v1/catalogo/materiales` | Cognito Bearer (`access`) | Crea un vidrio o un perfil (línea + acabado) propio. |
-| `PUT` | `/v1/catalogo/materiales/{categoria}/{clave}` | Cognito Bearer (`access`) | Ajusta precio o estado de un base, o edita un propio. |
+| `PUT` | `/v1/catalogo/materiales/{categoria}/{clave}` | Cognito Bearer (`access`) | Ajusta precio o estado, edita materiales propios y permite renombrar su línea o acabado; 409 si la clave de destino ya existe. |
 | `DELETE` | `/v1/catalogo/materiales/{categoria}/{clave}` | Cognito Bearer (`access`) | Borra un propio o quita el ajuste de un base. |
 | `POST` | `/v1/catalogo/ajustes-masivos` | Cognito Bearer (`access`) + `Idempotency-Key` | Sube o baja por porcentaje los precios activos de una categoría, con reversión ante fallas. |
 | `GET` | `/v1/cotizaciones` | Cognito Bearer (`access`) | Lista paginada de cotizaciones del usuario (`limite`, `cursor`, `archivadas`). |
@@ -90,7 +91,7 @@ Todas las rutas autenticadas del catálogo y de cotizaciones responden con `Cach
 
 ### Rutas añadidas en los contratos 0.7.0 y 0.8.0
 
-Se integraron de forma aditiva: ninguna ruta anterior cambió su esquema. En 0.8.0 el borrador acepta además `imagenes` y una `descripcion` vacía cuando trae al menos una imagen.
+Los cambios son aditivos. El borrador acepta además `imagenes` y una `descripcion` vacía cuando trae al menos una imagen.
 
 | Método | Ruta | Spec | Autenticación | Propósito |
 |--------|------|------|---------------|-----------|
@@ -105,7 +106,7 @@ El diagrama usa los [iconos oficiales de arquitectura de AWS](https://aws.amazon
 
 ## Seguridad
 
-- **Identidad:** Cognito con MFA obligatorio. API Gateway valida el token y la aplicación deriva la partición del usuario del `sub`; nunca del cuerpo ni de la URL.
+- **Identidad:** Cognito con MFA TOTP opcional, gestionado por el usuario desde su perfil. API Gateway valida el token de las rutas privadas y la aplicación deriva la partición del usuario del `sub`; nunca del cuerpo ni de la URL.
 - **Aislamiento de datos:** cada usuario vive en `USR#<sha256(sub)>`. La Lambda solo puede escribir en particiones `USR#*` (condición `dynamodb:LeadingKeys`), así que el catálogo base es de solo lectura para ella. Pruebas con dos usuarios lo verifican en cada ruta.
 - **Entrada:** WAF con grupos administrados, límite por IP y cuerpo de 16 KB; modelos de API Gateway; validación estricta en la aplicación (propiedades desconocidas y números como texto se rechazan; los nombres del catálogo usan una lista blanca de caracteres) y límite de 2 KB en el catálogo.
 - **IA:** Bedrock con guardrail; el texto del usuario se trata como datos y la salida del modelo se valida contra esquema. El modelo nunca calcula precios: lo hace el dominio con `decimal`.

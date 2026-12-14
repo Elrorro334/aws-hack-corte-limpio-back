@@ -1,7 +1,7 @@
 # Plan 004: Mis cotizaciones (gestor e historial por usuario)
 
 - **Spec:** [spec.md](spec.md)
-- **Estado:** Borrador
+- **Estado:** Implementado y desplegado; E2E y p95 pendientes.
 
 ## 1. Resumen técnico
 

@@ -1,7 +1,7 @@
 # Plan 007: Compartir la cotización por WhatsApp, vista pública y PDF membretado
 
 - **Spec:** [spec.md](spec.md)
-- **Estado:** Borrador
+- **Estado:** Implementado y desplegado; E2E y p95 pendientes.
 
 ## 1. Resumen técnico
 

@@ -1,7 +1,7 @@
 # Spec 003: Diseño del inicio de sesión de Cognito
 
 - **ID:** 003-diseno-login-cognito
-- **Estado:** Implementado (falta la prueba manual T-013)
+- **Estado:** Desplegada; falta la prueba manual T-013. El PR #37 posterior cambió la política de Cognito a MFA TOTP opcional; los requisitos históricos de esta spec describen el rediseño del login, no ese cambio posterior.
 - **Fecha:** 2026-12-13
 - **Repos afectados:** back (infraestructura de Cognito) · front (parámetro de idioma)
 

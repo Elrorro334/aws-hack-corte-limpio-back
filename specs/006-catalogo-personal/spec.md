@@ -1,7 +1,7 @@
 # Spec 006: Catálogo personal de precios, materiales y líneas
 
 - **ID:** 006-catalogo-personal
-- **Estado:** Borrador
+- **Estado:** Desplegada; p95 y E2E pendientes (T-012 y T-013). El PR #37 añadió edición de líneas y acabados propios y retiró la línea base 1¾ de la semilla.
 - **Fecha:** 2026-12-13
 - **Depende de:** spec 001 (catálogo base, calculadora, copiloto) y spec 005 desplegadas.
 - **Repos afectados:** back (dueño del contrato y de estos requisitos) · front (spec 006 de interfaz)
