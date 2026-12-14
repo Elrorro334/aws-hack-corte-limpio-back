@@ -67,8 +67,16 @@ public sealed record RegistroPersonal
         string? acabado,
         DateTimeOffset actualizadoEn)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(clave);
-        ArgumentException.ThrowIfNullOrWhiteSpace(nombre);
+        if (!NombreMaterial.EsClaveValida(clave))
+        {
+            throw new ArgumentException("La clave del material propio no es válida.", nameof(clave));
+        }
+
+        if (!NombreMaterial.EsNombreValido(nombre))
+        {
+            throw new ArgumentException("El nombre del material propio no es válido.", nameof(nombre));
+        }
+
         if (categoria == CategoriaMaterial.ManoObra)
         {
             throw new ArgumentException("La mano de obra no se crea como material propio.", nameof(categoria));
@@ -77,6 +85,14 @@ public sealed record RegistroPersonal
         return new RegistroPersonal(categoria, clave, true, nombre, precio, activo, linea, acabado, actualizadoEn);
     }
 
-    public RegistroPersonal Con(Dinero? precio, bool activo, string? nombre, DateTimeOffset actualizadoEn) =>
-        new(Categoria, Clave, EsPropio, EsPropio ? nombre ?? Nombre : null, precio, activo, Linea, Acabado, actualizadoEn);
+    /// <summary>Copia con otro precio, estado o nombre; el nombre solo aplica a propios y se valida igual que al crearlo.</summary>
+    public RegistroPersonal Con(Dinero? precio, bool activo, string? nombre, DateTimeOffset actualizadoEn)
+    {
+        if (EsPropio && nombre is not null && !NombreMaterial.EsNombreValido(nombre))
+        {
+            throw new ArgumentException("El nombre del material propio no es válido.", nameof(nombre));
+        }
+
+        return new(Categoria, Clave, EsPropio, EsPropio ? nombre ?? Nombre : null, precio, activo, Linea, Acabado, actualizadoEn);
+    }
 }

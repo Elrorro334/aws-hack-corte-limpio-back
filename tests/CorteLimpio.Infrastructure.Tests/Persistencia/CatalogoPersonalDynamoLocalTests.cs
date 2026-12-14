@@ -38,7 +38,7 @@ public sealed class CatalogoPersonalDynamoLocalTests(DynamoDbLocal dynamoLocal) 
     };
 
     private static RegistroPersonal Propio(string clave, decimal precio = 310m, CategoriaMaterial categoria = CategoriaMaterial.Perfil) =>
-        RegistroPersonal.Propio(categoria, clave, $"Línea {clave}", Dinero.Mxn(precio), true,
+        RegistroPersonal.Propio(categoria, clave, $"Línea {clave.Replace('_', ' ')}", Dinero.Mxn(precio), true,
             categoria == CategoriaMaterial.Perfil ? "Eurovent 35" : null,
             categoria == CategoriaMaterial.Perfil ? "Negro" : null,
             Fecha);
@@ -64,7 +64,7 @@ public sealed class CatalogoPersonalDynamoLocalTests(DynamoDbLocal dynamoLocal) 
         Assert.Equal(Fecha, vidrio.ActualizadoEn);
         Assert.Null(leidos.Single(r => r.Clave == "linea_2_natural").Precio);
         var propio = leidos.Single(r => r.EsPropio);
-        Assert.Equal("Línea eurovent_35_negro", propio.Nombre);
+        Assert.Equal("Línea eurovent 35 negro", propio.Nombre);
         Assert.Equal("Eurovent 35", propio.Linea);
         Assert.Equal("Negro", propio.Acabado);
 

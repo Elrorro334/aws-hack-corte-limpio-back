@@ -30,7 +30,7 @@ public sealed class AjusteMasivoHandlerTests
         new(categoria, porcentaje, clave, "req-masivo");
 
     private static RegistroPersonal Perfil(string clave, decimal precio, bool activo = true) =>
-        RegistroPersonal.Propio(CategoriaMaterial.Perfil, clave, $"Perfil {clave}", Dinero.Mxn(precio), activo, "Linea", "x", Antes);
+        RegistroPersonal.Propio(CategoriaMaterial.Perfil, clave, $"Perfil {clave.Replace('_', ' ')}", Dinero.Mxn(precio), activo, "Linea", "x", Antes);
 
     private decimal PrecioEfectivo(CategoriaMaterial categoria, string clave) =>
         CombinadorCatalogo.Combinar(CatalogoPrueba.Crear(), _capa.De(Usuario)).Vista
@@ -76,7 +76,7 @@ public sealed class AjusteMasivoHandlerTests
         Assert.True(ajuste.Activo);
         Assert.Equal(_reloj.Ahora, ajuste.ActualizadoEn);
         var propio = _capa.De(Usuario).Single(r => r.Clave == "euro_negro");
-        Assert.Equal("Perfil euro_negro", propio.Nombre);
+        Assert.Equal("Perfil euro negro", propio.Nombre);
         Assert.Equal("Linea", propio.Linea);
         Assert.Equal(90m, propio.Precio!.Value.Monto);
     }

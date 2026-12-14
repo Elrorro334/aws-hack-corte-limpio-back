@@ -185,6 +185,42 @@ public sealed class RegistroPersonalTests
     }
 }
 
+public sealed class RegistroPersonalValidacionTests
+{
+    private static readonly DateTimeOffset Fecha = new(2026, 12, 13, 12, 0, 0, TimeSpan.Zero);
+
+    [Theory]
+    [InlineData("filtrasol", "Línea filtrasol_6", "nombre")]
+    [InlineData("Filtrasol", "Filtrasol", "clave")]
+    [InlineData("", "Filtrasol", "clave")]
+    [InlineData("filtrasol", "F", "nombre")]
+    public void UnPropioInvalidoNoSePuedeCrearNiGuardar(string clave, string nombre, string parametro)
+    {
+        var error = Assert.Throws<ArgumentException>(() =>
+            RegistroPersonal.Propio(CategoriaMaterial.Vidrio, clave, nombre, Dinero.Mxn(10m), true, null, null, Fecha));
+
+        Assert.Equal(parametro, error.ParamName);
+    }
+
+    [Fact]
+    public void RenombrarUnPropioValidaElNombreNuevo()
+    {
+        var propio = RegistroPersonal.Propio(CategoriaMaterial.Vidrio, "filtrasol", "Filtrasol", Dinero.Mxn(10m), true, null, null, Fecha);
+
+        Assert.Equal("nombre", Assert.Throws<ArgumentException>(() => propio.Con(null, true, "<script>", Fecha)).ParamName);
+        Assert.Equal("Filtrasol 6 mm", propio.Con(null, true, "Filtrasol 6 mm", Fecha).Nombre);
+        Assert.Equal("Filtrasol", propio.Con(null, false, null, Fecha).Nombre);
+    }
+
+    [Fact]
+    public void UnAjusteIgnoraElNombre()
+    {
+        var ajuste = RegistroPersonal.Ajuste(CategoriaMaterial.Vidrio, "claro_6mm", null, false, Fecha);
+
+        Assert.Null(ajuste.Con(null, true, "<script>", Fecha).Nombre);
+    }
+}
+
 public sealed class NombreMaterialTests
 {
     [Theory]

@@ -46,8 +46,11 @@ public sealed class CatalogoPersonalApiTests : IDisposable
         Assert.Equal(["codigo", "mensaje", "solicitudId"], cuerpo.Select(p => p.Key).Order(StringComparer.Ordinal));
     }
 
-    private static async Task<HttpResponseMessage> EnviarJson(HttpClient cliente, HttpMethod metodo, string ruta, string json) =>
-        await cliente.SendAsync(new HttpRequestMessage(metodo, ruta) { Content = new StringContent(json, Encoding.UTF8, "application/json") }, Ct);
+    private static async Task<HttpResponseMessage> EnviarJson(HttpClient cliente, HttpMethod metodo, string ruta, string json)
+    {
+        using var solicitud = new HttpRequestMessage(metodo, ruta) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
+        return await cliente.SendAsync(solicitud, Ct);
+    }
 
     private static async Task<decimal> Precio(HttpClient cliente, string clave)
     {
@@ -171,9 +174,12 @@ public sealed class CatalogoPersonalApiTests : IDisposable
             return solicitud;
         }
 
-        using var primera = await a.SendAsync(Solicitud(new { categoria = "perfil", porcentaje = 8 }), Ct);
-        using var repetida = await a.SendAsync(Solicitud(new { categoria = "perfil", porcentaje = 8 }), Ct);
-        using var otra = await a.SendAsync(Solicitud(new { categoria = "perfil", porcentaje = 9 }), Ct);
+        using var solicitudPrimera = Solicitud(new { categoria = "perfil", porcentaje = 8 });
+        using var solicitudRepetida = Solicitud(new { categoria = "perfil", porcentaje = 8 });
+        using var solicitudOtra = Solicitud(new { categoria = "perfil", porcentaje = 9 });
+        using var primera = await a.SendAsync(solicitudPrimera, Ct);
+        using var repetida = await a.SendAsync(solicitudRepetida, Ct);
+        using var otra = await a.SendAsync(solicitudOtra, Ct);
 
         Assert.Equal(HttpStatusCode.OK, primera.StatusCode);
         var resultado = await Json(primera);
@@ -197,7 +203,7 @@ public sealed class CatalogoPersonalApiTests : IDisposable
         await AssertError(sinClave, HttpStatusCode.BadRequest, "PARAMETROS_INVALIDOS");
 
         _fabrica.Personal.NoProcesadosEnPrimerLote = 1;
-        var solicitud = new HttpRequestMessage(HttpMethod.Post, Masivos) { Content = JsonContent.Create(new { categoria = "mano_obra", porcentaje = 5 }) };
+        using var solicitud = new HttpRequestMessage(HttpMethod.Post, Masivos) { Content = JsonContent.Create(new { categoria = "mano_obra", porcentaje = 5 }) };
         solicitud.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
         using var parcial = await a.SendAsync(solicitud, Ct);
 

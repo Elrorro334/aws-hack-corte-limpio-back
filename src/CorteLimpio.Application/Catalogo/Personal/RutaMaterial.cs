@@ -11,5 +11,5 @@ public static class RutaMaterial
         "La categoría o la clave del material no tienen el formato esperado.");
 
     public static bool EsValida(string? categoriaTexto, string? clave, out CategoriaMaterial categoria) =>
-        CategoriasCatalogo.TryParse(categoriaTexto, out categoria) & NombreMaterial.EsClaveValida(clave);
+        CategoriasCatalogo.TryParse(categoriaTexto, out categoria) && NombreMaterial.EsClaveValida(clave);
 }

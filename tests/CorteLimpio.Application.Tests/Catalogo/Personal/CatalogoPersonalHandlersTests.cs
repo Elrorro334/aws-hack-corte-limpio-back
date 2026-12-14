@@ -49,7 +49,7 @@ public sealed class CatalogoPersonalHandlersTests
         new CrearMaterialCommand("perfil", nombre, linea, acabado, precio, "req-1");
 
     private static RegistroPersonal Propio(CategoriaMaterial categoria, string clave, decimal precio, bool activo = true) =>
-        RegistroPersonal.Propio(categoria, clave, $"Material {clave}", Dinero.Mxn(precio), activo,
+        RegistroPersonal.Propio(categoria, clave, $"Material {clave.Replace('_', ' ')}", Dinero.Mxn(precio), activo,
             categoria == CategoriaMaterial.Perfil ? "Linea" : null, categoria == CategoriaMaterial.Perfil ? "x" : null,
             new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero));
 

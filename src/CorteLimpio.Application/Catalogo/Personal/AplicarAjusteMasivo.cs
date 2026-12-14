@@ -51,7 +51,7 @@ public sealed class AplicarAjusteMasivoHandler(
         }
 
         var usuario = usuarioActual.Id;
-        var clave = PrefijoIdempotencia + guid.ToString();
+        var clave = PrefijoIdempotencia + guid;
         var huella = Huella(categoria, porcentaje);
 
         var previo = await idempotencia.ReservarAsync(usuario, clave, huella, cancellationToken).ConfigureAwait(false);

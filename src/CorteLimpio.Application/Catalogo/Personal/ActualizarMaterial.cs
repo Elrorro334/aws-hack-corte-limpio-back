@@ -88,12 +88,15 @@ public sealed class ActualizarMaterialHandler(
         return MaterialPersonalDto.Desde(material);
     }
 
-    internal static string Accion(bool? activoSolicitado, bool activoPrevio) => activoSolicitado switch
+    internal static string Accion(bool? activoSolicitado, bool activoPrevio)
     {
-        false => AuditoriaCatalogo.AccionDesactivar,
-        true when !activoPrevio => AuditoriaCatalogo.AccionActivar,
-        _ => AuditoriaCatalogo.AccionAjustar
-    };
+        if (activoSolicitado == false)
+        {
+            return AuditoriaCatalogo.AccionDesactivar;
+        }
+
+        return activoSolicitado == true && !activoPrevio ? AuditoriaCatalogo.AccionActivar : AuditoriaCatalogo.AccionAjustar;
+    }
 
     private static Error? Validar(ActualizarMaterialCommand command)
     {
