@@ -25,7 +25,7 @@ Ramas: en el back `feature/003-diseno-login-cognito` (entrega A) y `feature/003-
 | T-008 | Editar en `managed-login-settings.json` solo los colores de FR-003-03 y el esquema claro (plan 2.3). | FR-003-03 | Prueba: lee el JSON incrustado y comprueba cada color de la tabla del plan y el esquema claro. | ☑ |
 | T-009 | Cambiar `Marca` a `UseCognitoProvidedValues = false` con `Settings = RecursosIncrustados.Json(...)` y el asset `FORM_LOGO` / `LIGHT` / `PNG`. | FR-003-02, FR-003-04 | Pruebas: `UseCognitoProvidedValues` es `false`; `Settings` de la plantilla es igual al JSON incrustado; hay un solo asset con esas tres propiedades y `Bytes` igual al Base64 del logo. | ☑ |
 | T-010 | Prueba de tamaño: la plantilla sintetizada de `CorteLimpioStack` pesa menos de 1 000 000 bytes. | NFR-003-04 | Prueba en `CorteLimpioStackTests`. | ☑ |
-| T-011 | `cdk diff` con contextos de producción en el PR, `scripts/calidad.ps1` en verde y PR a `main`. | NFR-003-02, NFR-003-03 | El diff solo cambia el `ManagedLoginBranding`. CI y despliegue en verde. | ☐ (PR abierto; falta merge y despliegue) |
+| T-011 | `cdk diff` con contextos de producción en el PR, `scripts/calidad.ps1` en verde y PR a `main`. | NFR-003-02, NFR-003-03 | El diff solo cambia el `ManagedLoginBranding`. CI y despliegue en verde. | ☑ (PR #11 y #12 mergeados, despliegue en verde) |
 
 ## Front
 
@@ -38,4 +38,4 @@ Ramas: en el back `feature/003-diseno-login-cognito` (entrega A) y `feature/003-
 | ID | Tarea | Requisitos | Verificación | Estado |
 |----|-------|------------|--------------|--------|
 | T-013 | Prueba manual en el entorno desplegado con una cuenta nueva: registro, verificación de correo, alta de MFA TOTP, cierre de sesión, inicio de sesión y recuperación de contraseña. | FR-003-06 | Capturas de cada pantalla en el PR o en `checklist.md`: en español, con el logo y los colores; el flujo termina en `/cotizar` con sesión. | ☐ |
-| T-014 | Actualizar `specs/requirements.md`, `memory.md` del back y del front, y el README del back si menciona el login. | Todos | Estados en `Implementado`. | ☐ |
+| T-014 | Actualizar `specs/requirements.md`, `memory.md` del back y del front, y el README del back si menciona el login. | Todos | Estados en `Implementado`. | ☑ (back; FR-003-06 sigue en Propuesto hasta T-013) |
