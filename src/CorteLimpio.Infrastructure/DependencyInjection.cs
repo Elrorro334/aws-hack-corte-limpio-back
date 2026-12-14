@@ -3,10 +3,13 @@ using Amazon.BedrockRuntime;
 using Amazon.DynamoDBv2;
 using Amazon.Extensions.NETCore.Setup;
 using CorteLimpio.Application.Abstractions.Puertos;
+using CorteLimpio.Application.Catalogo.Cache;
 using CorteLimpio.Infrastructure.Bedrock;
+using CorteLimpio.Infrastructure.Caching;
 using CorteLimpio.Infrastructure.Comun;
 using CorteLimpio.Infrastructure.Configuracion;
 using CorteLimpio.Infrastructure.Persistencia;
+using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -40,9 +43,21 @@ public static class DependencyInjection
         services.TryAddAWSService<IAmazonDynamoDB>();
         services.TryAddAWSService<IAmazonBedrockRuntime>();
 
-        services.AddScoped<ICatalogoRepository, DynamoCatalogoRepository>();
+        services.AddSingleton<IDistributedCache, DynamoDbDistributedCache>();
+        services.AddHybridCache();
+        services.AddSingleton<ICache, CacheHibrida>();
+
+        services.AddScoped<DynamoCatalogoRepository>();
+        services.AddScoped<ICatalogoRepository>(sp => new CatalogoEnCache(
+            sp.GetRequiredService<DynamoCatalogoRepository>(),
+            sp.GetRequiredService<ICache>()));
         services.AddScoped<ICotizacionRepository, DynamoCotizacionRepository>();
-        services.AddScoped<ICopilotoCotizacion, BedrockCopilotoCotizacion>();
+        services.AddScoped<BedrockCopilotoCotizacion>();
+        services.AddScoped<ICopilotoCotizacion>(sp => new CopilotoEnCache(
+            sp.GetRequiredService<BedrockCopilotoCotizacion>(),
+            sp.GetRequiredService<ICache>(),
+            sp.GetRequiredService<IUsuarioActual>(),
+            sp.GetRequiredService<IOptions<OpcionesCorteLimpio>>()));
         services.AddScoped<IAlmacenIdempotencia, DynamoAlmacenIdempotencia>();
         services.AddScoped<IControlCuotas, DynamoControlCuotas>();
 

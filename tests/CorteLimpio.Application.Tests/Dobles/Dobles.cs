@@ -261,3 +261,39 @@ internal sealed class CuotasFalsas : IControlCuotas
         return Task.FromResult(Resultado);
     }
 }
+
+internal sealed class CacheEnMemoria : ICache
+{
+    private readonly Dictionary<string, object> valores = new(StringComparer.Ordinal);
+
+    public List<(string Clave, PoliticaCache Politica)> Solicitudes { get; } = [];
+
+    public bool SiempreVacia { get; init; }
+
+    public async ValueTask<T?> ObtenerOCrearAsync<T>(
+        string clave,
+        Func<CancellationToken, ValueTask<T?>> fabrica,
+        PoliticaCache politica,
+        CancellationToken cancellationToken)
+        where T : class
+    {
+        Solicitudes.Add((clave, politica));
+        if (SiempreVacia)
+        {
+            return null;
+        }
+
+        if (valores.TryGetValue(clave, out var existente))
+        {
+            return (T)existente;
+        }
+
+        var nuevo = await fabrica(cancellationToken);
+        if (nuevo is not null)
+        {
+            valores[clave] = nuevo;
+        }
+
+        return nuevo;
+    }
+}
