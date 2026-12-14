@@ -38,8 +38,8 @@ Estados: Propuesto · Aprobado · Implementado · Verificado · Retirado.
 | NFR-001-11 | 401 `NO_AUTENTICADO` sin JWT válido | 001 | Propuesto | T-030, T-034 |
 | NFR-001-12 | 404 en cotizaciones ajenas | 001 | Propuesto | T-033 |
 | NFR-001-13 | Idempotencia de borradores | 001 | Propuesto | T-037 |
-| NFR-001-14 | Caché de catálogo y cotizaciones con invalidación | 001 | Propuesto | T-035 |
-| NFR-001-15 | Caché de interpretación del modelo | 001 | Propuesto | T-036 |
+| NFR-001-14 | Caché del catálogo de precios | 001 | Implementado | T-035 |
+| NFR-001-15 | Caché de interpretación del modelo | 001 | Implementado | T-036 |
 | NFR-001-16 | 422 `CONTENIDO_NO_PERMITIDO` por Guardrails | 001 | Propuesto | T-038 |
 | NFR-001-17 | 429 `LIMITE_EXCEDIDO` | 001 | Propuesto | T-039 |
 | NFR-001-18 | Cumplir los NFR transversales | 001 | Propuesto | T-043 |

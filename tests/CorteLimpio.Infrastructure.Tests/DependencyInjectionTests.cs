@@ -1,13 +1,17 @@
 using Amazon.BedrockRuntime;
 using Amazon.DynamoDBv2;
 using Amazon.Extensions.NETCore.Setup;
-using NSubstitute;
 using CorteLimpio.Application.Abstractions.Puertos;
+using CorteLimpio.Application.Catalogo.Cache;
+using CorteLimpio.Infrastructure.Bedrock;
+using CorteLimpio.Infrastructure.Caching;
+using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
-using Microsoft.Extensions.Logging;
+using NSubstitute;
 using Xunit;
 
 namespace CorteLimpio.Infrastructure.Tests;
@@ -22,6 +26,7 @@ public sealed class DependencyInjectionTests
         servicios.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
         servicios.AddSingleton(Substitute.For<IAmazonDynamoDB>());
         servicios.AddSingleton(Substitute.For<IAmazonBedrockRuntime>());
+        servicios.AddScoped(_ => Substitute.For<IUsuarioActual>());
         servicios.AddInfrastructure(configuracion);
         return servicios.BuildServiceProvider();
     }
@@ -40,9 +45,11 @@ public sealed class DependencyInjectionTests
         });
         using var alcance = proveedor.CreateScope();
 
-        Assert.NotNull(alcance.ServiceProvider.GetRequiredService<ICatalogoRepository>());
+        Assert.IsType<CatalogoEnCache>(alcance.ServiceProvider.GetRequiredService<ICatalogoRepository>());
         Assert.NotNull(alcance.ServiceProvider.GetRequiredService<ICotizacionRepository>());
-        Assert.NotNull(alcance.ServiceProvider.GetRequiredService<ICopilotoCotizacion>());
+        Assert.IsType<CopilotoEnCache>(alcance.ServiceProvider.GetRequiredService<ICopilotoCotizacion>());
+        Assert.IsType<CacheHibrida>(alcance.ServiceProvider.GetRequiredService<ICache>());
+        Assert.IsType<DynamoDbDistributedCache>(alcance.ServiceProvider.GetRequiredService<IDistributedCache>());
         Assert.NotNull(alcance.ServiceProvider.GetRequiredService<IGeneradorId>());
         Assert.NotNull(alcance.ServiceProvider.GetRequiredService<IReloj>());
         Assert.NotNull(alcance.ServiceProvider.GetRequiredService<IAlmacenIdempotencia>());

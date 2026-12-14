@@ -49,6 +49,18 @@ Decoradores en este orden: registro → validación → autorización → idempo
 - **Caché de etapa de API Gateway:** cobro por hora según tamaño.
 - **Solo caché en memoria:** se pierde en cada arranque en frío y no se comparte entre instancias.
 
+## Actualización del 2026-12-13: alcance de la implementación
+
+| Dato | Implementado | Clave | Expiración |
+|------|--------------|-------|------------|
+| Catálogo de precios | `CatalogoEnCache` (Application) | `catalogo:v1` | L1 5 min, L2 30 min |
+| Interpretación del modelo | `CopilotoEnCache` (Infrastructure, conoce la versión del prompt y el modelo) | `copiloto:{hashUsuario}:{sha256(versión prompt, modelo, claves de catálogo, descripción normalizada)}` | L1 10 min, L2 24 h |
+| Cotización por ID | No se cachea | | |
+
+- La cotización por ID se lee siempre de la tabla principal. La L1 vive en cada instancia de Lambda y no hay forma barata de invalidarla en las demás: después de editar partidas o archivar, otra instancia podría servir la versión anterior hasta un minuto, y un comando que partiera de esa copia podría deshacer el archivado. La lectura por clave en DynamoDB ya es de milisegundos de un dígito, así que la ganancia no compensa el riesgo.
+- La clave de interpretación incluye el hash del usuario (la descripción es dato del usuario) y nunca contiene la descripción en claro. Solo se guardan interpretaciones exitosas; una falla del modelo no se cachea.
+- La L2 usa la tabla de caché con el prefijo `CACHE#`, TTL nativo y un tope de 24 h. Una falla de DynamoDB se registra como advertencia y se trata como ausencia de valor.
+
 ## Consecuencias
 
 - Positivas: menos latencia y menos invocaciones a Bedrock y DynamoDB, sin costo fijo.

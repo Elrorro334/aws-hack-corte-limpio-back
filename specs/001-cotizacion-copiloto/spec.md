@@ -76,8 +76,8 @@ En talleres de vidriería y cancelería la cotización se hace a mano: el encarg
 | NFR-001-11 | Si una solicitud a un endpoint distinto de `/v1/salud` no trae un JWT de Cognito válido, entonces el sistema DEBERÁ responder con estado 401 y el código `NO_AUTENTICADO`. |
 | NFR-001-12 | Cuando un usuario consulte o edite una cotización que no le pertenece, el sistema DEBERÁ responder con estado 404 y `COTIZACION_NO_ENCONTRADA`, sin revelar que existe. |
 | NFR-001-13 | Cuando se reciba `POST /v1/cotizaciones/borradores` con un `Idempotency-Key` ya usado por el mismo usuario en las últimas 24 horas, el sistema DEBERÁ devolver la misma cotización sin invocar Bedrock ni crear otra. |
-| NFR-001-14 | Mientras una entrada de caché siga vigente, el sistema DEBERÁ servir el catálogo y las cotizaciones desde la caché de dos niveles, y DEBERÁ invalidar la entrada de una cotización al actualizar sus partidas. |
-| NFR-001-15 | Cuando se repita una descripción con la misma versión de prompt y modelo, el sistema DEBERÁ reutilizar la interpretación en caché sin invocar Bedrock y DEBERÁ recalcular los importes con el catálogo vigente. |
+| NFR-001-14 | Mientras una entrada de caché siga vigente, el sistema DEBERÁ servir el catálogo de precios desde la caché de dos niveles. Las cotizaciones se leen siempre del origen (ver ADR-0005, actualización del 2026-12-13). |
+| NFR-001-15 | Cuando el mismo usuario repita una descripción con la misma versión de prompt, el mismo modelo y las mismas claves de catálogo, el sistema DEBERÁ reutilizar la interpretación en caché sin invocar Bedrock y DEBERÁ recalcular los importes con el catálogo vigente. |
 | NFR-001-16 | Si Amazon Bedrock Guardrails bloquea la descripción, entonces el sistema DEBERÁ responder con estado 422 y el código `CONTENIDO_NO_PERMITIDO`. |
 | NFR-001-17 | Si un cliente excede la cuota de solicitudes, entonces el sistema DEBERÁ responder con estado 429 y el código `LIMITE_EXCEDIDO`. |
 | NFR-001-18 | El sistema DEBERÁ cumplir todos los NFR transversales `NFR-T-*` de `specs/requirements.md`. |
@@ -102,8 +102,8 @@ En talleres de vidriería y cancelería la cotización se hace a mano: el encarg
 | CA-001-14 | NFR-001-11 | Dada una solicitud sin token o con token expirado a `/v1/catalogo`, la respuesta es 401 con `NO_AUTENTICADO`. |
 | CA-001-15 | NFR-001-12 | Dada una cotización del usuario A, cuando el usuario B la consulta o edita, la respuesta es 404. |
 | CA-001-16 | NFR-001-13 | Dado un `Idempotency-Key` repetido, cuando se envía dos veces el mismo borrador, se devuelve el mismo `id` y Bedrock se invoca una sola vez. |
-| CA-001-17 | NFR-001-14 | Dada una cotización consultada dos veces, la segunda lectura no llega a DynamoDB; tras actualizar partidas, la siguiente lectura refleja el cambio. |
-| CA-001-18 | NFR-001-15 | Dada la misma descripción enviada por segunda vez, Bedrock no se invoca y los importes usan el catálogo vigente. |
+| CA-001-17 | NFR-001-14 | Dado el catálogo leído dos veces, la segunda lectura no llega a DynamoDB; otra instancia lo lee de la L2 sin consultar el origen. |
+| CA-001-18 | NFR-001-15 | Dada la misma descripción enviada por segunda vez por el mismo usuario, Bedrock no se invoca y los importes usan el catálogo vigente; otro usuario no reutiliza la interpretación; una falla del modelo no se guarda. |
 | CA-001-19 | NFR-001-16 | Dada una descripción con un intento de inyección de prompt bloqueado por el guardrail, la respuesta es 422 con `CONTENIDO_NO_PERMITIDO`. |
 | CA-001-20 | NFR-001-17 | Al superar la cuota configurada, la respuesta es 429 con `LIMITE_EXCEDIDO`. |
 | CA-001-21 | NFR-001-18 | `pwsh scripts/calidad.ps1` termina en verde con cobertura y mutación ≥ 90 %, y las pruebas de smoke pasan contra el entorno desplegado. |
