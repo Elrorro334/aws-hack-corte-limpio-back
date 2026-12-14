@@ -1,0 +1,41 @@
+# Checklist 008: Cotización conversacional con imágenes y dictado por voz
+
+## Definition of Ready (DoR)
+
+- [x] La spec tiene contexto, alcance y requisitos EARS con IDs únicos.
+- [x] Cada requisito tiene al menos un criterio de aceptación.
+- [x] El plan tiene Constitution Check sin incumplimientos abiertos.
+- [x] El contrato está definido (plan, sección 4).
+- [x] Las tareas son atómicas y trazables.
+- [ ] La spec 005 está integrada y desplegada (requisito para iniciar).
+
+## Criterios específicos de esta spec
+
+- [ ] Las imágenes nunca pasan por API Gateway ni se guardan fuera del bucket temporal.
+- [ ] Cada imagen se valida por bytes, firma y dimensiones antes de Bedrock.
+- [ ] Cada imagen se borra al terminar el turno, con éxito o con error.
+- [ ] Una carga solo se usa una vez y solo por su dueño.
+- [ ] La herramienta del modelo no tiene campos de precio.
+- [ ] Cambios inválidos no tocan la cotización.
+- [ ] Transacción turno + cotización con control optimista.
+- [ ] Guardrail con `TEXT` e `IMAGE` verificado en producción.
+- [ ] Ningún log contiene texto de mensajes, respuestas ni imágenes.
+- [ ] Medición de p95 en producción registrada.
+
+## Definition of Done (DoD)
+
+- [ ] Todas las tareas de `tasks.md` están completas.
+- [ ] Todos los criterios de aceptación se verificaron.
+- [ ] Compila sin advertencias nuevas y las pruebas pasan.
+- [ ] Cobertura ≥ 90 % de líneas y ≥ 90 % de ramas.
+- [ ] Puntaje de mutación ≥ 90 %.
+- [ ] Pruebas de integración y de smoke escritas y en verde.
+- [ ] `requirements.md`, `memory.md` y ADR-0014 actualizados.
+
+## Evidencia
+
+| Medición | Resultado | Fecha |
+|----------|-----------|-------|
+| p95 turno sin imágenes (20 turnos) | Pendiente | — |
+| p95 turno con 3 imágenes (20 turnos) | Pendiente | — |
+| Guardrail evalúa imágenes en producción | Pendiente | — |
