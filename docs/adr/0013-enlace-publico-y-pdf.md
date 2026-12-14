@@ -12,7 +12,7 @@ El aluminero necesita mandar la cotización a su cliente por WhatsApp. El client
 
 - **Enlace por token.** 32 bytes aleatorios en base64url (256 bits). El ítem público se guarda como `COMP#<sha256(token)>`. El token en claro solo vive en el ítem de la cotización del dueño, para que pueda volver a copiarlo. Hay un enlace activo por cotización, con vigencia, revocación y emisión de un enlace nuevo.
 - **Instantánea congelada.** Al compartir, el back arma un DTO público mínimo (sin ids internos, descripción original, notas, preguntas ni claves de catálogo) con los importes guardados y el `precioUnitario` por partida calculado por el back. Si la cotización cambia, el dueño ve "desactualizado" y la actualiza conservando el token.
-- **Ruta pública** `GET /v1/publico/cotizaciones/{token}` sin autorizador, con el WAF existente y una regla de tasa dedicada (60 por IP cada 5 minutos). Responde 404 idéntico para todos los casos negativos, con `noindex`, `no-referrer` y `no-store`.
+- **Ruta pública** `GET /v1/publico/cotizaciones/{token}` sin autorizador, con el WAF existente y una regla de tasa dedicada (300 por IP cada 5 minutos; el BFF llama desde las IP de Amplify, así que el front limita además por IP del cliente final). Responde 404 idéntico para todos los casos negativos, con `noindex`, `no-referrer` y `no-store`.
 - **Bloqueo por pendientes en el back** (409 con la lista). El front solo lo anticipa.
 - **WhatsApp** por el enlace universal `https://wa.me/?text=` (o `wa.me/52<número>`), que abre la app nativa. No se usa la API de WhatsApp Business.
 - **PDF en el BFF del front** con `@react-pdf/renderer`, a partir de la instantánea. El back no genera PDF.
