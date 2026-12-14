@@ -77,7 +77,7 @@ public sealed class CatalogoPersonalDynamoLocalTests(DynamoDbLocal dynamoLocal) 
             },
             Ct);
         Assert.Equal("ajuste", item.Item["origen"].S);
-        Assert.Equal("520.50", item.Item["precio"].N);
+        Assert.Equal(520.50m, decimal.Parse(item.Item["precio"].N, System.Globalization.CultureInfo.InvariantCulture));
         Assert.DoesNotContain(usuario, item.Item["PK"].S, StringComparison.Ordinal);
     }
 
