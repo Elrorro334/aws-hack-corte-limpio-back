@@ -271,9 +271,22 @@ public sealed class Api : Construct
             RequestParameters = extra.RequestParameters
         };
 
-        // Sin permisos de "test invoke" de la consola: con un permiso por método y etapa, la política de
-        // recursos de la Lambda pasaba el límite de 20 KB al agregar las rutas de la spec 008.
-        var integracion = new LambdaIntegration(Funcion, new LambdaIntegrationOptions { Proxy = true, AllowTestInvoke = false });
+        // Integración proxy con un solo permiso de invocación para toda la API, acotado a esta REST API y a su
+        // etapa. LambdaIntegration agrega un permiso por método y la política de recursos de la Lambda (límite
+        // de 20 480 bytes) ya no admitía las rutas de la spec 008; CloudFormation además crea los permisos
+        // nuevos antes de borrar los viejos, así que reducirlos por método no cabía en un solo despliegue.
+        var integracion = new Integration(new IntegrationProps
+        {
+            Type = IntegrationType.AWS_PROXY,
+            IntegrationHttpMethod = "POST",
+            Uri = $"arn:{Aws.PARTITION}:apigateway:{Stack.Of(this).Region}:lambda:path/2015-03-31/functions/{Funcion.FunctionArn}/invocations"
+        });
+        Funcion.AddPermission("InvocacionApi", new Permission
+        {
+            Principal = new ServicePrincipal("apigateway.amazonaws.com"),
+            Action = "lambda:InvokeFunction",
+            SourceArn = RestApi.ArnForExecuteApi("*", "/*", Etapa)
+        });
         var raiz = RestApi.Root.AddResource("v1");
 
         raiz.AddResource("salud").AddMethod("GET", integracion);
