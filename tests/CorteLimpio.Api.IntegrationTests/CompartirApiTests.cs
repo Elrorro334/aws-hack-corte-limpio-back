@@ -2,6 +2,8 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json.Nodes;
+using CorteLimpio.Api.Errores;
+using CorteLimpio.Domain.Compartir;
 using CorteLimpio.Domain.Cotizaciones;
 using Xunit;
 
@@ -293,5 +295,49 @@ public sealed class CompartirApiTests : IDisposable
         using var respuesta = await anonimo.SendAsync(solicitud, Ct);
 
         Assert.Equal(HttpStatusCode.Unauthorized, respuesta.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(TipoPendiente.FaltaPerfilTaller, "falta_perfil_taller")]
+    [InlineData(TipoPendiente.FaltaCliente, "falta_cliente")]
+    [InlineData(TipoPendiente.SinPartidas, "sin_partidas")]
+    [InlineData(TipoPendiente.PartidaIncompleta, "partida_incompleta")]
+    [InlineData(TipoPendiente.PartidaSinPrecio, "partida_sin_precio")]
+    public void CadaPendienteTieneSuClaveDelContrato(TipoPendiente tipo, string clave)
+    {
+        Assert.Equal(clave, PendienteRespuesta.Clave(tipo));
+        Assert.Equal(new PendienteRespuesta(clave, "P1"), PendienteRespuesta.Desde(new Pendiente(tipo, "P1")));
+    }
+
+    [Fact]
+    public void UnPendienteDesconocidoNoSeTraduce() =>
+        Assert.Throws<ArgumentOutOfRangeException>(() => PendienteRespuesta.Clave((TipoPendiente)99));
+
+    private static StringContent Relleno(string json, int bytes) =>
+        Cuerpo(json + new string(' ', bytes - Encoding.UTF8.GetByteCount(json)));
+
+    [Fact]
+    public async Task ElCuerpoDeCompartirSeLimitaA1024Bytes()
+    {
+        await Sembrar(cliente: null);
+        using var cliente = Cliente();
+
+        using var enElLimite = await cliente.PutAsync($"/v1/cotizaciones/{Id}/compartido", Relleno("""{"vigenciaDias":7}""", 1024), Ct);
+        using var excedido = await cliente.PutAsync($"/v1/cotizaciones/{Id}/compartido", Relleno("""{"vigenciaDias":7}""", 1025), Ct);
+
+        Assert.Equal(HttpStatusCode.Conflict, enElLimite.StatusCode);
+        Assert.True(excedido.StatusCode is HttpStatusCode.RequestEntityTooLarge or HttpStatusCode.BadRequest, $"Llegó {(int)excedido.StatusCode}.");
+    }
+
+    [Fact]
+    public async Task ElCuerpoDelPerfilSeLimitaA4096Bytes()
+    {
+        using var cliente = Cliente();
+
+        using var enElLimite = await cliente.PutAsync("/v1/perfil", Relleno("""{"nombreTaller":"Taller"}""", 4096), Ct);
+        using var excedido = await cliente.PutAsync("/v1/perfil", Relleno("""{"nombreTaller":"Taller"}""", 4097), Ct);
+
+        Assert.Equal(HttpStatusCode.OK, enElLimite.StatusCode);
+        Assert.True(excedido.StatusCode is HttpStatusCode.RequestEntityTooLarge or HttpStatusCode.BadRequest, $"Llegó {(int)excedido.StatusCode}.");
     }
 }

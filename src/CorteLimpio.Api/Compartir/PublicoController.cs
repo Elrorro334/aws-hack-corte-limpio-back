@@ -16,7 +16,6 @@ namespace CorteLimpio.Api.Compartir;
 public sealed class PublicoController : ControllerBase
 {
     public const string RobotsTag = "noindex, nofollow, noarchive";
-    public const string PoliticaReferente = "no-referrer";
 
     [HttpGet("{token}")]
     [ParametrosConsultaPermitidos]
@@ -31,7 +30,6 @@ public sealed class PublicoController : ControllerBase
         ArgumentNullException.ThrowIfNull(handler);
         Response.Headers.CacheControl = CatalogoController.CachePrivada;
         Response.Headers["X-Robots-Tag"] = RobotsTag;
-        Response.Headers["Referrer-Policy"] = PoliticaReferente;
 
         var resultado = await handler.Handle(new LeerPublicaQuery(token), cancellationToken).ConfigureAwait(false);
         return resultado.EsExitoso
