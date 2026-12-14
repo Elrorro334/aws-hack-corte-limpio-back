@@ -1,10 +1,12 @@
 using Amazon;
 using Amazon.BedrockRuntime;
+using Amazon.S3;
 using Amazon.DynamoDBv2;
 using Amazon.Extensions.NETCore.Setup;
 using CorteLimpio.Application.Abstractions.Puertos;
 using CorteLimpio.Application.Catalogo.Cache;
 using CorteLimpio.Infrastructure.Bedrock;
+using CorteLimpio.Infrastructure.Cargas;
 using CorteLimpio.Infrastructure.Caching;
 using CorteLimpio.Infrastructure.Comun;
 using CorteLimpio.Infrastructure.Configuracion;
@@ -42,6 +44,7 @@ public static class DependencyInjection
         });
         services.TryAddAWSService<IAmazonDynamoDB>();
         services.TryAddAWSService<IAmazonBedrockRuntime>();
+        services.TryAddAWSService<IAmazonS3>();
 
         services.AddSingleton<IDistributedCache, DynamoDbDistributedCache>();
         services.AddHybridCache();
@@ -64,6 +67,10 @@ public static class DependencyInjection
             sp.GetRequiredService<IOptions<OpcionesCorteLimpio>>()));
         services.AddScoped<IAlmacenIdempotencia, DynamoAlmacenIdempotencia>();
         services.AddScoped<IControlCuotas, DynamoControlCuotas>();
+        services.AddScoped<IAlmacenCargas, S3AlmacenCargas>();
+        services.AddScoped<IRegistroCargas, DynamoRegistroCargas>();
+        services.AddScoped<IConversacionRepository, DynamoConversacionRepository>();
+        services.AddScoped<ICopilotoConversacion, BedrockCopilotoConversacion>();
 
         return services;
     }

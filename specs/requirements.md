@@ -225,42 +225,42 @@ Estados: Propuesto · Aprobado · Implementado · Verificado · Retirado.
 
 | ID | Resumen | Spec | Estado | Tareas |
 |----|---------|------|--------|--------|
-| FR-008-01 | Solicitar hasta 3 cargas con POST prefirmado | 008 | Propuesto | T-004, T-007, T-008 |
-| FR-008-02 | Condiciones de la firma: llave, tipo, tamaño, KMS y 15 minutos | 008 | Propuesto | T-004 |
-| FR-008-03 | Borrador con imágenes; descripción vacía solo con imágenes | 008 | Propuesto | T-007 |
-| FR-008-04 | El borrador guarda el turno 1 | 008 | Propuesto | T-007 |
-| FR-008-05 | Mensaje nuevo con historial, estado actual e imágenes | 008 | Propuesto | T-007, T-008 |
-| FR-008-06 | Aplicar eliminar, actualizar y agregar; recalcular | 008 | Propuesto | T-003, T-007 |
-| FR-008-07 | Actualizar solo los campos enviados; `null` vacía el campo | 008 | Propuesto | T-003, T-007 |
-| FR-008-08 | Cambios inválidos se descartan completos; un reintento y luego 503 | 008 | Propuesto | T-003, T-007 |
-| FR-008-09 | Respuesta con cotización y turno | 008 | Propuesto | T-003, T-007, T-008 |
-| FR-008-10 | Turno sin cambios no modifica la cotización | 008 | Propuesto | T-003, T-007 |
-| FR-008-11 | Historial de la conversación | 008 | Propuesto | T-007, T-008 |
-| FR-008-12 | 409 en cotizaciones archivadas | 008 | Propuesto | T-007 |
-| FR-008-13 | 409 `CONVERSACION_LLENA` a los 30 turnos | 008 | Propuesto | T-003, T-007 |
-| FR-008-14 | 400 `IMAGEN_INVALIDA` sin invocar a Bedrock | 008 | Propuesto | T-007 |
-| FR-008-15 | 422 si el Guardrail interviene; no se guarda el turno | 008 | Propuesto | T-007 |
+| FR-008-01 | Solicitar hasta 3 cargas con POST prefirmado | 008 | Implementado | T-004, T-007, T-008 |
+| FR-008-02 | Condiciones de la firma: llave, tipo, tamaño, KMS y 15 minutos | 008 | Implementado | T-004 |
+| FR-008-03 | Borrador con imágenes; descripción vacía solo con imágenes | 008 | Implementado | T-007 |
+| FR-008-04 | El borrador guarda el turno 1 | 008 | Implementado | T-007 |
+| FR-008-05 | Mensaje nuevo con historial, estado actual e imágenes | 008 | Implementado | T-007, T-008 |
+| FR-008-06 | Aplicar eliminar, actualizar y agregar; recalcular | 008 | Implementado | T-003, T-007 |
+| FR-008-07 | Actualizar solo los campos enviados; `null` vacía el campo | 008 | Implementado | T-003, T-007 |
+| FR-008-08 | Cambios inválidos se descartan completos; un reintento y luego 503 | 008 | Implementado | T-003, T-007 |
+| FR-008-09 | Respuesta con cotización y turno | 008 | Implementado | T-003, T-007, T-008 |
+| FR-008-10 | Turno sin cambios no modifica la cotización | 008 | Implementado | T-003, T-007 |
+| FR-008-11 | Historial de la conversación | 008 | Implementado | T-007, T-008 |
+| FR-008-12 | 409 en cotizaciones archivadas | 008 | Implementado | T-007 |
+| FR-008-13 | 409 `CONVERSACION_LLENA` a los 30 turnos | 008 | Implementado | T-003, T-007 |
+| FR-008-14 | 400 `IMAGEN_INVALIDA` sin invocar a Bedrock | 008 | Implementado | T-007 |
+| FR-008-15 | 422 si el Guardrail interviene; no se guarda el turno | 008 | Implementado | T-007 |
 
 | ID | Resumen | Spec | Estado | Tareas |
 |----|---------|------|--------|--------|
-| NFR-008-01 | Bucket privado, KMS, TLS, sin CORS y con expiración de 1 día | 008 | Propuesto | T-009, T-010 |
-| NFR-008-02 | IAM solo sobre `cargas/*` y KMS vía S3 | 008 | Propuesto | T-009, T-010 |
-| NFR-008-03 | Llave de S3 derivada del hash del token | 008 | Propuesto | T-004 |
-| NFR-008-04 | Validar tamaño, firma y dimensiones por bytes | 008 | Propuesto | T-002 |
-| NFR-008-05 | Borrar imágenes al terminar y uso único de la carga | 008 | Propuesto | T-004, T-007 |
-| NFR-008-06 | No persistir imágenes ni su contenido | 008 | Propuesto | T-007 |
-| NFR-008-07 | Turno y cotización en una transacción con `turnos` | 008 | Propuesto | T-005 |
-| NFR-008-08 | Salida de `aplicar_cambios` validada contra esquema | 008 | Propuesto | T-006 |
-| NFR-008-09 | Texto e imágenes tratados como datos; sin precios | 008 | Propuesto | T-006 |
-| NFR-008-10 | Guardrail con `TEXT` e `IMAGE` | 008 | Propuesto | T-006, T-009, T-012 |
-| NFR-008-11 | Límites de 22 s y 12 s; Lambda a 28 s | 008 | Propuesto | T-006, T-009 |
-| NFR-008-12 | Idempotencia de mensajes | 008 | Propuesto | T-007 |
-| NFR-008-13 | Cuota ponderada por imagen y tope de cargas | 008 | Propuesto | T-007 |
-| NFR-008-14 | Sin caché del copiloto con imágenes ni en mensajes | 008 | Propuesto | T-007 |
-| NFR-008-15 | Auditoría por conteos, sin texto ni imágenes | 008 | Propuesto | T-007 |
-| NFR-008-16 | Cuerpos JSON menores a 16 KB | 008 | Propuesto | T-008 |
-| NFR-008-17 | p95 de 10 s sin imágenes y 20 s con 3 | 008 | Propuesto | T-012 |
-| NFR-008-18 | Contrato aditivo; el front 005 sigue funcionando | 008 | Propuesto | T-001 |
+| NFR-008-01 | Bucket privado, KMS, TLS, sin CORS y con expiración de 1 día | 008 | Implementado | T-009, T-010 |
+| NFR-008-02 | IAM solo sobre `cargas/*` y KMS vía S3 | 008 | Implementado | T-009, T-010 |
+| NFR-008-03 | Llave de S3 derivada del hash del token | 008 | Implementado | T-004 |
+| NFR-008-04 | Validar tamaño, firma y dimensiones por bytes | 008 | Implementado | T-002 |
+| NFR-008-05 | Borrar imágenes al terminar y uso único de la carga | 008 | Implementado | T-004, T-007 |
+| NFR-008-06 | No persistir imágenes ni su contenido | 008 | Implementado | T-007 |
+| NFR-008-07 | Turno y cotización en una transacción con `turnos` | 008 | Implementado | T-005 |
+| NFR-008-08 | Salida de `aplicar_cambios` validada contra esquema | 008 | Implementado | T-006 |
+| NFR-008-09 | Texto e imágenes tratados como datos; sin precios | 008 | Implementado | T-006 |
+| NFR-008-10 | Guardrail con `TEXT` e `IMAGE` | 008 | Implementado | T-006, T-009, T-012 |
+| NFR-008-11 | Límites de 22 s y 12 s; Lambda a 28 s | 008 | Implementado | T-006, T-009 |
+| NFR-008-12 | Idempotencia de mensajes | 008 | Implementado | T-007 |
+| NFR-008-13 | Cuota ponderada por imagen y tope de cargas | 008 | Implementado | T-007 |
+| NFR-008-14 | Sin caché del copiloto con imágenes ni en mensajes | 008 | Implementado | T-007 |
+| NFR-008-15 | Auditoría por conteos, sin texto ni imágenes | 008 | Implementado | T-007 |
+| NFR-008-16 | Cuerpos JSON menores a 16 KB | 008 | Implementado | T-008 |
+| NFR-008-17 | p95 de 10 s sin imágenes y 20 s con 3 | 008 | Pendiente de medición en producción | T-012 |
+| NFR-008-18 | Contrato aditivo; el front 005 sigue funcionando | 008 | Implementado | T-001 |
 
 ## Transversales (aplican a toda spec)
 

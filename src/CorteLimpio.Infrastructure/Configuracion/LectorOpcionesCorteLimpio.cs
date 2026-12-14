@@ -25,6 +25,8 @@ internal static class LectorOpcionesCorteLimpio
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         opciones.GuardrailId = Texto(configuracion, OpcionesCorteLimpio.ClaveGuardrailId);
         opciones.GuardrailVersion = Texto(configuracion, OpcionesCorteLimpio.ClaveGuardrailVersion);
+        opciones.CargasBucket = Texto(configuracion, OpcionesCorteLimpio.ClaveCargasBucket);
+        opciones.CargasKmsKeyId = Texto(configuracion, OpcionesCorteLimpio.ClaveCargasKms);
     }
 
     private static string? Texto(IConfiguration configuracion, string clave)

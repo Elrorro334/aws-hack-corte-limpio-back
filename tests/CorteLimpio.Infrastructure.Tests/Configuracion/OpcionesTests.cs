@@ -66,6 +66,8 @@ public sealed class OpcionesTests
     [InlineData("CUOTA_BORRADORES_POR_HORA", "1001", "CUOTA_BORRADORES_POR_HORA")]
     [InlineData("CUOTA_BORRADORES_POR_HORA", "-5", "CUOTA_BORRADORES_POR_HORA")]
     [InlineData("CUOTA_BORRADORES_POR_HORA", "diez", "CUOTA_BORRADORES_POR_HORA")]
+    [InlineData("CARGAS_BUCKET", "bucket", "Las variables CARGAS_BUCKET y CARGAS_KMS_KEY_ID van juntas.")]
+    [InlineData("CARGAS_KMS_KEY_ID", "llave", "Las variables CARGAS_BUCKET y CARGAS_KMS_KEY_ID van juntas.")]
     public void Validar_FallaConMensajeClaro(string clave, string? valor, string mensajeEsperado)
     {
         var valores = Validos();
@@ -100,6 +102,22 @@ public sealed class OpcionesTests
         Assert.Equal("gr-1", opciones.GuardrailId);
         Assert.Equal("1", opciones.GuardrailVersion);
         Assert.True(new ValidadorOpcionesCorteLimpio().Validate(null, opciones).Succeeded);
+    }
+
+    [Fact]
+    public void Validar_CargasCompletas_EsValido()
+    {
+        var valores = Validos();
+        valores["CARGAS_BUCKET"] = " bucket ";
+        valores["CARGAS_KMS_KEY_ID"] = "llave";
+
+        var opciones = Leer(valores);
+
+        Assert.Equal("bucket", opciones.CargasBucket);
+        Assert.Equal("llave", opciones.CargasKmsKeyId);
+        Assert.True(new ValidadorOpcionesCorteLimpio().Validate(null, opciones).Succeeded);
+        Assert.Null(Leer(Validos()).CargasBucket);
+        Assert.Equal(30, OpcionesCorteLimpio.CuotaCargasPorHora);
     }
 
     [Fact]

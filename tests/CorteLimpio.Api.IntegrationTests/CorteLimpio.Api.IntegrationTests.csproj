@@ -21,4 +21,7 @@
     <Compile Include="..\CorteLimpio.Application.Tests\Dobles\DoblesCompartir.cs" Link="Dobles\DoblesCompartir.cs" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="..\Recursos\Imagenes\**" LinkBase="Recursos\Imagenes" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

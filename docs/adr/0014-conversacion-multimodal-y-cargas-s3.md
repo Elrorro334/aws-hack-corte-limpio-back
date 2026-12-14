@@ -1,6 +1,6 @@
 # ADR-0014: Conversación por operaciones e imágenes por carga prefirmada a S3
 
-- **Estado:** Propuesto
+- **Estado:** Aceptado
 - **Fecha:** 2026-12-13
 - **Spec:** [008](../../specs/008-conversacion-imagenes-voz/spec.md)
 
@@ -25,7 +25,9 @@ La cotización debe poder seguir creciendo con más mensajes, y Haiku 4.5 debe v
   - El dominio valida y aplica los cambios; la calculadora recalcula solo lo tocado.
   - Turno y cotización se guardan en una transacción con `turnos` como versión optimista.
 - **Voz en el navegador** (Web Speech API, `es-MX`). El back solo recibe texto; el usuario revisa la transcripción antes de enviarla.
-- **Guardrail** con filtros de contenido para `TEXT` e `IMAGE`.
+- **Guardrail** con filtros de contenido para `TEXT` e `IMAGE` (`PROMPT_ATTACK` solo admite `TEXT`).
+  - El mensaje del usuario y las imágenes JPEG y PNG van dentro de `guardContent`.
+  - **Límite conocido:** el bloque de imagen del Guardrail en Converse (`GuardrailConverseImageBlock`) solo acepta `jpeg` y `png`. Las imágenes WebP van como `ImageBlock` normal y el Guardrail no las evalúa. Las cubren el esquema de `aplicar_cambios` sin campos de precio, la validación del dominio y la calculadora. Para que el Guardrail evalúe todas las imágenes, el front convierte a JPEG antes de subir.
 
 ## Consecuencias
 
@@ -33,6 +35,8 @@ La cotización debe poder seguir creciendo con más mensajes, y Haiku 4.5 debe v
 - Las imágenes no se guardan: sin riesgo de retener fotos personales y sin costo de almacenamiento.
 - La IA no puede borrar ni reescribir en silencio partidas no mencionadas: cada operación nombra la partida, y un `partidaId` inválido descarta el turno completo.
 - El dictado depende del navegador: en Chrome y Edge el audio lo procesa el servicio de voz del navegador; en Firefox no hay soporte y el botón se oculta. El front lo informa.
+- Una imagen WebP no pasa por el filtro de imágenes del Guardrail (ver arriba). El riesgo es acotado porque el modelo no puede escribir precios ni tocar partidas sin nombrarlas.
+- La Lambda sube su timeout a 28 s: 22 s de presupuesto para Bedrock con imágenes y 12 s sin ellas, con un reintento solo si quedan al menos 8 s.
 - Costo por turno con 3 imágenes: unos 6 000 a 8 000 tokens de entrada en Haiku 4.5, pago por uso.
 
 ## Alternativas consideradas

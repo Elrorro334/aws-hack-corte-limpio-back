@@ -6,7 +6,10 @@ using CorteLimpio.Domain.Cotizaciones;
 
 namespace CorteLimpio.Api.Cotizaciones;
 
-public sealed record GenerarBorradorSolicitud(string? Descripcion, string? Cliente);
+public sealed record GenerarBorradorSolicitud(string? Descripcion, string? Cliente, IReadOnlyList<string>? Imagenes = null);
+
+/// <summary>Turno de conversación (spec 008, FR-008-05).</summary>
+public sealed record EnviarMensajeSolicitud(string? Texto, IReadOnlyList<string>? Imagenes);
 
 public sealed record ActualizarPartidasSolicitud(IReadOnlyList<PartidaEntradaDto>? Partidas);
 

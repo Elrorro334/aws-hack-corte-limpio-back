@@ -11,6 +11,9 @@ internal static class MapeoCotizacion
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
+    /// <summary>Número de turnos de conversación (spec 008); lo escriben solo las transacciones de la conversación.</summary>
+    public const string Turnos = "turnos";
+
     public static Dictionary<string, AttributeValue> AItem(Cotizacion cotizacion)
     {
         var contenido = new ContenidoCotizacion(
@@ -84,7 +87,8 @@ internal static class MapeoCotizacion
             DateTimeOffset.Parse(item["creadaEn"].S, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
             FechaOpcional(item, "actualizadaEn"),
             FechaOpcional(item, "archivadaEn"),
-            MapeoCompartir.AEnlace(item));
+            MapeoCompartir.AEnlace(item),
+            item.TryGetValue(Turnos, out var turnos) && turnos.N is { } numero ? int.Parse(numero, CultureInfo.InvariantCulture) : 0);
     }
 
     private static DateTimeOffset? FechaOpcional(Dictionary<string, AttributeValue> item, string clave) =>

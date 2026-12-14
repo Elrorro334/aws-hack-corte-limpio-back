@@ -4,6 +4,7 @@ using CorteLimpio.Api.Errores;
 using CorteLimpio.Api.Seguridad;
 using CorteLimpio.Application.Abstractions.Mensajeria;
 using CorteLimpio.Application.Compartir;
+using CorteLimpio.Application.Conversacion;
 using CorteLimpio.Application.Cotizaciones.ActualizarPartidas;
 using CorteLimpio.Application.Cotizaciones.BuscarCotizaciones;
 using CorteLimpio.Application.Cotizaciones.CambiarArchivo;
@@ -147,12 +148,58 @@ public sealed class CotizacionesController : ControllerBase
         ArgumentNullException.ThrowIfNull(handler);
 
         var resultado = await handler
-            .Handle(new GenerarBorradorCommand(solicitud.Descripcion, solicitud.Cliente, claveIdempotencia, HttpContext.TraceIdentifier), cancellationToken)
+            .Handle(new GenerarBorradorCommand(solicitud.Descripcion, solicitud.Cliente, claveIdempotencia, HttpContext.TraceIdentifier, solicitud.Imagenes), cancellationToken)
             .ConfigureAwait(false);
 
         return resultado.EsExitoso
             ? Created(new Uri($"/v1/cotizaciones/{resultado.Valor.Id}", UriKind.Relative), resultado.Valor)
             : HttpContext.Problema(resultado.Error!);
+    }
+
+    [HttpPost("{id}/mensajes")]
+    [ProducesResponseType(typeof(ResultadoMensajeDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status429TooManyRequests)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> EnviarMensaje(
+        string id,
+        [FromBody] EnviarMensajeSolicitud solicitud,
+        [FromHeader(Name = "Idempotency-Key")] string? claveIdempotencia,
+        [FromServices] ICommandHandler<EnviarMensajeCommand, ResultadoMensajeDto> handler,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(solicitud);
+        ArgumentNullException.ThrowIfNull(handler);
+
+        var resultado = await handler
+            .Handle(
+                new EnviarMensajeCommand(id, solicitud.Texto, solicitud.Imagenes, claveIdempotencia, HttpContext.TraceIdentifier),
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        Response.Headers.CacheControl = CachePrivada;
+        return resultado.EsExitoso ? Ok(resultado.Valor) : HttpContext.Problema(resultado.Error!);
+    }
+
+    [HttpGet("{id}/mensajes")]
+    [ParametrosConsultaPermitidos]
+    [ProducesResponseType(typeof(ConversacionDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ListarMensajes(
+        string id,
+        [FromServices] IQueryHandler<ListarMensajesQuery, ConversacionDto> handler,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+
+        var resultado = await handler.Handle(new ListarMensajesQuery(id), cancellationToken).ConfigureAwait(false);
+        Response.Headers.CacheControl = CachePrivada;
+        return resultado.EsExitoso ? Ok(resultado.Valor) : HttpContext.Problema(resultado.Error!);
     }
 
     [HttpGet("{id}")]

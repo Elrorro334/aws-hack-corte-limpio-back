@@ -7,6 +7,10 @@ using Microsoft.Extensions.Options;
 
 namespace CorteLimpio.Infrastructure.Persistencia;
 
+/// <summary>
+/// Cuota por hora con un contador atómico en la tabla de caché. Los borradores y mensajes consumen una unidad más una
+/// por imagen; las cargas tienen su propio tope (NFR-008-13).
+/// </summary>
 internal sealed class DynamoControlCuotas(
     IAmazonDynamoDB dynamo,
     IOptions<OpcionesCorteLimpio> opciones,
@@ -14,12 +18,25 @@ internal sealed class DynamoControlCuotas(
 {
     private const string Conteo = "conteo";
 
-    public async Task<ResultadoCuota> ConsumirAsync(string propietarioId, CancellationToken cancellationToken)
+    public async Task<ResultadoCuota> ConsumirAsync(
+        string propietarioId,
+        int unidades,
+        AmbitoCuota ambito,
+        CancellationToken cancellationToken)
     {
+        ArgumentOutOfRangeException.ThrowIfLessThan(unidades, 1);
+
         var ahora = reloj.GetUtcNow();
         var inicio = new DateTimeOffset(ahora.Year, ahora.Month, ahora.Day, ahora.Hour, 0, 0, TimeSpan.Zero);
         var fin = inicio.AddHours(1);
-        var limite = opciones.Value.CuotaBorradoresPorHora ?? OpcionesCorteLimpio.CuotaPredeterminada;
+        var (pk, limite) = ambito == AmbitoCuota.Cargas
+            ? (ClavesTabla.PkCuotaCargas(propietarioId, inicio), OpcionesCorteLimpio.CuotaCargasPorHora)
+            : (ClavesTabla.PkCuota(propietarioId, inicio), opciones.Value.CuotaBorradoresPorHora ?? OpcionesCorteLimpio.CuotaPredeterminada);
+
+        if (unidades > limite)
+        {
+            return new ResultadoCuota(false, fin - ahora);
+        }
 
         try
         {
@@ -27,14 +44,14 @@ internal sealed class DynamoControlCuotas(
                 new UpdateItemRequest
                 {
                     TableName = opciones.Value.CacheTableName,
-                    Key = new() { [ClavesTabla.Pk] = new AttributeValue { S = ClavesTabla.PkCuota(propietarioId, inicio) } },
-                    UpdateExpression = "ADD #conteo :uno SET #expira = if_not_exists(#expira, :expira)",
-                    ConditionExpression = "attribute_not_exists(#conteo) OR #conteo < :limite",
+                    Key = new() { [ClavesTabla.Pk] = new AttributeValue { S = pk } },
+                    UpdateExpression = "ADD #conteo :unidades SET #expira = if_not_exists(#expira, :expira)",
+                    ConditionExpression = "attribute_not_exists(#conteo) OR #conteo <= :maximo",
                     ExpressionAttributeNames = new() { ["#conteo"] = Conteo, ["#expira"] = ClavesTabla.ExpiraEn },
                     ExpressionAttributeValues = new()
                     {
-                        [":uno"] = Numero(1),
-                        [":limite"] = Numero(limite),
+                        [":unidades"] = Numero(unidades),
+                        [":maximo"] = Numero(limite - unidades),
                         [":expira"] = Numero(fin.AddHours(1).ToUnixTimeSeconds())
                     }
                 },
