@@ -238,7 +238,7 @@ public sealed class CargasStackTests
         Assert.NotEmpty(permisos);
         Assert.DoesNotContain(permisos, p => p["SourceArn"]!.ToJsonString().Contains("test-invoke-stage", StringComparison.Ordinal));
 
-        // Cada sentencia de la política real ocupa unos 350 bytes; Lambda limita la política a 20 480.
-        Assert.True(permisos.Count * 350 < 20_480, $"{permisos.Count} permisos de API Gateway");
+        // Cada sentencia de la política real ocupa unos 435 bytes (48 sumaron 20 864); Lambda limita la política a 20 480.
+        Assert.True(permisos.Count * 450 < 20_480, $"{permisos.Count} permisos de API Gateway");
     }
 }
