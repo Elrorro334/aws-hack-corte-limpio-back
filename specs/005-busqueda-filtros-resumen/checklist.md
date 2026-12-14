@@ -35,6 +35,8 @@
 
 ## Evidencia
 
+Validación manual acotada en producción por el dueño del proyecto (2026-12-14): búsqueda y resumen. No acredita mediciones p95 ni el E2E completo con dos cuentas.
+
 | Criterio | Evidencia (enlace, comando, captura) |
 |----------|--------------------------------------|
 | CA-005-01 | |

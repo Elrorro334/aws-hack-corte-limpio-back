@@ -13,7 +13,7 @@
 - [x] El `cdk diff` de cada entrega está en su PR y no muestra reemplazos ni cambios al User Pool o al cliente.
 - [x] No se cambió nada en la consola de Cognito.
 - [x] El `Settings` parte del JSON exportado de Cognito; solo se editaron colores y el esquema claro.
-- [x] MFA TOTP, política de contraseñas, flujos OAuth, scopes, URLs de callback y de cierre de sesión y validez de tokens siguen iguales.
+- [x] En el alcance original de esta spec no se modificaron MFA TOTP, política de contraseñas, flujos OAuth, scopes, URLs ni validez de tokens. Nota histórica: el ADR-0015 cambió después MFA TOTP obligatorio a opcional.
 - [ ] El flujo completo funciona en español con el estilo nuevo (T-013).
 
 ## Definition of Done (DoD)

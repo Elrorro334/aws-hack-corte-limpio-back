@@ -34,6 +34,8 @@
 
 ## Evidencia
 
+Validación manual acotada en producción por el dueño del proyecto (2026-12-14): conversación con imágenes. No acredita el smoke autenticado, la evaluación del Guardrail con imágenes, el E2E en dispositivos ni la medición p95.
+
 | Medición | Resultado | Fecha |
 |----------|-----------|-------|
 | p95 turno sin imágenes (20 turnos) | Pendiente | — |

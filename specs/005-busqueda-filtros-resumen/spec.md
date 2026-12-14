@@ -1,7 +1,7 @@
 # Spec 005: Búsqueda, filtros y resumen de cotizaciones
 
 - **ID:** 005-busqueda-filtros-resumen
-- **Estado:** Desplegada; medición p95 y E2E en producción pendientes.
+- **Estado:** Búsqueda y resumen validados manualmente en producción el 2026-12-14; medición p95 (T-013) y E2E completo (T-014) pendientes.
 - **Fecha:** 2026-12-13
 - **Depende de:** spec 004 (listado por usuario, archivado y contrato 0.3.0) implementada y desplegada.
 - **Repos afectados:** back (dueño del contrato y de estos requisitos) · front (spec 005 de interfaz)

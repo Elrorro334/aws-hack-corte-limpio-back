@@ -82,7 +82,7 @@ Estados: Propuesto · Aprobado · Implementado · Verificado · Retirado.
 | NFR-003-05 | Logo y `Settings` como recursos incrustados | 003 | Implementado | T-006, T-007 |
 | NFR-003-06 | Sin costo por hora ni costo adicional | 003 | Implementado | T-003 |
 
-## Spec 004
+## Spec 004 (validación manual acotada en producción el 2026-12-14; E2E completo y p95 pendientes)
 
 | ID | Resumen | Spec | Estado | Tareas |
 |----|---------|------|--------|--------|
@@ -115,7 +115,7 @@ Estados: Propuesto · Aprobado · Implementado · Verificado · Retirado.
 | NFR-004-15 | Fechas con `IReloj` / `TimeProvider` | 004 | Implementado | T-002, T-005 |
 | NFR-004-16 | Managed login con la paleta del logo | 004 | Implementado | T-016 |
 
-## Spec 005 (desplegada; medición p95 y E2E pendientes)
+## Spec 005 (búsqueda y resumen validados manualmente en producción el 2026-12-14; medición p95 y E2E pendientes)
 
 | ID | Resumen | Spec | Estado | Tareas |
 |----|---------|------|--------|--------|
@@ -145,7 +145,7 @@ Estados: Propuesto · Aprobado · Implementado · Verificado · Retirado.
 | NFR-005-13 | Contrato 0.4.0 aditivo | 005 | Implementado | T-001 |
 | NFR-005-14 | DTOs `sealed record` y asincronía con `CancellationToken` | 005 | Implementado | T-009 |
 
-## Spec 006: Catálogo personal
+## Spec 006: Catálogo personal (separación por cuenta validada manualmente en producción el 2026-12-14; p95 y E2E pendientes)
 
 | ID | Resumen | Spec | Estado | Tareas |
 |----|---------|------|--------|--------|
@@ -182,7 +182,7 @@ Estados: Propuesto · Aprobado · Implementado · Verificado · Retirado.
 | NFR-006-13 | p95 de `GET /v1/catalogo` < 400 ms | 006 | Pendiente de medición en producción | T-012 |
 | NFR-006-14 | Escrituras en la tabla principal (incluidos `DeleteItem` y `BatchWriteItem`) solo sobre `USR#*` | 006 | Implementado | T-009, T-010 |
 
-## Spec 007 (implementada): Compartir por WhatsApp, vista pública y PDF
+## Spec 007 (WhatsApp y vista pública validados manualmente en producción el 2026-12-14; p95, descarga real del PDF y E2E móvil pendientes): Compartir por WhatsApp, vista pública y PDF
 
 | ID | Resumen | Spec | Estado | Tareas |
 |----|---------|------|--------|--------|
@@ -221,7 +221,7 @@ Estados: Propuesto · Aprobado · Implementado · Verificado · Retirado.
 | NFR-007-12 | Importes del back, sin recalcular en clientes | 007 | Implementado | T-004 |
 | NFR-007-13 | Validación de teléfono, correo y textos del perfil | 007 | Implementado | T-002 |
 
-## Spec 008 (desplegada; mediciones y E2E pendientes): Conversación con imágenes y voz
+## Spec 008 (imágenes en conversación validadas manualmente en producción el 2026-12-14; smoke autenticado, guardrail con imágenes, p95 y E2E pendientes): Conversación con imágenes y voz
 
 | ID | Resumen | Spec | Estado | Tareas |
 |----|---------|------|--------|--------|
@@ -264,7 +264,7 @@ Estados: Propuesto · Aprobado · Implementado · Verificado · Retirado.
 
 ## Transversales (aplican a toda spec)
 
-**Diferencia con el requisito original de MFA:** el PR #37 desplegó MFA TOTP opcional. NFR-T-05 conserva el texto histórico del ADR-0003; su obligatoriedad no describe la configuración actual. La verificación manual del flujo con TOTP sigue pendiente en T-013 de la spec 003.
+**Cambio de MFA:** el ADR-0015 reemplaza parcialmente ADR-0003: MFA TOTP es opcional y cada usuario lo activa desde `/perfil`. Las cuentas existentes no conservan automáticamente su estado anterior; deben reactivar TOTP por sí mismas. La prueba manual del login (spec 003, T-013) y la activación real del 2FA siguen pendientes.
 
 Redactados en EARS. Toda spec los hereda (constitución P12, P13 y P14).
 
@@ -274,7 +274,7 @@ Redactados en EARS. Toda spec los hereda (constitución P12, P13 y P14).
 | NFR-T-02 | El sistema DEBERÁ mantener un puntaje de mutación de al menos 90 % medido con Stryker.NET. | 0004 |
 | NFR-T-03 | Cuando se despliegue una versión, el sistema DEBERÁ ejecutar pruebas de smoke contra el entorno y DEBERÁ marcar el despliegue como fallido si alguna falla. | 0004 |
 | NFR-T-04 | Las pruebas de integración DEBERÁN ejecutar la Api completa en memoria con DynamoDB Local y Bedrock simulado, sin llamar a AWS real. | 0004 |
-| NFR-T-05 | El sistema DEBERÁ autenticar a los usuarios con Amazon Cognito usando Authorization Code con PKCE y MFA obligatorio. | 0003 |
+| NFR-T-05 | El sistema DEBERÁ autenticar a los usuarios con Amazon Cognito usando Authorization Code con PKCE y DEBERÁ permitir que cada usuario active o desactive MFA TOTP desde su perfil. | 0003, 0015 |
 | NFR-T-06 | Cuando un usuario acceda a un recurso, el sistema DEBERÁ verificar que le pertenece antes de leerlo o modificarlo. | 0003 |
 | NFR-T-07 | El sistema DEBERÁ filtrar el tráfico con AWS WAF regional usando reglas administradas y una regla de tasa por IP. | 0003 |
 | NFR-T-08 | Si un cliente supera su cuota, entonces el sistema DEBERÁ rechazar las solicitudes excedentes con estado 429. | 0003 |

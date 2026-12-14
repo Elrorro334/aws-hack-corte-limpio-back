@@ -147,6 +147,8 @@ Sin cambios en `contracts/openapi.yaml`.
 | A09 Security Logging and Alerting Failures | Sin cambios. |
 | A10 Mishandling of Exceptional Conditions | Si falta un recurso incrustado, la síntesis falla con error claro. |
 
+Nota histórica: este plan describe el rediseño de marca anterior al PR #37. La mención de MFA TOTP obligatorio refleja el estado de aquel momento; el ADR-0015 lo reemplazó parcialmente por MFA TOTP opcional. La prueba manual de login T-013 sigue pendiente.
+
 ## 6. Riesgos y mitigaciones
 
 | Riesgo | Impacto | Mitigación |

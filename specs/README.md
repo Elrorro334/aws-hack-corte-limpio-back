@@ -16,11 +16,11 @@ Desarrollo guiado por especificaciones (SDD). Cada funcionalidad vive en `specs/
 | 001 | [Copiloto de cotización](001-cotizacion-copiloto/spec.md) | Desplegada; faltan verificaciones autenticadas | back, front | Incluida en 0.8.0 |
 | 002 | [Base de conocimiento de manuales técnicos (RAG)](002-rag-manuales-tecnicos/spec.md) | Borrador | back, front | Versión por asignar al aprobar |
 | 003 | [Diseño del inicio de sesión de Cognito](003-diseno-login-cognito/spec.md) | Desplegada; T-013 manual pendiente | back, front | Sin cambios |
-| 004 | [Mis cotizaciones (gestor e historial por usuario)](004-mis-cotizaciones/spec.md) | Desplegada; E2E y p95 pendientes | back, front | Incluida en 0.8.0 |
-| 005 | [Búsqueda, filtros y resumen de cotizaciones](005-busqueda-filtros-resumen/spec.md) | Desplegada; E2E y p95 pendientes | back, front | Incluida en 0.8.0 |
-| 006 | [Catálogo personal de precios, materiales y líneas](006-catalogo-personal/spec.md) | Desplegada; E2E y p95 pendientes | back, front | Incluida en 0.8.0 |
-| 007 | [Compartir por WhatsApp, vista pública y PDF membretado](007-compartir-cotizacion/spec.md) | Desplegada; E2E y p95 pendientes | back, front | Incluida en 0.8.0 |
-| 008 | [Cotización conversacional con imágenes y dictado por voz](008-conversacion-imagenes-voz/spec.md) | Desplegada; E2E, p95 y verificación multimodal pendientes | back, front | Incluida en 0.8.0 |
+| 004 | [Mis cotizaciones (gestor e historial por usuario)](004-mis-cotizaciones/spec.md) | Validación manual acotada (2026-12-14); E2E completo y p95 pendientes | back, front | Incluida en 0.8.0 |
+| 005 | [Búsqueda, filtros y resumen de cotizaciones](005-busqueda-filtros-resumen/spec.md) | Búsqueda y resumen validados manualmente (2026-12-14); E2E y p95 pendientes | back, front | Incluida en 0.8.0 |
+| 006 | [Catálogo personal de precios, materiales y líneas](006-catalogo-personal/spec.md) | Separación por cuenta validada manualmente (2026-12-14); E2E completo y p95 pendientes | back, front | Incluida en 0.8.0 |
+| 007 | [Compartir por WhatsApp, vista pública y PDF membretado](007-compartir-cotizacion/spec.md) | WhatsApp y vista pública validados manualmente (2026-12-14); E2E móvil, descarga real del PDF y p95 pendientes | back, front | Incluida en 0.8.0 |
+| 008 | [Cotización conversacional con imágenes y dictado por voz](008-conversacion-imagenes-voz/spec.md) | Imágenes en conversación validadas manualmente (2026-12-14); smoke autenticado, guardrail con imágenes, E2E y p95 pendientes | back, front | Incluida en 0.8.0 |
 
 ## Versiones del contrato
 
