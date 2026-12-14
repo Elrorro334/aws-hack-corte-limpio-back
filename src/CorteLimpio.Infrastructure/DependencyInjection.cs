@@ -51,6 +51,7 @@ public static class DependencyInjection
         services.AddScoped<ICatalogoRepository>(sp => new CatalogoEnCache(
             sp.GetRequiredService<DynamoCatalogoRepository>(),
             sp.GetRequiredService<ICache>()));
+        services.AddScoped<ICatalogoPersonalRepository, DynamoCatalogoPersonalRepository>();
         services.AddScoped<ICotizacionRepository, DynamoCotizacionRepository>();
         services.AddScoped<BedrockCopilotoCotizacion>();
         services.AddScoped<ICopilotoCotizacion>(sp => new CopilotoEnCache(

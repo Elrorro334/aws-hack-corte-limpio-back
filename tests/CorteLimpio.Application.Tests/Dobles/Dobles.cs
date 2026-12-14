@@ -1,5 +1,7 @@
 using CorteLimpio.Application.Abstractions.Puertos;
+using CorteLimpio.Application.Catalogo.Personal;
 using CorteLimpio.Domain.Catalogo;
+using CorteLimpio.Domain.Catalogo.Personal;
 using CorteLimpio.Domain.Comun;
 using CorteLimpio.Domain.Cotizaciones;
 
@@ -16,7 +18,7 @@ internal static class CatalogoPrueba
     ]);
 }
 
-internal sealed class CatalogoFalso(CatalogoPrecios? catalogo = null) : ICatalogoRepository
+internal sealed class CatalogoFalso(CatalogoPrecios? catalogo = null) : ICatalogoRepository, ICatalogoEfectivo
 {
     public int Lecturas { get; private set; }
 
@@ -24,6 +26,12 @@ internal sealed class CatalogoFalso(CatalogoPrecios? catalogo = null) : ICatalog
     {
         Lecturas++;
         return Task.FromResult(catalogo ?? CatalogoPrueba.Crear());
+    }
+
+    Task<CatalogoCombinado> ICatalogoEfectivo.ObtenerAsync(CancellationToken cancellationToken)
+    {
+        Lecturas++;
+        return Task.FromResult(CombinadorCatalogo.Combinar(catalogo ?? CatalogoPrueba.Crear(), []));
     }
 }
 

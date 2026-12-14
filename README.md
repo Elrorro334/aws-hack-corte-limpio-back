@@ -4,7 +4,22 @@ Copiloto inteligente de cotización para talleres de vidriería y cancelería. P
 
 ## Rol de este repositorio
 
-API y la infraestructura en AWS: recibe descripciones en lenguaje natural, las interpreta con Amazon Bedrock, calcula la cotización con el catálogo de precios y la guarda en DynamoDB. Es el dueño del contrato HTTP que consume el frontend.
+API y la infraestructura en AWS: recibe descripciones en lenguaje natural, las interpreta con Amazon Bedrock, calcula la cotización con el catálogo de precios de cada usuario y la guarda en DynamoDB. Es el dueño del contrato HTTP que consume el frontend.
+
+## Funcionalidades
+
+| Spec | Funcionalidad | Estado |
+|------|---------------|--------|
+| [001](specs/001-cotizacion-copiloto/spec.md) | Copiloto: descripción en lenguaje natural → borrador con partidas, preguntas y totales calculados por el sistema | Desplegada |
+| [002](specs/002-rag-manuales-tecnicos/spec.md) | Advertencias técnicas con RAG sobre manuales (Knowledge Bases + S3 Vectors) | Especificada |
+| [003](specs/003-diseno-login-cognito/spec.md) | Inicio de sesión con managed login de Cognito, PKCE y MFA | Desplegada |
+| [004](specs/004-mis-cotizaciones/spec.md) | Mis cotizaciones: listado paginado, detalle y archivo reversible | Desplegada |
+| [005](specs/005-busqueda-filtros-resumen/spec.md) | Búsqueda, filtros y resumen del mes | Desplegada |
+| [006](specs/006-catalogo-personal/spec.md) | Catálogo personal: ajustar precios, desactivar materiales, vidrios y líneas propias, ajuste masivo por porcentaje | Implementada, en integración |
+| [007](specs/007-compartir-cotizacion/spec.md) | Compartir por WhatsApp: perfil del taller, enlace público con instantánea, bloqueo por pendientes y datos para el PDF membretado | En desarrollo |
+| [008](specs/008-conversacion-imagenes-voz/spec.md) | Conversación de varios turnos, hasta 3 imágenes por mensaje y dictado por voz | Especificada |
+
+El estado de cada requisito está en [specs/requirements.md](specs/requirements.md).
 
 Repositorio hermano (frontend Next.js): https://github.com/Elrorro334/aws-hack-corte-limpio-front
 
@@ -19,7 +34,7 @@ Clean Architecture ([ADR-0002](docs/adr/0002-clean-architecture.md)):
 | `src/CorteLimpio.Infrastructure` | Adaptadores de Bedrock y DynamoDB |
 | `src/CorteLimpio.Api` | API HTTP y composición |
 | `infra/CorteLimpio.Infra` | Infraestructura con AWS CDK |
-| `tests/` | Pruebas de dominio, aplicación y arquitectura |
+| `tests/` | Pruebas de dominio, aplicación, infraestructura (DynamoDB Local en CI), integración del API, plantilla CDK, arquitectura y smoke |
 
 ## Infraestructura en AWS
 
@@ -36,11 +51,11 @@ Todo se define con AWS CDK en C# (`infra/CorteLimpio.Infra`) y vive en `us-east-
 | AWS Lambda | Función .NET 10 en ARM64 | Ejecuta la API de ASP.NET Core (1 024 MB, 20 s de timeout). |
 | Amazon Cognito | User Pool, cliente web y dominio | Inicio de sesión con managed login y PKCE, MFA TOTP obligatorio. |
 | Amazon Bedrock | Claude Haiku 4.5 por Converse y un guardrail | Interpreta las descripciones; el guardrail filtra ataques de prompt y contenido dañino. La IA nunca calcula precios. |
-| Amazon DynamoDB | Tabla principal y tabla de caché con TTL | Cotizaciones, catálogo, idempotencia y caché de respuestas del modelo; on-demand. |
+| Amazon DynamoDB | Tabla principal y tabla de caché con TTL | Cotizaciones, catálogo base y capa personal de cada usuario (`USR#<hash>` / `MAT#...`), idempotencia y caché de respuestas del modelo; on-demand. |
 | AWS Systems Manager | Parameter Store bajo `/corte-limpio` | Configuración de la Lambda: modelo, tablas, CORS. |
 | AWS KMS | Llave administrada por el cliente | Cifra las tablas, la caché y los logs. |
 | Amazon CloudWatch Logs | Logs de acceso del API y de Lambda | Retención de una semana, cifrados con KMS. |
-| AWS IAM | Roles de Lambda y de logs de API Gateway | Mínimo privilegio, sin comodines de acción. |
+| AWS IAM | Roles de Lambda y de logs de API Gateway | Mínimo privilegio, sin comodines de acción. La Lambda solo escribe en la tabla principal dentro de particiones de usuario (`dynamodb:LeadingKeys` `USR#*`), así que no puede modificar el catálogo base. |
 
 **Stack `CorteLimpioDespliegue`**
 
@@ -52,12 +67,17 @@ El despliegue corre en GitHub Actions con cada push a `main`: CI completo, `cdk 
 
 URL base del API: `https://x53zup7yw2.execute-api.us-east-2.amazonaws.com/api/` (por ejemplo, `GET {URL}v1/salud`).
 
-### Endpoints del contrato (v0.3.0)
+### Endpoints del contrato (v0.6.0)
 
 | Método | Ruta | Autenticación | Propósito |
 |--------|------|---------------|-----------|
 | `GET` | `/v1/salud` | Pública | Estado y versión del servicio sin dependencias externas. |
-| `GET` | `/v1/catalogo` | Cognito Bearer (`access`) | Catálogo de precios de materiales vigente. |
+| `GET` | `/v1/catalogo` | Cognito Bearer (`access`) | Catálogo efectivo del usuario: base + ajustes + materiales propios activos (mismo esquema). |
+| `GET` | `/v1/catalogo/personal` | Cognito Bearer (`access`) | Vista de administración: origen, estado, precio base y límite de 200 propios. |
+| `POST` | `/v1/catalogo/materiales` | Cognito Bearer (`access`) | Crea un vidrio o un perfil (línea + acabado) propio. |
+| `PUT` | `/v1/catalogo/materiales/{categoria}/{clave}` | Cognito Bearer (`access`) | Ajusta precio o estado de un base, o edita un propio. |
+| `DELETE` | `/v1/catalogo/materiales/{categoria}/{clave}` | Cognito Bearer (`access`) | Borra un propio o quita el ajuste de un base. |
+| `POST` | `/v1/catalogo/ajustes-masivos` | Cognito Bearer (`access`) + `Idempotency-Key` | Sube o baja por porcentaje los precios activos de una categoría, con reversión ante fallas. |
 | `GET` | `/v1/cotizaciones` | Cognito Bearer (`access`) | Lista paginada de cotizaciones del usuario (`limite`, `cursor`, `archivadas`). |
 | `POST` | `/v1/cotizaciones/busquedas` | Cognito Bearer (`access`) | Busca y filtra cotizaciones del usuario por texto, estado, fechas y archivadas (cuerpo JSON, máx. 2 KB). |
 | `GET` | `/v1/cotizaciones/resumen` | Cognito Bearer (`access`) | Contadores de activas, archivadas y por completar, y total cotizado del mes en Ciudad de México. |
@@ -66,7 +86,32 @@ URL base del API: `https://x53zup7yw2.execute-api.us-east-2.amazonaws.com/api/` 
 | `PUT` | `/v1/cotizaciones/{id}/partidas` | Cognito Bearer (`access`) | Actualiza partidas y recalcula totales (409 si está archivada). |
 | `PUT` | `/v1/cotizaciones/{id}/archivo` | Cognito Bearer (`access`) | Archiva o restaura una cotización (borrado lógico reversible e idempotente). |
 
+Todas las rutas autenticadas del catálogo y de cotizaciones responden con `Cache-Control: private, no-store`; los cuerpos JSON se validan en API Gateway y de nuevo en la aplicación (propiedades desconocidas y números como texto se rechazan).
+
+### Rutas en desarrollo (contrato previsto 0.7.0 y 0.8.0)
+
+Se integran de forma aditiva: ninguna ruta actual cambia su esquema.
+
+| Método | Ruta | Spec | Autenticación | Propósito |
+|--------|------|------|---------------|-----------|
+| `GET`, `PUT` | `/v1/perfil` | 007 | Cognito Bearer (`access`) | Datos del taller que aparecen en la vista pública y en el PDF, y plantilla del mensaje de WhatsApp. |
+| `PUT` | `/v1/cotizaciones/{id}/cliente` | 007 | Cognito Bearer (`access`) | Pone o cambia el nombre del cliente. |
+| `GET`, `PUT`, `DELETE` | `/v1/cotizaciones/{id}/compartido` | 007 | Cognito Bearer (`access`) | Crea, actualiza, consulta o revoca el enlace público; 409 con la lista de pendientes si falta algo. |
+| `GET` | `/v1/publico/cotizaciones/{token}` | 007 | Pública (token de 256 bits, regla de WAF dedicada) | Instantánea de la cotización para el cliente final; 404 idéntico si no existe, venció o se revocó. |
+| `POST` | `/v1/cargas/imagenes` | 008 | Cognito Bearer (`access`) | POST prefirmado a S3 para subir hasta 3 imágenes sin pasar por API Gateway. |
+| `GET`, `POST` | `/v1/cotizaciones/{id}/mensajes` | 008 | Cognito Bearer (`access`) + `Idempotency-Key` en `POST` | Conversación de hasta 30 turnos con texto e imágenes; el modelo propone cambios y el sistema recalcula. |
+
 El diagrama usa los [iconos oficiales de arquitectura de AWS](https://aws.amazon.com/architecture/icons/) (paquete del 31 de julio de 2025).
+
+## Seguridad
+
+- **Identidad:** Cognito con MFA obligatorio. API Gateway valida el token y la aplicación deriva la partición del usuario del `sub`; nunca del cuerpo ni de la URL.
+- **Aislamiento de datos:** cada usuario vive en `USR#<sha256(sub)>`. La Lambda solo puede escribir en particiones `USR#*` (condición `dynamodb:LeadingKeys`), así que el catálogo base es de solo lectura para ella. Pruebas con dos usuarios lo verifican en cada ruta.
+- **Entrada:** WAF con grupos administrados, límite por IP y cuerpo de 16 KB; modelos de API Gateway; validación estricta en la aplicación (propiedades desconocidas y números como texto se rechazan; los nombres del catálogo usan una lista blanca de caracteres) y límite de 2 KB en el catálogo.
+- **IA:** Bedrock con guardrail; el texto del usuario se trata como datos y la salida del modelo se valida contra esquema. El modelo nunca calcula precios: lo hace el dominio con `decimal`.
+- **Respuestas:** encabezados de seguridad en todas, `Cache-Control: private, no-store` en las autenticadas y errores con un formato único sin detalles internos.
+- **Auditoría:** cada escritura registra el hash del usuario, la acción y el `solicitudId`, sin nombres, precios, descripciones ni tokens.
+- **Cadena de suministro:** CodeQL, gitleaks, auditoría de dependencias y SBOM en cada PR; cobertura y mutación ≥ 90 % como puerta de calidad.
 
 ## Stack
 
@@ -90,7 +135,9 @@ El diagrama usa los [iconos oficiales de arquitectura de AWS](https://aws.amazon
 | `docs/adr/` | Registro de decisiones de arquitectura |
 | `specs/` | Especificaciones SDD, plantillas y registro de requisitos |
 | `docs/adr/0003`–`0005` | Seguridad fintech y OWASP, estrategia de pruebas, caché y escalabilidad |
-| `specs/001-cotizacion-copiloto/` | Spec activa con su contrato `contracts/openapi.yaml` |
+| `docs/adr/0012`–`0014` | Catálogo personal, enlace público con PDF, conversación multimodal |
+| `specs/001-cotizacion-copiloto/contracts/openapi.yaml` | Contrato único del API (todas las specs lo amplían de forma aditiva) |
+| `specs/00N-*/` | Spec, plan, tareas y checklist de cada funcionalidad |
 
 ## Ejecutar localmente
 

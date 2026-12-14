@@ -37,5 +37,5 @@ public sealed class PromptAprobadoTests
 
     [Fact]
     public void Version_DelPromptAprobado() =>
-        Assert.Equal("2026-12-13.2", PromptCopiloto.Version);
+        Assert.Equal("2026-12-13.3", PromptCopiloto.Version);
 }

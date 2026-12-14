@@ -29,7 +29,7 @@ public sealed class GenerarBorradorProtegido(
         }
 
         var usuario = usuarioActual.Id;
-        var clave = guid.ToString("D");
+        var clave = guid.ToString();
         var huella = Huella(command);
 
         var previo = await idempotencia.ReservarAsync(usuario, clave, huella, cancellationToken).ConfigureAwait(false);

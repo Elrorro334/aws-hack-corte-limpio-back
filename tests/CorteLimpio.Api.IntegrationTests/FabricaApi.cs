@@ -6,6 +6,7 @@ using Microsoft.IdentityModel.Tokens;
 using System.Text.Encodings.Web;
 using CorteLimpio.Application.Abstractions.Puertos;
 using CorteLimpio.Domain.Catalogo;
+using CorteLimpio.Domain.Catalogo.Personal;
 using CorteLimpio.Domain.Comun;
 using CorteLimpio.Domain.Cotizaciones;
 using Microsoft.AspNetCore.Authentication;
@@ -47,6 +48,8 @@ public sealed class FabricaApi : WebApplicationFactory<Program>
 
     public CotizacionesEnMemoria Cotizaciones { get; } = new();
 
+    public CatalogoPersonalEnMemoria Personal { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
@@ -72,6 +75,8 @@ public sealed class FabricaApi : WebApplicationFactory<Program>
             servicios.AddSingleton<ICopilotoCotizacion>(Copiloto);
             servicios.AddSingleton<ICotizacionRepository>(Cotizaciones);
             servicios.AddSingleton<ICatalogoRepository, CatalogoFijo>();
+            servicios.RemoveAll<ICatalogoPersonalRepository>();
+            servicios.AddSingleton<ICatalogoPersonalRepository>(Personal);
             servicios.RemoveAll<IAlmacenIdempotencia>();
             servicios.RemoveAll<IControlCuotas>();
             servicios.AddSingleton<IAlmacenIdempotencia>(Idempotencia);
@@ -321,4 +326,64 @@ public sealed class CuotasProgramables : IControlCuotas
         Task.FromResult(Interlocked.Increment(ref _consumidas) <= Limite
             ? new ResultadoCuota(true, TimeSpan.Zero)
             : new ResultadoCuota(false, TimeSpan.FromSeconds(90.2)));
+}
+
+public sealed class CatalogoPersonalEnMemoria : ICatalogoPersonalRepository
+{
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<(string, CategoriaMaterial, string), RegistroPersonal> _datos = new();
+
+    public int Escrituras { get; private set; }
+
+    public int NoProcesadosEnPrimerLote { get; set; }
+
+    private int _lotes;
+
+    public IReadOnlyList<(string Propietario, RegistroPersonal Registro)> Todo => [.. _datos.Select(d => (d.Key.Item1, d.Value))];
+
+    public Task<IReadOnlyList<RegistroPersonal>> ObtenerAsync(string propietarioId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<RegistroPersonal>>([.. _datos.Where(d => d.Key.Item1 == propietarioId).Select(d => d.Value)]);
+
+    public Task<bool> CrearAsync(string propietarioId, RegistroPersonal registro, CancellationToken cancellationToken)
+    {
+        var creado = _datos.TryAdd((propietarioId, registro.Categoria, registro.Clave), registro);
+        Escrituras += creado ? 1 : 0;
+        return Task.FromResult(creado);
+    }
+
+    public Task GuardarAsync(string propietarioId, RegistroPersonal registro, CancellationToken cancellationToken)
+    {
+        Escrituras++;
+        _datos[(propietarioId, registro.Categoria, registro.Clave)] = registro;
+        return Task.CompletedTask;
+    }
+
+    public Task<bool> BorrarAsync(string propietarioId, CategoriaMaterial categoria, string clave, CancellationToken cancellationToken)
+    {
+        var borrado = _datos.TryRemove((propietarioId, categoria, clave), out _);
+        Escrituras += borrado ? 1 : 0;
+        return Task.FromResult(borrado);
+    }
+
+    public Task<IReadOnlyList<OperacionLote>> EscribirLoteAsync(
+        string propietarioId,
+        IReadOnlyList<OperacionLote> operaciones,
+        CancellationToken cancellationToken)
+    {
+        var noProcesados = ++_lotes == 1 ? NoProcesadosEnPrimerLote : 0;
+        var escritas = operaciones.Take(operaciones.Count - noProcesados).ToList();
+        foreach (var operacion in escritas)
+        {
+            Escrituras++;
+            if (operacion.Guardar is { } registro)
+            {
+                _datos[(propietarioId, registro.Categoria, registro.Clave)] = registro;
+            }
+            else
+            {
+                _datos.TryRemove((propietarioId, operacion.Categoria, operacion.Clave), out _);
+            }
+        }
+
+        return Task.FromResult<IReadOnlyList<OperacionLote>>([.. operaciones.Skip(escritas.Count)]);
+    }
 }
