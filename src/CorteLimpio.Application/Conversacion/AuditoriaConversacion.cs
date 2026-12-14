@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using System.Text;
 using CorteLimpio.Domain.Conversacion;
@@ -33,6 +34,10 @@ public static partial class AuditoriaConversacion
         }
     }
 
+    [SuppressMessage(
+        "Major Code Smell",
+        "S107:Methods should not have too many parameters",
+        Justification = "LoggerMessage genera el registro estructurado con un parámetro por campo; agruparlos en un objeto perdería los campos consultables de la auditoría.")]
     [LoggerMessage(
         Level = LogLevel.Information,
         Message = "Auditoría turno: cotizacionId={CotizacionId} usuarioHash={UsuarioHash} turno={Turno} imagenes={Imagenes} agregadas={Agregadas} actualizadas={Actualizadas} eliminadas={Eliminadas} tokensEntrada={TokensEntrada} tokensSalida={TokensSalida} latenciaMs={LatenciaMs} solicitudId={SolicitudId}")]

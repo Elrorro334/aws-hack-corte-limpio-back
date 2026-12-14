@@ -11,6 +11,7 @@ internal static class PromptConversacion
 {
     public const string Version = "2026-12-14.1";
     public const string NombreHerramienta = "aplicar_cambios";
+    private const string Elementos = "items";
     public const int MaximoAgregar = 20;
     public const int MaximoActualizar = 50;
     public const int MaximoEliminar = 50;
@@ -65,7 +66,7 @@ internal static class PromptConversacion
 
     public static JsonObject Esquema()
     {
-        var completa = (JsonObject)PromptCopiloto.Esquema()["properties"]!["partidas"]!["items"]!.DeepClone();
+        var completa = (JsonObject)PromptCopiloto.Esquema()["properties"]!["partidas"]![Elementos]!.DeepClone();
         var parcial = (JsonObject)completa.DeepClone();
         parcial.Remove("required");
         parcial["description"] = "Solo los campos que cambian; null deja el campo vacío.";
@@ -82,12 +83,12 @@ internal static class PromptConversacion
                     ["maxLength"] = ReglasConversacion.LongitudMaximaRespuesta,
                     ["description"] = "Texto corto para el usuario, en español."
                 },
-                ["agregar"] = new JsonObject { ["type"] = "array", ["maxItems"] = MaximoAgregar, ["items"] = completa },
+                ["agregar"] = new JsonObject { ["type"] = "array", ["maxItems"] = MaximoAgregar, [Elementos] = completa },
                 ["actualizar"] = new JsonObject
                 {
                     ["type"] = "array",
                     ["maxItems"] = MaximoActualizar,
-                    ["items"] = new JsonObject
+                    [Elementos] = new JsonObject
                     {
                         ["type"] = "object",
                         ["properties"] = new JsonObject
@@ -102,7 +103,7 @@ internal static class PromptConversacion
                 {
                     ["type"] = "array",
                     ["maxItems"] = MaximoEliminar,
-                    ["items"] = new JsonObject { ["type"] = "string" }
+                    [Elementos] = new JsonObject { ["type"] = "string" }
                 }
             },
             ["required"] = new JsonArray("respuesta", "agregar", "actualizar", "eliminar")

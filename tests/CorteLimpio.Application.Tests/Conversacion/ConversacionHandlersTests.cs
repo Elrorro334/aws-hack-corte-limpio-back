@@ -37,7 +37,7 @@ public sealed class ConversacionHandlersTests
         _copiloto, _conversacion, new CatalogoFalso(), _turnos, Imagenes(), _generador, _reloj, _usuario, new ParametrosFijos());
 
     private EnviarMensajeHandler Mensajes() => new(
-        _conversacion, new CatalogoFalso(), _cotizaciones, _turnos, Imagenes(), _generador, _reloj, _usuario, new ParametrosFijos(), _logger);
+        _conversacion, new RecalculoTurno(new CatalogoFalso(), new ParametrosFijos(), _generador, _reloj), _cotizaciones, _turnos, Imagenes(), _usuario, _logger);
 
     private EnviarMensajeProtegido Protegido() => new(Mensajes(), _idempotencia, _cuotas, _cotizaciones, _turnos, _usuario);
 
@@ -95,7 +95,7 @@ public sealed class ConversacionHandlersTests
     };
 
     [Theory]
-    [MemberData(nameof(CargasInvalidas))]
+    [MemberData(nameof(CargasInvalidas), DisableDiscoveryEnumeration = true)]
     public async Task CA_008_02_SolicitarCargas_RechazaSinConsumirCuota(CargaSolicitada?[]? cargas)
     {
         var handler = new SolicitarCargasHandler(_almacen, _cuotas, _generador, _usuario);

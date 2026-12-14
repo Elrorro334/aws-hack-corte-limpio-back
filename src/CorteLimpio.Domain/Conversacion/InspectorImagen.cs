@@ -53,42 +53,51 @@ public static class InspectorImagen
         var indice = 2;
         while (indice + 4 <= datos.Length)
         {
-            if (datos[indice] != 0xFF)
+            var (dimensiones, siguiente) = SegmentoJpeg(datos, indice);
+            if (siguiente < 0)
             {
-                return null;
+                return dimensiones;
             }
 
-            var marcador = datos[indice + 1];
-            if (marcador == 0xFF)
-            {
-                indice++;
-                continue;
-            }
-
-            if (marcador is 0xD9 or 0xDA)
-            {
-                return null;
-            }
-
-            var longitud = BinaryPrimitives.ReadUInt16BigEndian(datos.Slice(indice + 2, 2));
-            if (marcador is 0xC0 or 0xC2)
-            {
-                return indice + 9 <= datos.Length
-                    ? new DimensionesImagen(
-                        BinaryPrimitives.ReadUInt16BigEndian(datos.Slice(indice + 7, 2)),
-                        BinaryPrimitives.ReadUInt16BigEndian(datos.Slice(indice + 5, 2)))
-                    : null;
-            }
-
-            if (longitud < 2)
-            {
-                return null;
-            }
-
-            indice += 2 + longitud;
+            indice = siguiente;
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Lee el segmento JPEG que empieza en <paramref name="indice"/>: devuelve las dimensiones si es SOF0 o SOF2
+    /// y el índice del siguiente segmento, o -1 cuando la lectura termina ahí.
+    /// </summary>
+    private static (DimensionesImagen? Dimensiones, int Siguiente) SegmentoJpeg(ReadOnlySpan<byte> datos, int indice)
+    {
+        if (datos[indice] != 0xFF)
+        {
+            return (null, -1);
+        }
+
+        var marcador = datos[indice + 1];
+        if (marcador == 0xFF)
+        {
+            return (null, indice + 1);
+        }
+
+        if (marcador is 0xD9 or 0xDA)
+        {
+            return (null, -1);
+        }
+
+        if (marcador is 0xC0 or 0xC2)
+        {
+            return indice + 9 <= datos.Length
+                ? (new DimensionesImagen(
+                    BinaryPrimitives.ReadUInt16BigEndian(datos.Slice(indice + 7, 2)),
+                    BinaryPrimitives.ReadUInt16BigEndian(datos.Slice(indice + 5, 2))), -1)
+                : (null, -1);
+        }
+
+        var longitud = BinaryPrimitives.ReadUInt16BigEndian(datos.Slice(indice + 2, 2));
+        return longitud < 2 ? (null, -1) : (null, indice + 2 + longitud);
     }
 
     private static DimensionesImagen? Webp(ReadOnlySpan<byte> datos)

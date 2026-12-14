@@ -37,6 +37,7 @@ public static class DependencyInjection
         services.AddScoped<GenerarBorradorHandler>();
         services.AddScoped<ImagenesTurno>();
         services.AddScoped<ICommandHandler<SolicitarCargasCommand, IReadOnlyList<CargaDto>>, SolicitarCargasHandler>();
+        services.AddScoped<RecalculoTurno>();
         services.AddScoped<EnviarMensajeHandler>();
         services.AddScoped<ICommandHandler<EnviarMensajeCommand, ResultadoMensajeDto>, EnviarMensajeProtegido>();
         services.AddScoped<IQueryHandler<ListarMensajesQuery, ConversacionDto>, ListarMensajesHandler>();
