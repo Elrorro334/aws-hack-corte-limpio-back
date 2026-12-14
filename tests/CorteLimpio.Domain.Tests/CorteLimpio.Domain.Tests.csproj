@@ -15,4 +15,7 @@
     </PackageReference>
     <PackageReference Include="xunit.v3" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="..\Recursos\Imagenes\**" LinkBase="Recursos\Imagenes" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

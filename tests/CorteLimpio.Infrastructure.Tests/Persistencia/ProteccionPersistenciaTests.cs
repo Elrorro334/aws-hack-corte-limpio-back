@@ -1,3 +1,4 @@
+using CorteLimpio.Application.Abstractions.Puertos;
 using Amazon.DynamoDBv2;
 using Amazon.DynamoDBv2.Model;
 using CorteLimpio.Infrastructure.Persistencia;
@@ -144,17 +145,17 @@ public sealed class ProteccionPersistenciaTests
         _dynamo.UpdateItemAsync(Arg.Do<UpdateItemRequest>(r => enviada = r), Arg.Any<CancellationToken>())
             .Returns(new UpdateItemResponse());
 
-        var resultado = await Cuotas().ConsumirAsync("sub-1", Ct);
+        var resultado = await ((IControlCuotas)Cuotas()).ConsumirAsync("sub-1", Ct);
 
         Assert.True(resultado.Permitido);
         Assert.Equal(TimeSpan.Zero, resultado.ReintentarEn);
         Assert.Equal("cache", enviada!.TableName);
         Assert.Equal(ClavesTabla.PkCuota("sub-1", Ahora), enviada.Key["PK"].S);
-        Assert.Equal("ADD #conteo :uno SET #expira = if_not_exists(#expira, :expira)", enviada.UpdateExpression);
-        Assert.Equal("attribute_not_exists(#conteo) OR #conteo < :limite", enviada.ConditionExpression);
-        Assert.Equal("1", enviada.ExpressionAttributeValues[":uno"].N);
+        Assert.Equal("ADD #conteo :unidades SET #expira = if_not_exists(#expira, :expira)", enviada.UpdateExpression);
+        Assert.Equal("attribute_not_exists(#conteo) OR #conteo <= :maximo", enviada.ConditionExpression);
+        Assert.Equal("1", enviada.ExpressionAttributeValues[":unidades"].N);
         Assert.Equal(new Dictionary<string, string> { ["#conteo"] = "conteo", ["#expira"] = "expiraEn" }, enviada.ExpressionAttributeNames);
-        Assert.Equal("3", enviada.ExpressionAttributeValues[":limite"].N);
+        Assert.Equal("2", enviada.ExpressionAttributeValues[":maximo"].N);
         var finMasUnaHora = new DateTimeOffset(2026, 12, 13, 12, 0, 0, TimeSpan.Zero).ToUnixTimeSeconds();
         Assert.Equal(finMasUnaHora.ToString(System.Globalization.CultureInfo.InvariantCulture), enviada.ExpressionAttributeValues[":expira"].N);
     }
@@ -165,10 +166,55 @@ public sealed class ProteccionPersistenciaTests
         _dynamo.UpdateItemAsync(Arg.Any<UpdateItemRequest>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new ConditionalCheckFailedException("agotada"));
 
-        var resultado = await Cuotas().ConsumirAsync("sub-1", Ct);
+        var resultado = await ((IControlCuotas)Cuotas()).ConsumirAsync("sub-1", Ct);
 
         Assert.False(resultado.Permitido);
         Assert.Equal(TimeSpan.FromSeconds((14 * 60) + 30), resultado.ReintentarEn);
+    }
+
+    [Fact]
+    public async Task Cuota_PonderadaPorImagenes_ReservaLasUnidadesBajoElLimite()
+    {
+        UpdateItemRequest? enviada = null;
+        _dynamo.UpdateItemAsync(Arg.Do<UpdateItemRequest>(r => enviada = r), Arg.Any<CancellationToken>())
+            .Returns(new UpdateItemResponse());
+
+        var resultado = await Cuotas().ConsumirAsync("sub-1", 3, AmbitoCuota.Copiloto, Ct);
+
+        Assert.True(resultado.Permitido);
+        Assert.Equal("3", enviada!.ExpressionAttributeValues[":unidades"].N);
+        Assert.Equal("0", enviada.ExpressionAttributeValues[":maximo"].N);
+    }
+
+    [Fact]
+    public async Task Cuota_DeCargas_UsaSuPropiaLlaveYTopeDe30()
+    {
+        UpdateItemRequest? enviada = null;
+        _dynamo.UpdateItemAsync(Arg.Do<UpdateItemRequest>(r => enviada = r), Arg.Any<CancellationToken>())
+            .Returns(new UpdateItemResponse());
+
+        var resultado = await Cuotas().ConsumirAsync("sub-1", 2, AmbitoCuota.Cargas, Ct);
+
+        Assert.True(resultado.Permitido);
+        Assert.Equal(ClavesTabla.PkCuotaCargas("sub-1", Ahora), enviada!.Key["PK"].S);
+        Assert.StartsWith("CUOTACARGA#", enviada.Key["PK"].S, StringComparison.Ordinal);
+        Assert.Equal("28", enviada.ExpressionAttributeValues[":maximo"].N);
+    }
+
+    [Fact]
+    public async Task Cuota_MasUnidadesQueElLimite_SeNiegaSinEscribir()
+    {
+        var resultado = await Cuotas().ConsumirAsync("sub-1", 4, AmbitoCuota.Copiloto, Ct);
+
+        Assert.False(resultado.Permitido);
+        Assert.Equal(TimeSpan.FromSeconds((14 * 60) + 30), resultado.ReintentarEn);
+        await _dynamo.DidNotReceive().UpdateItemAsync(Arg.Any<UpdateItemRequest>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Cuota_ConCeroUnidades_LanzaExcepcion()
+    {
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => Cuotas().ConsumirAsync("sub-1", 0, AmbitoCuota.Copiloto, Ct));
     }
 }
 

@@ -13,6 +13,7 @@ public static class ErroresSolicitud
         if (EsCatalogo(ruta)
             || EsCompartir(ruta)
             || EsPerfil(ruta)
+            || EsConversacion(ruta)
             || ruta?.EndsWith("/archivo", StringComparison.OrdinalIgnoreCase) == true
             || ruta?.EndsWith("/busquedas", StringComparison.OrdinalIgnoreCase) == true)
         {
@@ -35,6 +36,12 @@ public static class ErroresSolicitud
         && (ruta.EndsWith("/cliente", StringComparison.OrdinalIgnoreCase)
             || ruta.EndsWith("/compartido", StringComparison.OrdinalIgnoreCase)
             || ruta.Contains("/v1/publico/", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Rutas de la spec 008: cargas de imágenes y mensajes.</summary>
+    public static bool EsConversacion(string? ruta) =>
+        ruta is not null
+        && (ruta.EndsWith("/v1/cargas/imagenes", StringComparison.OrdinalIgnoreCase)
+            || ruta.EndsWith("/mensajes", StringComparison.OrdinalIgnoreCase));
 
     public static bool EsPerfil(string? ruta) =>
         ruta?.EndsWith("/v1/perfil", StringComparison.OrdinalIgnoreCase) == true;

@@ -7,19 +7,19 @@
 - [x] El plan tiene Constitution Check sin incumplimientos abiertos.
 - [x] El contrato está definido (plan, sección 4).
 - [x] Las tareas son atómicas y trazables.
-- [ ] La spec 005 está integrada y desplegada (requisito para iniciar).
+- [x] La spec 005 está integrada y desplegada (requisito para iniciar).
 
 ## Criterios específicos de esta spec
 
-- [ ] Las imágenes nunca pasan por API Gateway ni se guardan fuera del bucket temporal.
-- [ ] Cada imagen se valida por bytes, firma y dimensiones antes de Bedrock.
-- [ ] Cada imagen se borra al terminar el turno, con éxito o con error.
-- [ ] Una carga solo se usa una vez y solo por su dueño.
-- [ ] La herramienta del modelo no tiene campos de precio.
-- [ ] Cambios inválidos no tocan la cotización.
-- [ ] Transacción turno + cotización con control optimista.
+- [x] Las imágenes nunca pasan por API Gateway ni se guardan fuera del bucket temporal.
+- [x] Cada imagen se valida por bytes, firma y dimensiones antes de Bedrock.
+- [x] Cada imagen se borra al terminar el turno, con éxito o con error.
+- [x] Una carga solo se usa una vez y solo por su dueño.
+- [x] La herramienta del modelo no tiene campos de precio.
+- [x] Cambios inválidos no tocan la cotización.
+- [x] Transacción turno + cotización con control optimista.
 - [ ] Guardrail con `TEXT` e `IMAGE` verificado en producción.
-- [ ] Ningún log contiene texto de mensajes, respuestas ni imágenes.
+- [x] Ningún log contiene texto de mensajes, respuestas ni imágenes.
 - [ ] Medición de p95 en producción registrada.
 
 ## Definition of Done (DoD)
@@ -29,8 +29,8 @@
 - [ ] Compila sin advertencias nuevas y las pruebas pasan.
 - [ ] Cobertura ≥ 90 % de líneas y ≥ 90 % de ramas.
 - [ ] Puntaje de mutación ≥ 90 %.
-- [ ] Pruebas de integración y de smoke escritas y en verde.
-- [ ] `requirements.md`, `memory.md` y ADR-0014 actualizados.
+- [x] Pruebas de integración y de smoke escritas y en verde.
+- [x] `requirements.md`, `memory.md` y ADR-0014 actualizados.
 
 ## Evidencia
 
@@ -38,4 +38,4 @@
 |----------|-----------|-------|
 | p95 turno sin imágenes (20 turnos) | Pendiente | — |
 | p95 turno con 3 imágenes (20 turnos) | Pendiente | — |
-| Guardrail evalúa imágenes en producción | Pendiente | — |
+| Guardrail evalúa imágenes en producción | Pendiente. Solo JPEG y PNG van en `guardContent`; WebP no lo admite el Guardrail (ADR-0014). | — |

@@ -17,7 +17,7 @@ API y la infraestructura en AWS: recibe descripciones en lenguaje natural, las i
 | [005](specs/005-busqueda-filtros-resumen/spec.md) | Búsqueda, filtros y resumen del mes | Desplegada |
 | [006](specs/006-catalogo-personal/spec.md) | Catálogo personal: ajustar precios, desactivar materiales, vidrios y líneas propias, ajuste masivo por porcentaje | Desplegada |
 | [007](specs/007-compartir-cotizacion/spec.md) | Compartir por WhatsApp: perfil del taller, enlace público con instantánea, bloqueo por pendientes y datos para el PDF membretado | Desplegada |
-| [008](specs/008-conversacion-imagenes-voz/spec.md) | Conversación de varios turnos, hasta 3 imágenes por mensaje y dictado por voz | Especificada |
+| [008](specs/008-conversacion-imagenes-voz/spec.md) | Conversación de varios turnos, hasta 3 imágenes por mensaje y dictado por voz | Implementada, en integración |
 
 El estado de cada requisito está en [specs/requirements.md](specs/requirements.md).
 
@@ -88,9 +88,9 @@ URL base del API: `https://x53zup7yw2.execute-api.us-east-2.amazonaws.com/api/` 
 
 Todas las rutas autenticadas del catálogo y de cotizaciones responden con `Cache-Control: private, no-store`; los cuerpos JSON se validan en API Gateway y de nuevo en la aplicación (propiedades desconocidas y números como texto se rechazan).
 
-### Rutas en desarrollo (contrato previsto 0.7.0 y 0.8.0)
+### Rutas añadidas en los contratos 0.7.0 y 0.8.0
 
-Se integran de forma aditiva: ninguna ruta actual cambia su esquema.
+Se integraron de forma aditiva: ninguna ruta anterior cambió su esquema. En 0.8.0 el borrador acepta además `imagenes` y una `descripcion` vacía cuando trae al menos una imagen.
 
 | Método | Ruta | Spec | Autenticación | Propósito |
 |--------|------|------|---------------|-----------|

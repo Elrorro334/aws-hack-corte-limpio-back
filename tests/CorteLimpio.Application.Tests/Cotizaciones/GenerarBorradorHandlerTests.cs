@@ -13,7 +13,7 @@ public sealed class GenerarBorradorHandlerTests
     private readonly CotizacionesEnMemoria _repositorio = new();
     private readonly RelojFijo _reloj = new();
 
-    private GenerarBorradorHandler Crear() => new(
+    private GenerarBorradorHandler Crear() => Fabrica.Borrador(
         _copiloto, new CatalogoFalso(), _repositorio, new GeneradorSecuencial(), _reloj, new UsuarioFijo(), new ParametrosFijos());
 
     [Fact]

@@ -10,6 +10,7 @@ public static class LimiteCuerpo
     public const int LimiteCuerpoCatalogoBytes = 2048;
     public const int LimiteCuerpoCompartirBytes = 1024;
     public const int LimiteCuerpoPerfilBytes = 4096;
+    public const int LimiteCuerpoCargasBytes = 1024;
 
     public static IApplicationBuilder UseLimiteCuerpo(this IApplicationBuilder app, long limiteBytes) =>
         app.Use(async (contexto, siguiente) =>
@@ -45,6 +46,11 @@ public static class LimiteCuerpo
         if (ErroresSolicitud.EsCompartir(ruta))
         {
             return Math.Min(limitePorDefecto, LimiteCuerpoCompartirBytes);
+        }
+
+        if (ruta?.EndsWith("/v1/cargas/imagenes", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            return Math.Min(limitePorDefecto, LimiteCuerpoCargasBytes);
         }
 
         if (ErroresSolicitud.EsPerfil(ruta))

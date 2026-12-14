@@ -9,8 +9,8 @@ namespace CorteLimpio.Infrastructure.Bedrock;
 internal static class InterpreteRespuesta
 {
     private const int LongitudMaximaTexto = 80;
-    private const int LongitudMaximaNotas = 500;
-    private const int MaximoPreguntas = 10;
+    internal const int LongitudMaximaNotas = 500;
+    internal const int MaximoPreguntas = 10;
 
     public static IReadOnlyList<EspecificacionPartida>? Interpretar(JsonNode? entrada)
     {
@@ -25,7 +25,7 @@ internal static class InterpreteRespuesta
         return interpretadas.Contains(null) ? null : [.. interpretadas.OfType<EspecificacionPartida>()];
     }
 
-    private static EspecificacionPartida? InterpretarPartida(JsonNode? nodo)
+    internal static EspecificacionPartida? InterpretarPartida(JsonNode? nodo)
     {
         if (nodo is not JsonObject partida
             || !TiposPieza.TryParse(Cadena(partida["tipoPieza"]), out var tipo))
@@ -61,7 +61,7 @@ internal static class InterpreteRespuesta
             preguntas);
     }
 
-    private static bool LeerMedida(JsonNode? nodo, out Medida? medida)
+    internal static bool LeerMedida(JsonNode? nodo, out Medida? medida)
     {
         medida = null;
         if (EsNulo(nodo))
@@ -94,10 +94,10 @@ internal static class InterpreteRespuesta
         return true;
     }
 
-    private static bool EsNulo(JsonNode? nodo) =>
+    internal static bool EsNulo(JsonNode? nodo) =>
         nodo is null || (nodo is JsonValue valor && valor.GetValueKind() == JsonValueKind.Null);
 
-    private static string? Cadena(JsonNode? nodo)
+    internal static string? Cadena(JsonNode? nodo)
     {
         if (nodo is not JsonValue valor || valor.GetValueKind() != JsonValueKind.String)
         {
@@ -108,7 +108,7 @@ internal static class InterpreteRespuesta
         return texto.Length == 0 || texto.Equals("null", StringComparison.OrdinalIgnoreCase) ? null : texto;
     }
 
-    private static string? Clave(JsonNode? nodo)
+    internal static string? Clave(JsonNode? nodo)
     {
         var texto = Cadena(nodo);
         if (texto is null)
@@ -120,7 +120,7 @@ internal static class InterpreteRespuesta
         return clave.Length is 0 or > LongitudMaximaTexto ? null : clave;
     }
 
-    private static int? Entero(JsonNode? nodo)
+    internal static int? Entero(JsonNode? nodo)
     {
         var valor = Decimal(nodo);
         return valor is not null && valor == decimal.Truncate(valor.Value) && valor is >= int.MinValue and <= int.MaxValue
@@ -147,5 +147,5 @@ internal static class InterpreteRespuesta
         };
     }
 
-    private static string Recortar(string texto, int maximo) => texto.Length <= maximo ? texto : texto[..maximo];
+    internal static string Recortar(string texto, int maximo) => texto.Length <= maximo ? texto : texto[..maximo];
 }

@@ -6,6 +6,7 @@
     <PackageVersion Include="Amazon.Lambda.AspNetCoreServer.Hosting" Version="2.2.1" />
     <PackageVersion Include="AWSSDK.BedrockRuntime" Version="4.1.1.4" />
     <PackageVersion Include="AWSSDK.DynamoDBv2" Version="4.1.0.7" />
+    <PackageVersion Include="AWSSDK.S3" Version="4.1.4.3" />
     <PackageVersion Include="AWSSDK.Extensions.NETCore.Setup" Version="4.1.0.7" />
     <PackageVersion Include="Microsoft.Extensions.Caching.Hybrid" Version="10.0.0" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />

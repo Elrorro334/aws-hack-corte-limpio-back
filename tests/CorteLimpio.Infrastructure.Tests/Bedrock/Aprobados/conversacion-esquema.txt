@@ -1,0 +1,222 @@
+{
+  "type": "object",
+  "properties": {
+    "respuesta": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 600,
+      "description": "Texto corto para el usuario, en espa\u00F1ol."
+    },
+    "agregar": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "properties": {
+          "tipoPieza": {
+            "type": "string",
+            "enum": [
+              "ventana_corrediza",
+              "ventana_fija",
+              "puerta_abatible",
+              "cancel_bano",
+              "vitrina"
+            ]
+          },
+          "cantidad": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "ancho": {
+            "type": "object",
+            "description": "Medida tal como la dijo el usuario. null si no la dijo.",
+            "properties": {
+              "valor": {
+                "type": "number"
+              },
+              "unidad": {
+                "type": "string",
+                "enum": [
+                  "mm",
+                  "cm",
+                  "m",
+                  "in"
+                ]
+              }
+            },
+            "required": [
+              "valor",
+              "unidad"
+            ]
+          },
+          "alto": {
+            "type": "object",
+            "description": "Medida tal como la dijo el usuario. null si no la dijo.",
+            "properties": {
+              "valor": {
+                "type": "number"
+              },
+              "unidad": {
+                "type": "string",
+                "enum": [
+                  "mm",
+                  "cm",
+                  "m",
+                  "in"
+                ]
+              }
+            },
+            "required": [
+              "valor",
+              "unidad"
+            ]
+          },
+          "lineaAluminio": {
+            "type": "string",
+            "description": "L\u00EDnea de aluminio, por ejemplo linea_2. null si no se dijo."
+          },
+          "acabado": {
+            "type": "string",
+            "description": "Acabado del aluminio, por ejemplo natural. null si no se dijo."
+          },
+          "vidrio": {
+            "type": "string",
+            "description": "Tipo y espesor de vidrio, por ejemplo claro_6mm. null si no se dijo."
+          },
+          "notas": {
+            "type": "string",
+            "description": "Detalles adicionales relevantes. null si no hay."
+          },
+          "preguntas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Una pregunta por cada dato faltante."
+          }
+        },
+        "required": [
+          "tipoPieza",
+          "cantidad",
+          "preguntas"
+        ]
+      }
+    },
+    "actualizar": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "properties": {
+          "partidaId": {
+            "type": "string"
+          },
+          "campos": {
+            "type": "object",
+            "properties": {
+              "tipoPieza": {
+                "type": "string",
+                "enum": [
+                  "ventana_corrediza",
+                  "ventana_fija",
+                  "puerta_abatible",
+                  "cancel_bano",
+                  "vitrina"
+                ]
+              },
+              "cantidad": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "ancho": {
+                "type": "object",
+                "description": "Medida tal como la dijo el usuario. null si no la dijo.",
+                "properties": {
+                  "valor": {
+                    "type": "number"
+                  },
+                  "unidad": {
+                    "type": "string",
+                    "enum": [
+                      "mm",
+                      "cm",
+                      "m",
+                      "in"
+                    ]
+                  }
+                },
+                "required": [
+                  "valor",
+                  "unidad"
+                ]
+              },
+              "alto": {
+                "type": "object",
+                "description": "Medida tal como la dijo el usuario. null si no la dijo.",
+                "properties": {
+                  "valor": {
+                    "type": "number"
+                  },
+                  "unidad": {
+                    "type": "string",
+                    "enum": [
+                      "mm",
+                      "cm",
+                      "m",
+                      "in"
+                    ]
+                  }
+                },
+                "required": [
+                  "valor",
+                  "unidad"
+                ]
+              },
+              "lineaAluminio": {
+                "type": "string",
+                "description": "L\u00EDnea de aluminio, por ejemplo linea_2. null si no se dijo."
+              },
+              "acabado": {
+                "type": "string",
+                "description": "Acabado del aluminio, por ejemplo natural. null si no se dijo."
+              },
+              "vidrio": {
+                "type": "string",
+                "description": "Tipo y espesor de vidrio, por ejemplo claro_6mm. null si no se dijo."
+              },
+              "notas": {
+                "type": "string",
+                "description": "Detalles adicionales relevantes. null si no hay."
+              },
+              "preguntas": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Una pregunta por cada dato faltante."
+              }
+            },
+            "description": "Solo los campos que cambian; null deja el campo vac\u00EDo."
+          }
+        },
+        "required": [
+          "partidaId",
+          "campos"
+        ]
+      }
+    },
+    "eliminar": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "respuesta",
+    "agregar",
+    "actualizar",
+    "eliminar"
+  ]
+}

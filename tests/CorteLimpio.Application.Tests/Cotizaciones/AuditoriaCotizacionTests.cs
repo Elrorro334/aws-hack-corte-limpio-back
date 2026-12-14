@@ -24,7 +24,7 @@ public sealed class AuditoriaCotizacionTests
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private GenerarBorradorHandler Generar(ILogger<GenerarBorradorHandler>? logger) => new(
+    private GenerarBorradorHandler Generar(ILogger<GenerarBorradorHandler>? logger) => Fabrica.Borrador(
         new CopilotoFalso { Respuesta = Result.Exito<IReadOnlyList<EspecificacionPartida>>([Especificaciones.Corrediza()]) },
         new CatalogoFalso(), _repositorio, _generador, _reloj, _usuario, new ParametrosFijos(), logger);
 

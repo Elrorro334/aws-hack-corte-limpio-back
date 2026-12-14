@@ -17,7 +17,8 @@ public sealed class CorteLimpioStack : Stack
         Datos = new Datos(this, "Datos", seguridad.Llave, configuracion.ConservarDatos);
         var copiloto = new Copiloto(this, "Copiloto", configuracion.BedrockModelId);
         Identidad = new Identidad(this, "Identidad", configuracion);
-        Api = new Api(this, "Api", configuracion, Datos, copiloto, seguridad.Llave, Identidad);
+        Cargas = new Cargas(this, "Cargas", seguridad.Llave);
+        Api = new Api(this, "Api", configuracion, Datos, copiloto, seguridad.Llave, Identidad, Cargas);
         Firewall = new Firewall(this, "Firewall", Api.RestApi);
         Observabilidad = new Observabilidad(this, "Observabilidad", Api, Firewall, seguridad.Llave, configuracion.CorreoAlertas);
 
@@ -32,6 +33,8 @@ public sealed class CorteLimpioStack : Stack
     public Datos Datos { get; }
 
     public Identidad Identidad { get; }
+
+    public Cargas Cargas { get; }
 
     public Api Api { get; }
 

@@ -41,7 +41,8 @@ public sealed class GenerarBorradorProtegido(
         var completado = false;
         try
         {
-            var cuota = await cuotas.ConsumirAsync(usuario, cancellationToken).ConfigureAwait(false);
+            var unidades = 1 + (command.Imagenes?.Count ?? 0);
+            var cuota = await cuotas.ConsumirAsync(usuario, unidades, AmbitoCuota.Copiloto, cancellationToken).ConfigureAwait(false);
             if (!cuota.Permitido)
             {
                 return ErroresAplicacion.LimiteExcedido(cuota.ReintentarEn);
@@ -85,7 +86,9 @@ public sealed class GenerarBorradorProtegido(
 
     public static string Huella(GenerarBorradorCommand command)
     {
-        var texto = $"{command.Descripcion?.Trim()}\n{command.Cliente?.Trim()}";
+        var texto = command.Imagenes is { Count: > 0 } imagenes
+            ? $"{command.Descripcion?.Trim()}\n{command.Cliente?.Trim()}\n{string.Join(',', imagenes)}"
+            : $"{command.Descripcion?.Trim()}\n{command.Cliente?.Trim()}";
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(texto)));
     }
 }

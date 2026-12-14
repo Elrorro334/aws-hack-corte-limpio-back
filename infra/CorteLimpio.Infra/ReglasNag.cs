@@ -36,8 +36,17 @@ public static class ReglasNag
                 Id = "AwsSolutions-IAM5",
                 Reason = "El perfil de inferencia entre regiones de Bedrock enruta a cualquier región del perfil, así que el modelo base se autoriza con región comodín; el modelo y la cuenta quedan fijos.",
                 AppliesTo = [new RegexAppliesTo { Regex = "/^Resource::arn:<AWS::Partition>:bedrock:\\*::foundation-model\\/.+$/g" }]
+            },
+            new NagPackSuppression
+            {
+                Id = "AwsSolutions-IAM5",
+                Reason = "Spec 008: la Lambda firma, lee y borra solo objetos bajo cargas/ del bucket temporal; la llave exacta cargas/<hashUsuario>/<ULID> se arma en el código con el usuario del token (NFR-008-03).",
+                AppliesTo = [new RegexAppliesTo { Regex = "/^Resource::<CargasBucket[A-Za-z0-9]+\\.Arn>\\/cargas\\/\\*$/g" }]
             }
         ]);
+
+        Suprimir(stack, raiz + "/Cargas/Bucket/Resource",
+            ("AwsSolutions-S1", "Bucket temporal de imágenes que se borran al terminar el turno o a 1 día; los registros de acceso duplicarían metadatos de cargas de usuarios sin valor de auditoría adicional al de CloudTrail y la auditoría por turno (NFR-008-15)."));
 
         Suprimir(stack, raiz + "/Identidad/Usuarios/Resource",
             ("AwsSolutions-COG8", "El plan Plus de Cognito cobra por usuario activo; el registro exige MFA y contraseña fuerte, y el WAF limita la tasa. Se reevalúa al pasar a producción con clientes."));

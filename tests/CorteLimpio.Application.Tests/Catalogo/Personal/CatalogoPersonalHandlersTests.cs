@@ -444,6 +444,6 @@ public sealed class CatalogoPersonalHandlersTests
         Assert.Equal(Math.Round((1.2m * 450m) + (perfil * 365m) + 600m, 2, MidpointRounding.AwayFromZero), partida.Importe);
     }
 
-    private GenerarBorradorHandler Borrador(CopilotoFalso copiloto) => new(
+    private GenerarBorradorHandler Borrador(CopilotoFalso copiloto) => Fabrica.Borrador(
         copiloto, Efectivo(), new CotizacionesEnMemoria(), new GeneradorSecuencial(), _reloj, _usuario, new ParametrosFijos());
 }
