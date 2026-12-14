@@ -11,6 +11,8 @@ internal static class ClavesTabla
     public const string PrefijoMaterial = "MAT#";
     public const string PrefijoUsuario = "USR#";
     public const string PrefijoCotizacion = "COT#";
+    public const string PrefijoPublico = "COMP#";
+    public const string SkPerfil = "PERFIL";
 
     public const string ExpiraEn = "expiraEn";
 
@@ -26,6 +28,9 @@ internal static class ClavesTabla
 
     public static string PkCuota(string propietarioId, DateTimeOffset ventana) =>
         $"CUOTA#{HashUsuario(propietarioId)}#{ventana.UtcDateTime:yyyyMMddHH}";
+
+    /// <summary>Llave del enlace público: solo el SHA-256 del token, nunca el token (NFR-007-01).</summary>
+    public static string PkPublico(string tokenHash) => PrefijoPublico + tokenHash;
 
     public static string SkCotizacion(string id) => PrefijoCotizacion + id;
 

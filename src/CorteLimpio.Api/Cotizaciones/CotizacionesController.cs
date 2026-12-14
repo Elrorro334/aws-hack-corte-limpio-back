@@ -1,10 +1,13 @@
 using System.Globalization;
+using CorteLimpio.Api.Compartir;
 using CorteLimpio.Api.Errores;
 using CorteLimpio.Api.Seguridad;
 using CorteLimpio.Application.Abstractions.Mensajeria;
+using CorteLimpio.Application.Compartir;
 using CorteLimpio.Application.Cotizaciones.ActualizarPartidas;
 using CorteLimpio.Application.Cotizaciones.BuscarCotizaciones;
 using CorteLimpio.Application.Cotizaciones.CambiarArchivo;
+using CorteLimpio.Application.Cotizaciones.CambiarCliente;
 using CorteLimpio.Application.Cotizaciones.Comun;
 using CorteLimpio.Application.Cotizaciones.GenerarBorrador;
 using CorteLimpio.Application.Cotizaciones.ListarCotizaciones;
@@ -208,5 +211,86 @@ public sealed class CotizacionesController : ControllerBase
             .ConfigureAwait(false);
 
         return resultado.EsExitoso ? Ok(resultado.Valor) : HttpContext.Problema(resultado.Error!);
+    }
+
+    [HttpPut("{id}/cliente")]
+    [ParametrosConsultaPermitidos]
+    [ProducesResponseType(typeof(CotizacionDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> CambiarCliente(
+        string id,
+        [FromBody] CambiarClienteSolicitud solicitud,
+        [FromServices] ICommandHandler<CambiarClienteCommand, CotizacionDto> handler,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(solicitud);
+        ArgumentNullException.ThrowIfNull(handler);
+
+        var resultado = await handler.Handle(new CambiarClienteCommand(id, solicitud.Cliente), cancellationToken).ConfigureAwait(false);
+        return resultado.EsExitoso ? Ok(resultado.Valor) : HttpContext.Problema(resultado.Error!);
+    }
+
+    [HttpGet("{id}/compartido")]
+    [ParametrosConsultaPermitidos]
+    [ProducesResponseType(typeof(CompartidoDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ObtenerCompartido(
+        string id,
+        [FromServices] IQueryHandler<ObtenerCompartidoQuery, CompartidoDto> handler,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        Response.Headers.CacheControl = CachePrivada;
+
+        var resultado = await handler.Handle(new ObtenerCompartidoQuery(id), cancellationToken).ConfigureAwait(false);
+        return resultado.EsExitoso ? Ok(resultado.Valor) : HttpContext.Problema(resultado.Error!);
+    }
+
+    [HttpPut("{id}/compartido")]
+    [ParametrosConsultaPermitidos]
+    [ProducesResponseType(typeof(CompartidoDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Compartir(
+        string id,
+        [FromBody(EmptyBodyBehavior = Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Allow)] CompartirSolicitud? solicitud,
+        [FromServices] ICommandHandler<CompartirCommand, CompartidoDto> handler,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        Response.Headers.CacheControl = CachePrivada;
+
+        var resultado = await handler
+            .Handle(
+                new CompartirCommand(id, solicitud?.VigenciaDias, solicitud?.NuevoEnlace == true, HttpContext.TraceIdentifier),
+                cancellationToken)
+            .ConfigureAwait(false);
+        return resultado.EsExitoso ? Ok(resultado.Valor) : HttpContext.Problema(resultado.Error!);
+    }
+
+    [HttpDelete("{id}/compartido")]
+    [ParametrosConsultaPermitidos]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> RevocarCompartido(
+        string id,
+        [FromServices] ICommandHandler<RevocarCompartidoCommand, Revocado> handler,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        Response.Headers.CacheControl = CachePrivada;
+
+        var resultado = await handler
+            .Handle(new RevocarCompartidoCommand(id, HttpContext.TraceIdentifier), cancellationToken)
+            .ConfigureAwait(false);
+        return resultado.EsExitoso ? NoContent() : HttpContext.Problema(resultado.Error!);
     }
 }

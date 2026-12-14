@@ -14,6 +14,11 @@ public static class ErroresCotizacion
         "Solo se pueden editar cotizaciones en estado borrador.",
         TipoError.Conflicto);
 
+    public static readonly Error ClienteInvalido = new(
+        "PARAMETROS_INVALIDOS",
+        "El cliente debe tener de 1 a 120 caracteres, sin caracteres de control.",
+        TipoError.Validacion);
+
     public static readonly Error NoEncontrada = new(
         "COTIZACION_NO_ENCONTRADA",
         "No existe una cotización con ese identificador.",

@@ -27,7 +27,7 @@ public static class ResultadoHttp
             contexto.Response.Headers.RetryAfter = segundos.ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
 
-        return new ObjectResult(new RespuestaError(error.Codigo, error.Mensaje, contexto.TraceIdentifier))
+        return new ObjectResult(RespuestaError.Desde(error, contexto.TraceIdentifier))
         {
             StatusCode = Estado(error.Tipo)
         };

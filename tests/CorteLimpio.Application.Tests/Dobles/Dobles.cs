@@ -63,6 +63,8 @@ internal sealed class CotizacionesEnMemoria : ICotizacionRepository
 
     public bool GuardarArchivoDevuelve { get; set; } = true;
 
+    public bool BorrarAlFallarArchivo { get; set; }
+
     public PaginaCotizaciones? PaginaProgramada { get; set; }
 
     public Task<Cotizacion?> ObtenerAsync(string propietarioId, string id, CancellationToken cancellationToken)
@@ -125,8 +127,15 @@ internal sealed class CotizacionesEnMemoria : ICotizacionRepository
         CancellationToken cancellationToken)
     {
         CambiosArchivo++;
-        if (!GuardarArchivoDevuelve || !Datos.TryGetValue((propietarioId, id), out var actual))
+        if (!GuardarArchivoDevuelve
+            || !Datos.TryGetValue((propietarioId, id), out var actual)
+            || (archivadaEn is not null && actual.Compartido is not null))
         {
+            if (BorrarAlFallarArchivo)
+            {
+                Datos.Remove((propietarioId, id));
+            }
+
             return Task.FromResult(false);
         }
 
@@ -140,7 +149,8 @@ internal sealed class CotizacionesEnMemoria : ICotizacionRepository
             actual.Totales,
             actual.CreadaEn,
             actualizadaEn,
-            archivadaEn);
+            archivadaEn,
+            actual.Compartido);
 
         return Task.FromResult(true);
     }

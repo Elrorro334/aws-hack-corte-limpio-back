@@ -21,7 +21,7 @@ public sealed class CambiarArchivoHandlerTests
     private readonly RelojFijo _reloj = new();
     private readonly LoggerMemoria<CambiarArchivoHandler> _logger = new();
 
-    private CambiarArchivoHandler CrearHandler() => new(_repositorio, _usuario, _reloj, _logger);
+    private CambiarArchivoHandler CrearHandler() => new(_repositorio, new CompartidosEnMemoria(_repositorio.Datos), _usuario, _reloj, _logger);
 
     private Cotizacion GuardarCotizacion(string propietarioId = UsuarioA, bool archivada = false)
     {
@@ -163,10 +163,27 @@ public sealed class CambiarArchivoHandlerTests
     }
 
     [Fact]
-    public async Task SiGuardarArchivoDevuelveFalseRespondeNoEncontradaSinAuditar()
+    public async Task SiLaCondicionFallaYLaCotizacionSigueRespondeConflictoSinAuditar()
     {
         GuardarCotizacion();
         _repositorio.GuardarArchivoDevuelve = false;
+
+        var resultado = await CrearHandler().Handle(
+            new CambiarArchivoCommand(IdValido, Archivada: true, SolicitudId: "req-cond"),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(resultado.EsFallido);
+        Assert.Equal("COTIZACION_EN_CONFLICTO", resultado.Error!.Codigo);
+        Assert.Equal(2, _repositorio.Consultas);
+        Assert.Empty(_logger.Mensajes);
+    }
+
+    [Fact]
+    public async Task SiLaCotizacionDesaparecioAlGuardarRespondeNoEncontradaSinAuditar()
+    {
+        GuardarCotizacion();
+        _repositorio.GuardarArchivoDevuelve = false;
+        _repositorio.BorrarAlFallarArchivo = true;
 
         var resultado = await CrearHandler().Handle(
             new CambiarArchivoCommand(IdValido, Archivada: true, SolicitudId: "req-cond"),

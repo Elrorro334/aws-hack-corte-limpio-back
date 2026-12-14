@@ -17,6 +17,8 @@ internal sealed class DynamoCotizacionRepository(
     private const string ProyeccionResumen =
         "id, cliente, descripcion, estado, partidas, totales, creadaEn, actualizadaEn, archivadaEn";
 
+    private static readonly string[] AtributosOpcionales = ["cliente", "actualizadaEn", "archivadaEn"];
+
     private const string FiltroActivas = "attribute_not_exists(#arch) OR #arch = :nulo";
     private const string FiltroArchivadas = "attribute_exists(#arch) AND #arch <> :nulo";
 
@@ -41,8 +43,51 @@ internal sealed class DynamoCotizacionRepository(
     public Task AgregarAsync(Cotizacion cotizacion, CancellationToken cancellationToken) =>
         Guardar(cotizacion, "attribute_not_exists(#pk)", cancellationToken);
 
-    public Task ActualizarAsync(Cotizacion cotizacion, CancellationToken cancellationToken) =>
-        Guardar(cotizacion, "attribute_exists(#pk)", cancellationToken);
+    /// <summary>
+    /// Reescribe los atributos de la cotización con <c>UpdateItem</c> y no con <c>PutItem</c>: así no borra el bloque
+    /// <c>compartido</c>, que escriben las transacciones del enlace público (spec 007).
+    /// </summary>
+    public async Task ActualizarAsync(Cotizacion cotizacion, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(cotizacion);
+
+        var item = MapeoCotizacion.AItem(cotizacion);
+        var nombres = new Dictionary<string, string>(StringComparer.Ordinal) { ["#pk"] = ClavesTabla.Pk };
+        var valores = new Dictionary<string, AttributeValue>(StringComparer.Ordinal);
+        var asignaciones = new List<string>();
+        var indice = 0;
+        foreach (var (atributo, valor) in item.Where(a => a.Key is not ClavesTabla.Pk and not ClavesTabla.Sk).OrderBy(a => a.Key, StringComparer.Ordinal))
+        {
+            nombres[$"#a{indice}"] = atributo;
+            valores[$":a{indice}"] = valor;
+            asignaciones.Add($"#a{indice} = :a{indice}");
+            indice++;
+        }
+
+        var quitar = new List<string>();
+        foreach (var opcional in AtributosOpcionales.Where(a => !item.ContainsKey(a)))
+        {
+            nombres[$"#a{indice}"] = opcional;
+            quitar.Add($"#a{indice}");
+            indice++;
+        }
+
+        await dynamo.UpdateItemAsync(
+            new UpdateItemRequest
+            {
+                TableName = opciones.Value.TableName,
+                Key = new()
+                {
+                    [ClavesTabla.Pk] = item[ClavesTabla.Pk],
+                    [ClavesTabla.Sk] = item[ClavesTabla.Sk]
+                },
+                UpdateExpression = "SET " + string.Join(", ", asignaciones) + (quitar.Count > 0 ? " REMOVE " + string.Join(", ", quitar) : string.Empty),
+                ConditionExpression = "attribute_exists(#pk)",
+                ExpressionAttributeNames = nombres,
+                ExpressionAttributeValues = valores
+            },
+            cancellationToken).ConfigureAwait(false);
+    }
 
     public async Task<PaginaCotizaciones> ListarAsync(
         string propietarioId,
@@ -193,9 +238,12 @@ internal sealed class DynamoCotizacionRepository(
         };
 
         string expresion;
+        var condicion = "attribute_exists(#pk)";
         if (archivadaEn is not null)
         {
+            // Con enlace activo se archiva con ICompartidoRepository.ArchivarConEnlaceAsync (FR-007-08).
             expresion = "SET #act = :act, #arch = :arch";
+            condicion += " AND attribute_not_exists(#comp)";
             valores[":arch"] = new AttributeValue
             {
                 S = archivadaEn.Value.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture)
@@ -218,13 +266,16 @@ internal sealed class DynamoCotizacionRepository(
                         [ClavesTabla.Sk] = new AttributeValue { S = ClavesTabla.SkCotizacion(id) }
                     },
                     UpdateExpression = expresion,
-                    ConditionExpression = "attribute_exists(#pk)",
-                    ExpressionAttributeNames = new()
-                    {
-                        ["#pk"] = ClavesTabla.Pk,
-                        ["#act"] = "actualizadaEn",
-                        ["#arch"] = "archivadaEn"
-                    },
+                    ConditionExpression = condicion,
+                    ExpressionAttributeNames = archivadaEn is null
+                        ? new() { ["#pk"] = ClavesTabla.Pk, ["#act"] = "actualizadaEn", ["#arch"] = "archivadaEn" }
+                        : new()
+                        {
+                            ["#pk"] = ClavesTabla.Pk,
+                            ["#act"] = "actualizadaEn",
+                            ["#arch"] = "archivadaEn",
+                            ["#comp"] = MapeoCompartir.Compartido
+                        },
                     ExpressionAttributeValues = valores
                 },
                 cancellationToken).ConfigureAwait(false);
