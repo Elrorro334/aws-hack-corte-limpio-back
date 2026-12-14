@@ -87,6 +87,12 @@ public sealed class CorteLimpioStackTests
     public void T_021_TablaCache_ConTtl()
     {
         Plantilla.AssertCantidad("AWS::DynamoDB::GlobalTable", 2);
+        // NFR-007-06: la tabla principal también expira los enlaces públicos COMP# por TTL.
+        Assert.All(
+            PlantillaStack.Recursos(PlantillaStack.Json, "AWS::DynamoDB::GlobalTable"),
+            t => Assert.Equal(
+                """{"AttributeName":"expiraEn","Enabled":true}""",
+                t["Properties"]!["TimeToLiveSpecification"]!.ToJsonString()));
         Plantilla.AssertRecursoCon("AWS::DynamoDB::GlobalTable", new Dictionary<string, object>
         {
             ["KeySchema"] = new object[] { new Dictionary<string, object> { ["AttributeName"] = "PK", ["KeyType"] = "HASH" } },
@@ -190,9 +196,11 @@ public sealed class CorteLimpioStackTests
         var metodos = PlantillaStack.Recursos(PlantillaStack.Json, "AWS::ApiGateway::Method").ToList();
         var verbos = metodos.Select(m => (string)m["Properties"]!["HttpMethod"]!).Where(v => v != "OPTIONS").OrderBy(v => v).ToList();
 
-        Assert.Equal(["DELETE", "GET", "GET", "GET", "GET", "GET", "GET", "POST", "POST", "POST", "POST", "PUT", "PUT", "PUT"], verbos);
-        Assert.Equal(7, metodos.Count(m => m["Properties"]!["RequestValidatorId"] is not null));
-        Plantilla.AssertCantidad("AWS::ApiGateway::Model", 7);
+        Assert.Equal(
+            ["DELETE", "DELETE", "GET", "GET", "GET", "GET", "GET", "GET", "GET", "GET", "GET", "POST", "POST", "POST", "POST", "PUT", "PUT", "PUT", "PUT", "PUT", "PUT"],
+            verbos);
+        Assert.Equal(9, metodos.Count(m => m["Properties"]!["RequestValidatorId"] is not null));
+        Plantilla.AssertCantidad("AWS::ApiGateway::Model", 9);
         Plantilla.AssertRecursoCon("AWS::ApiGateway::RequestValidator", new Dictionary<string, object>
         {
             ["ValidateRequestBody"] = true,
@@ -386,6 +394,17 @@ public sealed class CorteLimpioStackTests
             .ToList();
         Assert.All(sinCondicionSobrePrincipal, a => Assert.Contains(a, new[] { "dynamodb:GetItem", "dynamodb:Query" }));
 
+        // NFR-007-09: los enlaces públicos solo con acciones de un ítem y solo en particiones COMP#.
+        var publicos = sentencias.Single(s => (string?)s["Sid"] == "EscribirSoloEnlacesPublicos");
+        Assert.Equal(
+            ["dynamodb:ConditionCheckItem", "dynamodb:DeleteItem", "dynamodb:PutItem", "dynamodb:UpdateItem"],
+            publicos["Action"]!.AsArray().Select(a => (string)a!).Order(StringComparer.Ordinal));
+        Assert.Equal(
+            """{"ForAllValues:StringLike":{"dynamodb:LeadingKeys":["COMP#*"]}}""",
+            publicos["Condition"]!.ToJsonString());
+        Assert.Contains("DatosPrincipal", publicos["Resource"]!.ToJsonString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("DatosCache", publicos["Resource"]!.ToJsonString(), StringComparison.Ordinal);
+
         var cache = sentencias.Single(s => (string?)s["Sid"] == "LeerYEscribirCache");
         Assert.DoesNotContain("DatosPrincipal", cache["Resource"]!.ToJsonString(), StringComparison.Ordinal);
         Assert.DoesNotContain("BatchWriteItem", cache["Action"]!.ToJsonString(), StringComparison.Ordinal);
@@ -438,7 +457,7 @@ public sealed class CorteLimpioStackTests
 
         var borrar = PlantillaStack.Recursos(PlantillaStack.Json, "AWS::ApiGateway::Method")
             .Select(m => m["Properties"]!.AsObject())
-            .Single(p => (string?)p["HttpMethod"] == "DELETE");
+            .Single(p => (string?)p["HttpMethod"] == "DELETE" && p["RequestParameters"]?["method.request.path.clave"] is not null);
         Assert.Equal("COGNITO_USER_POOLS", (string?)borrar["AuthorizationType"]);
         Assert.True((bool)borrar["RequestParameters"]!["method.request.path.clave"]!);
     }
@@ -591,10 +610,15 @@ public sealed class CorteLimpioStackTests
         var protegidos = metodos.Where(p => (string?)p["AuthorizationType"] == "COGNITO_USER_POOLS").ToList();
         var publicos = metodos.Where(p => (string?)p["AuthorizationType"] != "COGNITO_USER_POOLS").ToList();
 
-        Assert.Equal(13, protegidos.Count);
+        Assert.Equal(19, protegidos.Count);
         Assert.All(protegidos, p => Assert.Equal(["openid"], p["AuthorizationScopes"]!.AsArray().Select(s => (string)s!)));
-        var salud = Assert.Single(publicos);
-        Assert.Equal("GET", (string?)salud["HttpMethod"]);
+        Assert.Equal(2, publicos.Count);
+        Assert.All(publicos, p =>
+        {
+            Assert.Equal("GET", (string?)p["HttpMethod"]);
+            Assert.Equal("NONE", (string?)p["AuthorizationType"]);
+            Assert.Null(p["AuthorizerId"]);
+        });
     }
 
     [Fact]
@@ -632,6 +656,23 @@ public sealed class CorteLimpioStackTests
             grupos);
         Assert.Equal(reglas.Count, reglas.Select(r => (int)r["Priority"]!).Distinct().Count());
         Assert.All(reglas, r => Assert.True((bool)r["VisibilityConfig"]!["CloudWatchMetricsEnabled"]!));
+
+        Assert.Equal(
+            ["ReputacionIp", "IpAnonimas", "ReglasComunes", "EntradasMaliciosas", "TasaPublica", "TasaPorIp", "CuerpoMaximo"],
+            reglas.OrderBy(r => (int)r["Priority"]!).Select(r => (string)r["Name"]!));
+
+        // NFR-007-03 / CA-007-14: límite propio de la ruta pública, evaluado antes del general.
+        var publica = reglas.Single(r => (string?)r["Name"] == "TasaPublica");
+        Assert.NotNull(publica["Action"]!["Block"]);
+        var tasaPublica = publica["Statement"]!["RateBasedStatement"]!;
+        Assert.Equal(300, (int)tasaPublica["Limit"]!);
+        Assert.Equal(300, (int)tasaPublica["EvaluationWindowSec"]!);
+        Assert.Equal("IP", (string?)tasaPublica["AggregateKeyType"]);
+        var alcance = tasaPublica["ScopeDownStatement"]!["ByteMatchStatement"]!;
+        Assert.Equal("/api/v1/publico/", (string?)alcance["SearchString"]);
+        Assert.Equal("STARTS_WITH", (string?)alcance["PositionalConstraint"]);
+        Assert.NotNull(alcance["FieldToMatch"]!["UriPath"]);
+        Assert.Equal("""[{"Priority":0,"Type":"LOWERCASE"}]""", alcance["TextTransformations"]!.ToJsonString());
 
         var tasa = reglas.Single(r => (string?)r["Name"] == "TasaPorIp");
         Assert.NotNull(tasa["Action"]!["Block"]);
@@ -812,7 +853,10 @@ public sealed class CorteLimpioStackTests
         var json = PlantillaStack.Json;
         var recursos = PlantillaStack.RecursosConId(json, "AWS::ApiGateway::Resource").ToList();
         var porId = recursos.ToDictionary(r => r.Id, r => r.Recurso["Properties"]!.AsObject());
-        var idCotizaciones = Assert.Single(recursos, r => (string?)r.Recurso["Properties"]!["PathPart"] == "cotizaciones").Id;
+        var idV1 = Assert.Single(recursos, r => (string?)r.Recurso["Properties"]!["PathPart"] == "v1").Id;
+        var idCotizaciones = Assert.Single(
+            recursos,
+            r => (string?)r.Recurso["Properties"]!["PathPart"] == "cotizaciones" && (string?)r.Recurso["Properties"]!["ParentId"]!["Ref"] == idV1).Id;
 
         foreach (var literal in new[] { "busquedas", "resumen" })
         {
@@ -923,5 +967,88 @@ public sealed class CorteLimpioStackTests
         Assert.Equal(
             ["dynamodb:BatchWriteItem", "dynamodb:ConditionCheckItem", "dynamodb:DeleteItem", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:Query", "dynamodb:UpdateItem"],
             accionesDynamo);
+    }
+
+    [Fact]
+    public void CA_007_14_RutasDeCompartirProtegidasYLaPublicaSinAutorizador()
+    {
+        var json = PlantillaStack.Json;
+        var recursos = PlantillaStack.RecursosConId(json, "AWS::ApiGateway::Resource").ToList();
+        var porId = recursos.ToDictionary(r => r.Id, r => r.Recurso["Properties"]!.AsObject());
+
+        string RutaDe(string id)
+        {
+            var partes = new List<string>();
+            for (var actual = id; porId.TryGetValue(actual, out var recurso); actual = (string?)recurso["ParentId"]!["Ref"] ?? string.Empty)
+            {
+                partes.Insert(0, (string)recurso["PathPart"]!);
+            }
+
+            return "/" + string.Join('/', partes);
+        }
+
+        var metodos = PlantillaStack.Recursos(json, "AWS::ApiGateway::Method")
+            .Select(m => m["Properties"]!.AsObject())
+            .Where(p => (string?)p["HttpMethod"] != "OPTIONS" && p["ResourceId"]?["Ref"] is not null)
+            .Select(p => (Verbo: (string)p["HttpMethod"]!, Ruta: RutaDe((string)p["ResourceId"]!["Ref"]!), Propiedades: p))
+            .ToList();
+
+        var publica = Assert.Single(metodos, m => m.Ruta == "/v1/publico/cotizaciones/{token}");
+        Assert.Equal("GET", publica.Verbo);
+        Assert.Equal("NONE", (string?)publica.Propiedades["AuthorizationType"]);
+        Assert.Null(publica.Propiedades["AuthorizerId"]);
+        Assert.True((bool)publica.Propiedades["RequestParameters"]!["method.request.path.token"]!);
+
+        (string, string)[] protegidas =
+        [
+            ("PUT", "/v1/cotizaciones/{id}/cliente"),
+            ("GET", "/v1/cotizaciones/{id}/compartido"),
+            ("PUT", "/v1/cotizaciones/{id}/compartido"),
+            ("DELETE", "/v1/cotizaciones/{id}/compartido"),
+            ("GET", "/v1/perfil"),
+            ("PUT", "/v1/perfil")
+        ];
+        foreach (var (verbo, ruta) in protegidas)
+        {
+            var metodo = Assert.Single(metodos, m => m.Verbo == verbo && m.Ruta == ruta);
+            Assert.Equal("COGNITO_USER_POOLS", (string?)metodo.Propiedades["AuthorizationType"]);
+            Assert.NotNull(metodo.Propiedades["AuthorizerId"]);
+        }
+
+        Assert.NotNull(Assert.Single(metodos, m => m.Verbo == "PUT" && m.Ruta == "/v1/perfil").Propiedades["RequestValidatorId"]);
+        Assert.NotNull(Assert.Single(metodos, m => m.Verbo == "PUT" && m.Ruta == "/v1/cotizaciones/{id}/cliente").Propiedades["RequestValidatorId"]);
+
+        Plantilla.AssertRecursoCon("AWS::ApiGateway::Model", new Dictionary<string, object>
+        {
+            ["Name"] = "GuardarPerfilSolicitud",
+            ["Schema"] = Match.ObjectLike(new Dictionary<string, object>
+            {
+                ["additionalProperties"] = false,
+                ["required"] = new[] { "nombreTaller" },
+                ["properties"] = Match.ObjectLike(new Dictionary<string, object>
+                {
+                    ["nombreTaller"] = new Dictionary<string, object> { ["type"] = "string", ["minLength"] = 2, ["maxLength"] = 80 },
+                    ["telefono"] = new Dictionary<string, object> { ["type"] = "string", ["pattern"] = "^[0-9]{10}$" },
+                    ["correo"] = new Dictionary<string, object> { ["type"] = "string", ["minLength"] = 3, ["maxLength"] = 120 },
+                    ["ciudad"] = new Dictionary<string, object> { ["type"] = "string", ["minLength"] = 1, ["maxLength"] = 60 },
+                    ["vigenciaDias"] = new Dictionary<string, object> { ["type"] = "integer", ["minimum"] = 1, ["maximum"] = 90 },
+                    ["condiciones"] = new Dictionary<string, object> { ["type"] = "string", ["minLength"] = 1, ["maxLength"] = 600 },
+                    ["plantillaMensaje"] = new Dictionary<string, object> { ["type"] = "string", ["minLength"] = 1, ["maxLength"] = 600 }
+                })
+            })
+        });
+        Plantilla.AssertRecursoCon("AWS::ApiGateway::Model", new Dictionary<string, object>
+        {
+            ["Name"] = "CambiarClienteSolicitud",
+            ["Schema"] = Match.ObjectLike(new Dictionary<string, object>
+            {
+                ["additionalProperties"] = false,
+                ["required"] = new[] { "cliente" },
+                ["properties"] = new Dictionary<string, object>
+                {
+                    ["cliente"] = new Dictionary<string, object> { ["type"] = "string", ["minLength"] = 1, ["maxLength"] = 120 }
+                }
+            })
+        });
     }
 }

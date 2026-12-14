@@ -90,4 +90,4 @@ jobs:
         env:
           SMOKE_BASE_URL: ${{ steps.salidas.outputs.api_url }}
           SMOKE_OBLIGATORIO: "true"
-        run: dotnet test --project tests/CorteLimpio.Smoke.Tests -- --minimum-expected-tests 16
+        run: dotnet test --project tests/CorteLimpio.Smoke.Tests -- --minimum-expected-tests 23

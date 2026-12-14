@@ -18,6 +18,7 @@ public sealed class Api : Construct
     public const double LimiteRafaga = 40;
 
     private static readonly string[] ParticionesDeUsuario = ["USR#*"];
+    private static readonly string[] ParticionesPublicas = ["COMP#*"];
 
     public Api(Construct scope, string id, ConfiguracionStack configuracion, Datos datos, Copiloto copiloto, IKey llave, Identidad identidad)
         : base(scope, id)
@@ -83,6 +84,27 @@ public sealed class Api : Construct
                 ["ForAllValues:StringLike"] = new Dictionary<string, object>
                 {
                     ["dynamodb:LeadingKeys"] = ParticionesDeUsuario
+                }
+            }
+        }));
+        // NFR-007-09: el enlace público vive en COMP#<sha256(token)>; la Lambda solo escribe esas
+        // particiones con acciones de un ítem (sin BatchWriteItem), dentro de las transacciones de compartir.
+        Funcion.AddToRolePolicy(new PolicyStatement(new PolicyStatementProps
+        {
+            Sid = "EscribirSoloEnlacesPublicos",
+            Actions =
+            [
+                "dynamodb:PutItem",
+                "dynamodb:UpdateItem",
+                "dynamodb:DeleteItem",
+                "dynamodb:ConditionCheckItem"
+            ],
+            Resources = [datos.Principal.TableArn],
+            Conditions = new Dictionary<string, object>
+            {
+                ["ForAllValues:StringLike"] = new Dictionary<string, object>
+                {
+                    ["dynamodb:LeadingKeys"] = ParticionesPublicas
                 }
             }
         }));
@@ -337,6 +359,32 @@ public sealed class Api : Construct
                 })
             }
         }));
+
+        cotizacion.AddResource("cliente").AddMethod("PUT", integracion, ProtegidoCon(new MethodOptions
+        {
+            RequestValidator = validadorCuerpo,
+            RequestModels = new Dictionary<string, IModel> { [Json] = Modelo("CambiarClienteSolicitud", ModelosSolicitud.CambiarCliente()) }
+        }));
+        // El cuerpo de PUT compartido es opcional; lo valida la API con límite de 1 KB (FR-007-06, 13).
+        var compartido = cotizacion.AddResource("compartido");
+        compartido.AddMethod("GET", integracion, protegido);
+        compartido.AddMethod("PUT", integracion, protegido);
+        compartido.AddMethod("DELETE", integracion, protegido);
+
+        var perfil = raiz.AddResource("perfil");
+        perfil.AddMethod("GET", integracion, protegido);
+        perfil.AddMethod("PUT", integracion, ProtegidoCon(new MethodOptions
+        {
+            RequestValidator = validadorCuerpo,
+            RequestModels = new Dictionary<string, IModel> { [Json] = Modelo("GuardarPerfilSolicitud", ModelosSolicitud.GuardarPerfil()) }
+        }));
+
+        // NFR-007-03: única ruta anónima además de la salud. Recurso raíz aparte para que ningún
+        // parámetro de /cotizaciones la tape; el WAF le aplica además la regla TasaPublica.
+        raiz.AddResource("publico").AddResource("cotizaciones").AddResource("{token}").AddMethod("GET", integracion, new MethodOptions
+        {
+            RequestParameters = new Dictionary<string, bool> { ["method.request.path.token"] = true }
+        });
 
         var encabezadosCors = new Dictionary<string, string>
         {

@@ -135,13 +135,13 @@ public sealed record PerfilTaller
 
     public static bool EsCorreoValido(string correo)
     {
-        if (correo.Length > CorreoMaximo || !TextoPerfil.EsValido(correo, 3, CorreoMaximo) || correo.Any(char.IsWhiteSpace))
+        if (!TextoPerfil.EsValido(correo, 3, CorreoMaximo) || correo.Any(char.IsWhiteSpace))
         {
             return false;
         }
 
+        // Si la dirección analizada es idéntica al texto, no hay nombre visible ni partes extra.
         return MailAddress.TryCreate(correo, out var direccion)
-            && string.Equals(direccion.Address, correo, StringComparison.Ordinal)
-            && string.IsNullOrEmpty(direccion.DisplayName);
+            && string.Equals(direccion.Address, correo, StringComparison.Ordinal);
     }
 }

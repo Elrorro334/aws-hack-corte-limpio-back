@@ -151,4 +151,36 @@ internal static class ModelosSolicitud
             ["archivada"] = new JsonSchema { Type = JsonSchemaType.BOOLEAN }
         }
     };
+
+    // Spec 007: el contenido fino (teléfono, correo, marcadores de la plantilla, caracteres de control)
+    // lo valida el dominio; aquí solo tipos, longitudes y que no haya campos extra.
+    public static JsonSchema GuardarPerfil() => new()
+    {
+        Schema = JsonSchemaVersion.DRAFT4,
+        Type = JsonSchemaType.OBJECT,
+        Required = ["nombreTaller"],
+        AdditionalProperties = false,
+        Properties = new Dictionary<string, IJsonSchema>
+        {
+            ["nombreTaller"] = Texto(2, 80),
+            ["telefono"] = new JsonSchema { Type = JsonSchemaType.STRING, Pattern = "^[0-9]{10}$" },
+            ["correo"] = Texto(3, 120),
+            ["ciudad"] = Texto(1, 60),
+            ["vigenciaDias"] = new JsonSchema { Type = JsonSchemaType.INTEGER, Minimum = 1, Maximum = 90 },
+            ["condiciones"] = Texto(1, 600),
+            ["plantillaMensaje"] = Texto(1, 600)
+        }
+    };
+
+    public static JsonSchema CambiarCliente() => new()
+    {
+        Schema = JsonSchemaVersion.DRAFT4,
+        Type = JsonSchemaType.OBJECT,
+        Required = ["cliente"],
+        AdditionalProperties = false,
+        Properties = new Dictionary<string, IJsonSchema>
+        {
+            ["cliente"] = Texto(1, 120)
+        }
+    };
 }

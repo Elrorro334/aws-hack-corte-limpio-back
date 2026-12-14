@@ -42,8 +42,18 @@ public sealed class CompartidosEnMemoria(IDictionary<(string, string), Cotizacio
 
     public bool ForzarConflicto { get; set; }
 
-    public Task<EnlacePublico?> ObtenerAsync(string tokenHash, CancellationToken cancellationToken) =>
-        Task.FromResult(Publicos.GetValueOrDefault(tokenHash));
+    /// <summary>Simula que el ítem público expiró por TTL justo después de actualizarse.</summary>
+    public bool QuitarAlActualizar { get; set; }
+
+    public bool CancelarVista { get; set; }
+
+    public int Lecturas { get; private set; }
+
+    public Task<EnlacePublico?> ObtenerAsync(string tokenHash, CancellationToken cancellationToken)
+    {
+        Lecturas++;
+        return Task.FromResult(Publicos.GetValueOrDefault(tokenHash));
+    }
 
     public Task<bool> CrearAsync(
         string propietarioId,
@@ -80,6 +90,11 @@ public sealed class CompartidosEnMemoria(IDictionary<(string, string), Cotizacio
 
         Poner(cotizacionId, enlace, instantanea, previo.Vistas, previo.UltimaVistaEn);
         Reescribir(actual, enlace);
+        if (QuitarAlActualizar)
+        {
+            Publicos.Remove(enlace.TokenHash);
+        }
+
         return Task.FromResult(true);
     }
 
@@ -143,6 +158,11 @@ public sealed class CompartidosEnMemoria(IDictionary<(string, string), Cotizacio
 
     public Task RegistrarVistaAsync(string tokenHash, DateTimeOffset ahora, CancellationToken cancellationToken)
     {
+        if (CancelarVista)
+        {
+            throw new OperationCanceledException();
+        }
+
         if (FallarVista)
         {
             throw new InvalidOperationException("Falla simulada del contador de vistas.");

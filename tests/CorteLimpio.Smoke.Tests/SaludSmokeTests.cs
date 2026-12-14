@@ -74,6 +74,12 @@ public sealed class SaludSmokeTests
     [InlineData("PUT", "v1/catalogo/materiales/vidrio/claro_6mm")]
     [InlineData("DELETE", "v1/catalogo/materiales/vidrio/claro_6mm")]
     [InlineData("POST", "v1/catalogo/ajustes-masivos")]
+    [InlineData("GET", "v1/perfil")]
+    [InlineData("PUT", "v1/perfil")]
+    [InlineData("PUT", "v1/cotizaciones/01JF0000000000000000000001/cliente")]
+    [InlineData("GET", "v1/cotizaciones/01JF0000000000000000000001/compartido")]
+    [InlineData("PUT", "v1/cotizaciones/01JF0000000000000000000001/compartido")]
+    [InlineData("DELETE", "v1/cotizaciones/01JF0000000000000000000001/compartido")]
     public async Task Cotizaciones_SinToken_NoAutenticado(string metodo, string ruta)
     {
         RequiereEntorno();
@@ -97,6 +103,43 @@ public sealed class SaludSmokeTests
         }
 
         Assert.Equal(HttpStatusCode.Unauthorized, estado);
+    }
+
+    [Fact]
+    public async Task EnlacePublico_TokenInexistente_NoDisponibleSinIndexar()
+    {
+        RequiereEntorno();
+
+        using var cliente = Cliente();
+        var ruta = new Uri("v1/publico/cotizaciones/" + new string('A', 43), UriKind.Relative);
+        HttpResponseMessage? respuesta = null;
+        try
+        {
+            for (var intento = 0; intento < IntentosPropagacion; intento++)
+            {
+                if (intento > 0)
+                {
+                    await Task.Delay(EsperaPropagacion, TestContext.Current.CancellationToken);
+                }
+
+                respuesta?.Dispose();
+                respuesta = await cliente.GetAsync(ruta, TestContext.Current.CancellationToken);
+                if (respuesta.StatusCode != HttpStatusCode.Forbidden)
+                {
+                    break;
+                }
+            }
+
+            var cuerpo = await respuesta!.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.NotFound, respuesta.StatusCode);
+            Assert.Contains("ENLACE_NO_DISPONIBLE", cuerpo, StringComparison.Ordinal);
+            Assert.Equal("noindex, nofollow, noarchive", respuesta.Headers.GetValues("X-Robots-Tag").Single());
+            Assert.Equal("no-referrer", respuesta.Headers.GetValues("Referrer-Policy").Single());
+        }
+        finally
+        {
+            respuesta?.Dispose();
+        }
     }
 
     [Fact]

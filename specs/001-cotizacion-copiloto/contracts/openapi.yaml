@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
   title: Corte Limpio API
-  version: 0.6.0
-  description: Contrato del flujo de cotización asistida (spec 001), gestor de cotizaciones por usuario (spec 004), búsqueda, filtros y resumen (spec 005) y catálogo personal (spec 006). El backend es dueño de este contrato.
+  version: 0.7.0
+  description: Contrato del flujo de cotización asistida (spec 001), gestor de cotizaciones por usuario (spec 004), búsqueda, filtros y resumen (spec 005), catálogo personal (spec 006) y compartir la cotización con enlace público (spec 007). El backend es dueño de este contrato.
 servers:
   - url: "{apiBaseUrl}"
     variables:
@@ -13,6 +13,7 @@ security:
   - cognito: []
 tags:
   - name: Cotizaciones
+  - name: Compartir
   - name: Catalogo
   - name: Salud
 paths:
@@ -414,6 +415,233 @@ paths:
           $ref: "#/components/responses/NoAutenticado"
         "404":
           $ref: "#/components/responses/NoEncontrada"
+        "409":
+          description: COTIZACION_EN_CONFLICTO si su enlace público cambió mientras se archivaba (spec 007). Archivar revoca el enlace activo en la misma operación.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          $ref: "#/components/responses/LimiteExcedido"
+        "500":
+          $ref: "#/components/responses/ErrorInterno"
+  /v1/cotizaciones/{id}/cliente:
+    put:
+      tags: [Cotizaciones]
+      operationId: cambiarCliente
+      summary: Cambia el nombre del cliente de la cotización (spec 007, FR-007-05)
+      parameters:
+        - $ref: "#/components/parameters/CotizacionId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CambiarClienteSolicitud"
+      responses:
+        "200":
+          description: Cotización actualizada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cotizacion"
+        "400":
+          $ref: "#/components/responses/ParametrosInvalidos"
+        "401":
+          $ref: "#/components/responses/NoAutenticado"
+        "404":
+          $ref: "#/components/responses/NoEncontrada"
+        "409":
+          description: COTIZACION_NO_EDITABLE si está archivada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          $ref: "#/components/responses/LimiteExcedido"
+        "500":
+          $ref: "#/components/responses/ErrorInterno"
+  /v1/cotizaciones/{id}/compartido:
+    parameters:
+      - $ref: "#/components/parameters/CotizacionId"
+    get:
+      tags: [Compartir]
+      operationId: obtenerCompartido
+      summary: Enlace público activo de la cotización (FR-007-10, 11)
+      responses:
+        "200":
+          description: Enlace activo
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Compartido"
+        "401":
+          $ref: "#/components/responses/NoAutenticado"
+        "404":
+          description: COTIZACION_NO_ENCONTRADA, o ENLACE_NO_ENCONTRADO si no hay enlace activo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          $ref: "#/components/responses/LimiteExcedido"
+        "500":
+          $ref: "#/components/responses/ErrorInterno"
+    put:
+      tags: [Compartir]
+      operationId: compartirCotizacion
+      summary: Crea el enlace, actualiza su instantánea conservando el token o emite uno nuevo (FR-007-06 a 09, 13)
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CompartirSolicitud"
+      responses:
+        "200":
+          description: Enlace creado o actualizado
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Compartido"
+        "400":
+          $ref: "#/components/responses/ParametrosInvalidos"
+        "401":
+          $ref: "#/components/responses/NoAutenticado"
+        "404":
+          $ref: "#/components/responses/NoEncontrada"
+        "409":
+          description: COTIZACION_INCOMPLETA (con pendientes), COTIZACION_ARCHIVADA, COTIZACION_EN_CONFLICTO o COTIZACION_DEMASIADO_GRANDE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorCompartir"
+        "429":
+          $ref: "#/components/responses/LimiteExcedido"
+        "500":
+          $ref: "#/components/responses/ErrorInterno"
+    delete:
+      tags: [Compartir]
+      operationId: revocarCompartido
+      summary: Revoca el enlace público de inmediato; idempotente (FR-007-12)
+      responses:
+        "204":
+          description: Revocado, o no había enlace
+        "401":
+          $ref: "#/components/responses/NoAutenticado"
+        "404":
+          $ref: "#/components/responses/NoEncontrada"
+        "409":
+          description: COTIZACION_EN_CONFLICTO si el enlace cambió mientras se revocaba
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          $ref: "#/components/responses/LimiteExcedido"
+        "500":
+          $ref: "#/components/responses/ErrorInterno"
+  /v1/perfil:
+    get:
+      tags: [Compartir]
+      operationId: obtenerPerfil
+      summary: Perfil del taller del usuario autenticado (FR-007-01)
+      responses:
+        "200":
+          description: Perfil guardado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PerfilTaller"
+        "401":
+          $ref: "#/components/responses/NoAutenticado"
+        "404":
+          description: PERFIL_NO_ENCONTRADO si nunca se ha guardado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          $ref: "#/components/responses/LimiteExcedido"
+        "500":
+          $ref: "#/components/responses/ErrorInterno"
+    put:
+      tags: [Compartir]
+      operationId: guardarPerfil
+      summary: Reemplaza el perfil del taller completo (FR-007-02 a 04)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PerfilTallerEntrada"
+      responses:
+        "200":
+          description: Perfil guardado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PerfilTaller"
+        "400":
+          $ref: "#/components/responses/ParametrosInvalidos"
+        "401":
+          $ref: "#/components/responses/NoAutenticado"
+        "429":
+          $ref: "#/components/responses/LimiteExcedido"
+        "500":
+          $ref: "#/components/responses/ErrorInterno"
+  /v1/publico/cotizaciones/{token}:
+    get:
+      tags: [Compartir]
+      operationId: leerCotizacionPublica
+      summary: Instantánea pública de una cotización compartida, sin autenticación (FR-007-17, 18)
+      security: []
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[A-Za-z0-9_-]{43}$"
+      responses:
+        "200":
+          description: Instantánea vigente; suma una vista
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+            X-Robots-Tag:
+              schema:
+                type: string
+                const: noindex, nofollow, noarchive
+            Referrer-Policy:
+              schema:
+                type: string
+                const: no-referrer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CotizacionPublica"
+        "404":
+          description: ENLACE_NO_DISPONIBLE, idéntico si el token está mal formado, no existe, fue revocado o expiró
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                codigo: ENLACE_NO_DISPONIBLE
+                mensaje: Este enlace no está disponible.
         "429":
           $ref: "#/components/responses/LimiteExcedido"
         "500":
@@ -995,8 +1223,247 @@ components:
             - LIMITE_MATERIALES
             - MATERIAL_NO_ENCONTRADO
             - CATALOGO_NO_DISPONIBLE
+            - PERFIL_NO_ENCONTRADO
+            - ENLACE_NO_ENCONTRADO
+            - ENLACE_NO_DISPONIBLE
+            - COTIZACION_INCOMPLETA
+            - COTIZACION_ARCHIVADA
+            - COTIZACION_EN_CONFLICTO
+            - COTIZACION_DEMASIADO_GRANDE
             - ERROR_INTERNO
         mensaje:
           type: string
         solicitudId:
           type: string
+    CambiarClienteSolicitud:
+      type: object
+      additionalProperties: false
+      required: [cliente]
+      properties:
+        cliente:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: Sin caracteres de control; se guardan sin espacios sobrantes.
+    CompartirSolicitud:
+      type: object
+      additionalProperties: false
+      properties:
+        vigenciaDias:
+          type: integer
+          minimum: 1
+          maximum: 90
+          description: Si no viene, se usa la del perfil del taller.
+        nuevoEnlace:
+          type: boolean
+          default: false
+          description: Revoca el token anterior y emite uno nuevo.
+    PerfilTallerEntrada:
+      type: object
+      additionalProperties: false
+      required: [nombreTaller]
+      properties:
+        nombreTaller:
+          type: string
+          minLength: 2
+          maxLength: 80
+        telefono:
+          type: string
+          pattern: "^[0-9]{10}$"
+        correo:
+          type: string
+          format: email
+          maxLength: 120
+        ciudad:
+          type: string
+          maxLength: 60
+        vigenciaDias:
+          type: integer
+          minimum: 1
+          maximum: 90
+          default: 15
+        condiciones:
+          type: string
+          maxLength: 600
+        plantillaMensaje:
+          type: string
+          maxLength: 600
+          description: "Marcadores permitidos: {cliente}, {folio}, {taller}, {total} y {enlace} (obligatorio). Si no viene, se guarda la plantilla por defecto."
+    PerfilTaller:
+      type: object
+      additionalProperties: false
+      required: [nombreTaller, vigenciaDias, plantillaMensaje, actualizadoEn]
+      properties:
+        nombreTaller:
+          type: string
+        telefono:
+          type: string
+        correo:
+          type: string
+        ciudad:
+          type: string
+        vigenciaDias:
+          type: integer
+        condiciones:
+          type: string
+        plantillaMensaje:
+          type: string
+        actualizadoEn:
+          type: string
+          format: date-time
+    Compartido:
+      type: object
+      additionalProperties: false
+      required: [token, ruta, creadoEn, instantaneaEn, expiraEn, vistas, ultimaVistaEn, desactualizado, plantillaMensaje, folio, total, moneda]
+      properties:
+        token:
+          type: string
+          pattern: "^[A-Za-z0-9_-]{43}$"
+        ruta:
+          type: string
+          description: Ruta del front, "/c/<token>".
+        creadoEn:
+          type: string
+          format: date-time
+        instantaneaEn:
+          type: string
+          format: date-time
+        expiraEn:
+          type: string
+          format: date-time
+          description: Fin del día (23:59:59.999, America/Mexico_City) de hoy + vigenciaDias.
+        vistas:
+          type: integer
+          minimum: 0
+          description: Aproximado; incluye vistas previas de WhatsApp.
+        ultimaVistaEn:
+          type: [string, "null"]
+          format: date-time
+        desactualizado:
+          type: boolean
+          description: true si la cotización se editó después de la instantánea.
+        plantillaMensaje:
+          type: string
+        folio:
+          type: string
+        total:
+          type: number
+        moneda:
+          type: string
+          enum: [MXN]
+    Pendiente:
+      type: object
+      additionalProperties: false
+      required: [tipo]
+      properties:
+        tipo:
+          type: string
+          enum: [falta_perfil_taller, falta_cliente, sin_partidas, partida_incompleta, partida_sin_precio]
+        partidaId:
+          type: string
+    ErrorCompartir:
+      type: object
+      additionalProperties: false
+      required: [codigo, mensaje]
+      properties:
+        codigo:
+          type: string
+        mensaje:
+          type: string
+        solicitudId:
+          type: string
+        pendientes:
+          type: array
+          description: Solo en COTIZACION_INCOMPLETA, en el orden de FR-007-07.
+          items:
+            $ref: "#/components/schemas/Pendiente"
+    CotizacionPublica:
+      type: object
+      additionalProperties: false
+      required: [folio, emitidaEn, vigenteHasta, taller, cliente, partidas, totales]
+      properties:
+        folio:
+          type: string
+          pattern: "^CL-[0-9A-HJKMNP-TV-Z]{8}$"
+        emitidaEn:
+          type: string
+          format: date-time
+        vigenteHasta:
+          type: string
+          format: date
+          description: YYYY-MM-DD en America/Mexico_City.
+        taller:
+          type: object
+          additionalProperties: false
+          required: [nombre]
+          properties:
+            nombre:
+              type: string
+            telefono:
+              type: string
+            correo:
+              type: string
+            ciudad:
+              type: string
+        cliente:
+          type: string
+        condiciones:
+          type: string
+        partidas:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/PartidaPublica"
+        totales:
+          type: object
+          additionalProperties: false
+          required: [subtotal, ivaTasa, iva, total, moneda]
+          properties:
+            subtotal:
+              type: number
+            ivaTasa:
+              type: number
+            iva:
+              type: number
+            total:
+              type: number
+            moneda:
+              type: string
+              enum: [MXN]
+    PartidaPublica:
+      type: object
+      additionalProperties: false
+      required: [numero, concepto, cantidad, anchoMm, altoMm, medidas, linea, acabado, vidrio, areaVidrioM2, metrosLinealesPerfil, precioUnitario, importe]
+      properties:
+        numero:
+          type: integer
+          minimum: 1
+        concepto:
+          type: string
+          example: Ventana corrediza
+        cantidad:
+          type: integer
+          minimum: 1
+        anchoMm:
+          type: integer
+        altoMm:
+          type: integer
+        medidas:
+          type: string
+          example: "1.50 m × 1.20 m"
+        linea:
+          type: string
+        acabado:
+          type: string
+        vidrio:
+          type: string
+        areaVidrioM2:
+          type: number
+        metrosLinealesPerfil:
+          type: number
+        precioUnitario:
+          type: number
+          description: round(importe / cantidad, 2, AwayFromZero), calculado por el back.
+        importe:
+          type: number

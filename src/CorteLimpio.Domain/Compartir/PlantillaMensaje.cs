@@ -8,7 +8,7 @@ public static class PlantillaMensaje
 
     public const string MarcadorEnlace = "{enlace}";
 
-    public static IReadOnlyList<string> Marcadores { get; } = ["{cliente}", "{folio}", "{taller}", "{total}", MarcadorEnlace];
+    public static IReadOnlyList<string> Marcadores => ["{cliente}", "{folio}", "{taller}", "{total}", MarcadorEnlace];
 
     public static bool EsValida(string? plantilla)
     {
@@ -18,7 +18,27 @@ public static class PlantillaMensaje
             return false;
         }
 
-        var sinMarcadores = Marcadores.Aggregate(plantilla, (texto, marcador) => texto.Replace(marcador, string.Empty, StringComparison.Ordinal));
-        return !sinMarcadores.Contains('{', StringComparison.Ordinal) && !sinMarcadores.Contains('}', StringComparison.Ordinal);
+        // Cada llave debe abrir un marcador conocido; una llave de cierre suelta invalida la plantilla.
+        for (var i = 0; i < plantilla.Length; i++)
+        {
+            if (plantilla[i] == '}')
+            {
+                return false;
+            }
+
+            if (plantilla[i] == '{')
+            {
+                var posicion = i;
+                var marcador = Marcadores.FirstOrDefault(m => string.CompareOrdinal(plantilla, posicion, m, 0, m.Length) == 0);
+                if (marcador is null)
+                {
+                    return false;
+                }
+
+                i += marcador.Length - 1;
+            }
+        }
+
+        return true;
     }
 }

@@ -17,6 +17,8 @@ public sealed class Datos : Construct
             SortKey = new Amazon.CDK.AWS.DynamoDB.Attribute { Name = "SK", Type = AttributeType.STRING },
             Billing = Billing.OnDemand(),
             Encryption = TableEncryptionV2.CustomerManagedKey(llave),
+            // NFR-007-06: solo los ítems COMP# llevan expiraEn numérico; DynamoDB los borra al vencer.
+            TimeToLiveAttribute = AtributoExpiracion,
             PointInTimeRecoverySpecification = new PointInTimeRecoverySpecification { PointInTimeRecoveryEnabled = true },
             DeletionProtection = conservar,
             RemovalPolicy = conservar ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY

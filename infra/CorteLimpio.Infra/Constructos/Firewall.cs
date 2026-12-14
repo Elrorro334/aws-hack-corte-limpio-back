@@ -9,6 +9,8 @@ public sealed class Firewall : Construct
 {
     public const int LimiteCuerpoBytes = 16 * 1024;
     public const int SolicitudesPorIpEnCincoMinutos = 1000;
+    public const int SolicitudesPublicasPorIpEnCincoMinutos = 300;
+    public const string PrefijoRutaPublica = "/api/v1/publico/";
 
     public Firewall(Construct scope, string id, RestApi api) : base(scope, id)
     {
@@ -20,10 +22,40 @@ public sealed class Firewall : Construct
             Administrada("IpAnonimas", 1, "AWSManagedRulesAnonymousIpList", "HostingProviderIPList"),
             Administrada("ReglasComunes", 2, "AWSManagedRulesCommonRuleSet", "SizeRestrictions_BODY"),
             Administrada("EntradasMaliciosas", 3, "AWSManagedRulesKnownBadInputsRuleSet"),
+            // NFR-007-03: la ruta pública tiene su propio límite, evaluado antes del general.
+            new CfnWebACL.RuleProperty
+            {
+                Name = "TasaPublica",
+                Priority = 4,
+                Action = new CfnWebACL.RuleActionProperty { Block = new CfnWebACL.BlockActionProperty() },
+                Statement = new CfnWebACL.StatementProperty
+                {
+                    RateBasedStatement = new CfnWebACL.RateBasedStatementProperty
+                    {
+                        Limit = SolicitudesPublicasPorIpEnCincoMinutos,
+                        EvaluationWindowSec = 300,
+                        AggregateKeyType = "IP",
+                        ScopeDownStatement = new CfnWebACL.StatementProperty
+                        {
+                            ByteMatchStatement = new CfnWebACL.ByteMatchStatementProperty
+                            {
+                                SearchString = PrefijoRutaPublica,
+                                PositionalConstraint = "STARTS_WITH",
+                                FieldToMatch = new CfnWebACL.FieldToMatchProperty { UriPath = new Dictionary<string, object>() },
+                                TextTransformations = new object[]
+                                {
+                                    new CfnWebACL.TextTransformationProperty { Priority = 0, Type = "LOWERCASE" }
+                                }
+                            }
+                        }
+                    }
+                },
+                VisibilityConfig = Visibilidad("TasaPublica")
+            },
             new CfnWebACL.RuleProperty
             {
                 Name = "TasaPorIp",
-                Priority = 4,
+                Priority = 5,
                 Action = new CfnWebACL.RuleActionProperty { Block = new CfnWebACL.BlockActionProperty() },
                 Statement = new CfnWebACL.StatementProperty
                 {
@@ -39,7 +71,7 @@ public sealed class Firewall : Construct
             new CfnWebACL.RuleProperty
             {
                 Name = "CuerpoMaximo",
-                Priority = 5,
+                Priority = 6,
                 Action = new CfnWebACL.RuleActionProperty { Block = new CfnWebACL.BlockActionProperty() },
                 Statement = new CfnWebACL.StatementProperty
                 {

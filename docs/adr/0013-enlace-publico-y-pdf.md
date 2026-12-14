@@ -1,6 +1,6 @@
 # ADR-0013: Enlace público con instantánea y PDF generado en el front
 
-- **Estado:** Propuesto
+- **Estado:** Aceptado
 - **Fecha:** 2026-12-13
 - **Spec:** [007](../../specs/007-compartir-cotizacion/spec.md)
 
