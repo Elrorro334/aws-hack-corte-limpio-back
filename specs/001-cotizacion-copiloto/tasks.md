@@ -72,7 +72,7 @@ Reglas: cada tarea cabe en un commit, referencia requisitos y define su verifica
 | T-029 | Construct `Seguridad`: llave KMS con rotación y WAF regional con reglas administradas y regla por tasa. | NFR-001-07, NFR-T-07, NFR-T-09 | Pruebas en `Infra.Tests`. | ✅ |
 | T-030 | Construct `Identidad`: Cognito User Pool con MFA, cliente PKCE y autorizador en la REST API. | NFR-001-11, NFR-T-05 | Pruebas en `Infra.Tests`; CA-001-14. | ✅ |
 | T-031 | Construct `Observabilidad`: logs cifrados, alarmas de 5xx, 4xx, WAF y Bedrock, SNS. | NFR-001-09, NFR-T-13 | Pruebas en `Infra.Tests`. | ☑ |
-| T-032 | cdk-nag AwsSolutions en `Infra.Tests` sin errores ni supresiones sin justificar. | NFR-T-20 | Prueba en verde. | ☐ |
+| T-032 | cdk-nag AwsSolutions en `Infra.Tests` sin errores ni supresiones sin justificar. | NFR-T-20 | Prueba en verde. | ☑ |
 | T-033 | Puerto `IUsuarioActual` y adaptador desde claims; decorador de autorización por propietario. | NFR-001-12, NFR-T-06 | CA-001-15 en integración. | 🟡 |
 | T-034 | Validación de JWT, encabezados de seguridad, límite de cuerpo y fallar cerrado en Api. | NFR-001-11, NFR-T-10, NFR-T-11, NFR-T-12 | Pruebas de integración. | ✅ |
 | T-035 | Puerto `ICache`, `HybridCache` L1 y `DynamoDbDistributedCache` L2; decorador de caché de consultas. | NFR-001-14, NFR-T-17 | CA-001-17. | ☐ |
