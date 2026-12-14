@@ -3,6 +3,8 @@ using CorteLimpio.Application.Abstractions.Puertos;
 using CorteLimpio.Application.Cotizaciones.Comun;
 using CorteLimpio.Domain.Comun;
 using CorteLimpio.Domain.Cotizaciones;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace CorteLimpio.Application.Cotizaciones.GenerarBorrador;
 
@@ -13,7 +15,8 @@ public sealed class GenerarBorradorHandler(
     IGeneradorId generadorId,
     IReloj reloj,
     IUsuarioActual usuarioActual,
-    IParametrosCotizacion parametros) : ICommandHandler<GenerarBorradorCommand, CotizacionDto>
+    IParametrosCotizacion parametros,
+    ILogger<GenerarBorradorHandler>? logger = null) : ICommandHandler<GenerarBorradorCommand, CotizacionDto>
 {
     public async Task<Result<CotizacionDto>> Handle(GenerarBorradorCommand command, CancellationToken cancellationToken)
     {
@@ -47,6 +50,13 @@ public sealed class GenerarBorradorHandler(
             reloj.Ahora);
 
         await cotizacionRepository.AgregarAsync(cotizacion, cancellationToken).ConfigureAwait(false);
+        AuditoriaCotizacion.Registrar(
+            logger ?? NullLogger<GenerarBorradorHandler>.Instance,
+            AuditoriaCotizacion.AccionCrear,
+            cotizacion.Id,
+            usuarioActual.Id,
+            cotizacion.Partidas.Count,
+            command.SolicitudId);
 
         return cotizacion.ADto();
     }

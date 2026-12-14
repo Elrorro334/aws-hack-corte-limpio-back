@@ -40,6 +40,7 @@ Si cualquier paso del CI falla, no hay despliegue. Ningún control se omite en s
      | `LOGOUT_URLS` | `https://main.<id>.amplifyapp.com/sesion-cerrada,http://localhost:3000/sesion-cerrada` |
      | `COGNITO_DOMAIN_PREFIX` | Prefijo único global del dominio de Cognito, sin el ID de la cuenta |
      | `RESERVED_CONCURRENCY` | `0` mientras la cuota de concurrencia de Lambda de la cuenta sea 10 |
+     | `ALERTAS_CORREO` | Opcional. Correo que recibe las alarmas de SNS; hay que confirmar la suscripción desde el correo que manda AWS. Vacío deja el tema sin suscriptores. |
 
    No hay llaves de AWS en GitHub: las credenciales son temporales y se obtienen por OIDC.
 

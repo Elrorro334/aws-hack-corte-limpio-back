@@ -4,6 +4,8 @@ using CorteLimpio.Application.Cotizaciones.Comun;
 using CorteLimpio.Domain.Catalogo;
 using CorteLimpio.Domain.Comun;
 using CorteLimpio.Domain.Cotizaciones;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace CorteLimpio.Application.Cotizaciones.ActualizarPartidas;
 
@@ -13,7 +15,8 @@ public sealed class ActualizarPartidasHandler(
     IGeneradorId generadorId,
     IReloj reloj,
     IUsuarioActual usuarioActual,
-    IParametrosCotizacion parametros) : ICommandHandler<ActualizarPartidasCommand, CotizacionDto>
+    IParametrosCotizacion parametros,
+    ILogger<ActualizarPartidasHandler>? logger = null) : ICommandHandler<ActualizarPartidasCommand, CotizacionDto>
 {
     public const int MaximoPartidas = 50;
     public const int LongitudMaximaNotas = 500;
@@ -59,6 +62,13 @@ public sealed class ActualizarPartidasHandler(
         }
 
         await cotizacionRepository.ActualizarAsync(cotizacion, cancellationToken).ConfigureAwait(false);
+        AuditoriaCotizacion.Registrar(
+            logger ?? NullLogger<ActualizarPartidasHandler>.Instance,
+            AuditoriaCotizacion.AccionEditar,
+            cotizacion.Id,
+            usuarioActual.Id,
+            cotizacion.Partidas.Count,
+            command.SolicitudId);
 
         return cotizacion.ADto();
     }

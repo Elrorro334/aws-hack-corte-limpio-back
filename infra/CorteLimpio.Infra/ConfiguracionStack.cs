@@ -26,4 +26,6 @@ public sealed record ConfiguracionStack
     public double? ConcurrenciaReservada { get; init; } = 5;
 
     public bool ConservarDatos { get; init; } = true;
+
+    public string? CorreoAlertas { get; init; }
 }

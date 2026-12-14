@@ -35,6 +35,11 @@ public sealed class CorteLimpioStackTests
         "AWS::WAFv2::WebACLAssociation",
         "AWS::Bedrock::Guardrail",
         "AWS::Bedrock::GuardrailVersion",
+        "AWS::SNS::Topic",
+        "AWS::SNS::TopicPolicy",
+        "AWS::SNS::Subscription",
+        "AWS::CloudWatch::Alarm",
+        "AWS::Logs::MetricFilter",
         "AWS::CDK::Metadata"
     ];
 
@@ -185,9 +190,9 @@ public sealed class CorteLimpioStackTests
         var metodos = PlantillaStack.Recursos(PlantillaStack.Json, "AWS::ApiGateway::Method").ToList();
         var verbos = metodos.Select(m => (string)m["Properties"]!["HttpMethod"]!).Where(v => v != "OPTIONS").OrderBy(v => v).ToList();
 
-        Assert.Equal(["GET", "GET", "GET", "GET", "POST", "PUT", "PUT"], verbos);
-        Assert.Equal(3, metodos.Count(m => m["Properties"]!["RequestValidatorId"] is not null));
-        Plantilla.AssertCantidad("AWS::ApiGateway::Model", 3);
+        Assert.Equal(["GET", "GET", "GET", "GET", "GET", "POST", "POST", "PUT", "PUT"], verbos);
+        Assert.Equal(4, metodos.Count(m => m["Properties"]!["RequestValidatorId"] is not null));
+        Plantilla.AssertCantidad("AWS::ApiGateway::Model", 4);
         Plantilla.AssertRecursoCon("AWS::ApiGateway::RequestValidator", new Dictionary<string, object>
         {
             ["ValidateRequestBody"] = true,
@@ -501,7 +506,7 @@ public sealed class CorteLimpioStackTests
         var protegidos = metodos.Where(p => (string?)p["AuthorizationType"] == "COGNITO_USER_POOLS").ToList();
         var publicos = metodos.Where(p => (string?)p["AuthorizationType"] != "COGNITO_USER_POOLS").ToList();
 
-        Assert.Equal(6, protegidos.Count);
+        Assert.Equal(8, protegidos.Count);
         Assert.All(protegidos, p => Assert.Equal(["openid"], p["AuthorizationScopes"]!.AsArray().Select(s => (string)s!)));
         var salud = Assert.Single(publicos);
         Assert.Equal("GET", (string?)salud["HttpMethod"]);
@@ -714,6 +719,57 @@ public sealed class CorteLimpioStackTests
         var stage = Assert.Single(PlantillaStack.Recursos(json, "AWS::ApiGateway::Stage"));
 
         Assert.Contains(cuentaId, stage["DependsOn"]!.AsArray().Select(d => (string)d!));
+    }
+
+    [Fact]
+    public void T_010_005_BusquedaYResumenProtegidosConModeloYRutasLiterales()
+    {
+        var json = PlantillaStack.Json;
+        var recursos = PlantillaStack.RecursosConId(json, "AWS::ApiGateway::Resource").ToList();
+        var porId = recursos.ToDictionary(r => r.Id, r => r.Recurso["Properties"]!.AsObject());
+        var idCotizaciones = Assert.Single(recursos, r => (string?)r.Recurso["Properties"]!["PathPart"] == "cotizaciones").Id;
+
+        foreach (var literal in new[] { "busquedas", "resumen" })
+        {
+            var recurso = Assert.Single(recursos, r => (string?)r.Recurso["Properties"]!["PathPart"] == literal);
+            Assert.Equal(idCotizaciones, (string?)porId[recurso.Id]["ParentId"]!["Ref"]);
+        }
+
+        var metodos = PlantillaStack.Recursos(json, "AWS::ApiGateway::Method")
+            .Select(m => m["Properties"]!.AsObject())
+            .Where(p => (string?)p["HttpMethod"] != "OPTIONS")
+            .ToList();
+
+        string? Ruta(System.Text.Json.Nodes.JsonObject p) =>
+            p["ResourceId"]?["Ref"] is { } refId ? (string?)porId.GetValueOrDefault((string)refId!)?["PathPart"] : null;
+
+        var buscar = Assert.Single(metodos, p => (string?)p["HttpMethod"] == "POST" && Ruta(p) == "busquedas");
+        Assert.Equal("COGNITO_USER_POOLS", (string?)buscar["AuthorizationType"]);
+        Assert.NotNull(buscar["RequestValidatorId"]);
+        Assert.NotNull(buscar["RequestModels"]!["application/json"]);
+
+        var resumen = Assert.Single(metodos, p => (string?)p["HttpMethod"] == "GET" && Ruta(p) == "resumen");
+        Assert.Equal("COGNITO_USER_POOLS", (string?)resumen["AuthorizationType"]);
+        Assert.NotNull(resumen["AuthorizerId"]);
+
+        Plantilla.AssertRecursoCon("AWS::ApiGateway::Model", new Dictionary<string, object>
+        {
+            ["Name"] = "BuscarCotizacionesSolicitud",
+            ["Schema"] = Match.ObjectLike(new Dictionary<string, object>
+            {
+                ["additionalProperties"] = false,
+                ["properties"] = Match.ObjectLike(new Dictionary<string, object>
+                {
+                    ["q"] = new Dictionary<string, object> { ["type"] = "string", ["minLength"] = 2, ["maxLength"] = 80 },
+                    ["estado"] = new Dictionary<string, object> { ["type"] = "string", ["enum"] = new[] { "todas", "completas", "por_completar" } },
+                    ["desde"] = new Dictionary<string, object> { ["type"] = "string", ["pattern"] = "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+                    ["hasta"] = new Dictionary<string, object> { ["type"] = "string", ["pattern"] = "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+                    ["archivadas"] = new Dictionary<string, object> { ["type"] = "boolean" },
+                    ["limite"] = new Dictionary<string, object> { ["type"] = "integer", ["minimum"] = 1, ["maximum"] = 50 },
+                    ["cursor"] = new Dictionary<string, object> { ["type"] = "string", ["maxLength"] = 160, ["pattern"] = "^[A-Za-z0-9_-]+$" }
+                })
+            })
+        });
     }
 
     [Fact]

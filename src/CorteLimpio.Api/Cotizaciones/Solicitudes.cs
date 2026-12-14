@@ -1,6 +1,8 @@
 using System.Text.Json.Serialization;
 using CorteLimpio.Application.Cotizaciones.ActualizarPartidas;
+using CorteLimpio.Application.Cotizaciones.BuscarCotizaciones;
 using CorteLimpio.Application.Cotizaciones.Comun;
+using CorteLimpio.Domain.Cotizaciones;
 
 namespace CorteLimpio.Api.Cotizaciones;
 
@@ -56,5 +58,55 @@ public sealed record ListaCotizacionesRespuesta(
         return new(
             [.. dto.Cotizaciones.Select(ResumenCotizacionRespuesta.Desde)],
             dto.SiguienteCursor);
+    }
+}
+
+public sealed record BuscarCotizacionesSolicitud(
+    string? Q,
+    string? Estado,
+    string? Desde,
+    string? Hasta,
+    bool? Archivadas,
+    [property: JsonNumberHandling(JsonNumberHandling.Strict)] int? Limite,
+    string? Cursor);
+
+public sealed record ResultadoBusquedaRespuesta(
+    IReadOnlyList<ResumenCotizacionRespuesta> Cotizaciones,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    string? SiguienteCursor,
+    bool RevisionCompleta)
+{
+    public static ResultadoBusquedaRespuesta Desde(ResultadoBusquedaDto dto)
+    {
+        ArgumentNullException.ThrowIfNull(dto);
+        return new(
+            [.. dto.Cotizaciones.Select(ResumenCotizacionRespuesta.Desde)],
+            dto.SiguienteCursor,
+            dto.RevisionCompleta);
+    }
+}
+
+public sealed record ResumenMensualRespuesta(string Periodo, int Cotizaciones, decimal TotalCotizado, string Moneda);
+
+public sealed record ResumenCotizacionesRespuesta(
+    int Activas,
+    int Archivadas,
+    int PorCompletar,
+    ResumenMensualRespuesta Mes,
+    bool Completo)
+{
+    public static ResumenCotizacionesRespuesta Desde(ResumenCotizaciones resumen)
+    {
+        ArgumentNullException.ThrowIfNull(resumen);
+        return new(
+            resumen.Activas,
+            resumen.Archivadas,
+            resumen.PorCompletar,
+            new ResumenMensualRespuesta(
+                resumen.Mes.Periodo,
+                resumen.Mes.Cotizaciones,
+                resumen.Mes.TotalCotizado,
+                resumen.Mes.Moneda),
+            resumen.Completo);
     }
 }
