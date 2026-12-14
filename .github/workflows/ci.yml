@@ -93,7 +93,8 @@ jobs:
 
   mutacion:
     name: Mutación (Stryker)
-    if: github.ref == 'refs/heads/main' || github.base_ref == 'main'
+    # Solo en PR hacia main: la protección de main exige ramas al día, así que el PR ya probó lo que se integra.
+    if: github.base_ref == 'main'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     services:
