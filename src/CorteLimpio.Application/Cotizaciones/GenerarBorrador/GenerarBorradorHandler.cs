@@ -122,7 +122,8 @@ public sealed class GenerarBorradorHandler(
         IReadOnlyList<Partida> partidas = [.. interpretacion.Valor
             .Select(especificacion => CalculadoraCotizacion.CalcularPartida(generadorId.Nuevo(), especificacion, catalogo))];
         var respuesta = string.Create(CultureInfo.InvariantCulture, $"Generé el borrador con {partidas.Count} partidas.");
-        return (partidas, respuesta, (int?)null, (int?)null);
+        (IReadOnlyList<Partida>, string, int?, int?) resultado = (partidas, respuesta, null, null);
+        return resultado;
     }
 
     private async Task<Result<(IReadOnlyList<Partida>, string, int?, int?)>> DesdeImagenes(

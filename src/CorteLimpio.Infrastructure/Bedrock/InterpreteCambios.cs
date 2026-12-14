@@ -92,9 +92,9 @@ internal static class InterpreteCambios
         }
 
         var actualizacion = new ActualizacionPartida(id);
-        if (campos.ContainsKey("tipoPieza"))
+        if (campos.TryGetPropertyValue("tipoPieza", out var tipoPieza))
         {
-            if (!TiposPieza.TryParse(InterpreteRespuesta.Cadena(campos["tipoPieza"]), out var tipo))
+            if (!TiposPieza.TryParse(InterpreteRespuesta.Cadena(tipoPieza), out var tipo))
             {
                 return null;
             }
@@ -102,9 +102,9 @@ internal static class InterpreteCambios
             actualizacion = actualizacion with { TipoPieza = Opcional.Con(tipo) };
         }
 
-        if (campos.ContainsKey("cantidad"))
+        if (campos.TryGetPropertyValue("cantidad", out var nodoCantidad))
         {
-            if (InterpreteRespuesta.Entero(campos["cantidad"]) is not { } cantidad || cantidad is < 1 or > 1000)
+            if (InterpreteRespuesta.Entero(nodoCantidad) is not { } cantidad || cantidad is < 1 or > 1000)
             {
                 return null;
             }
@@ -125,19 +125,19 @@ internal static class InterpreteCambios
             Acabado = Texto(campos, "acabado", InterpreteRespuesta.Clave),
             Vidrio = Texto(campos, "vidrio", InterpreteRespuesta.Clave),
             Notas = Texto(campos, "notas", Notas),
-            Preguntas = campos.ContainsKey("preguntas") ? Opcional.Con(Preguntas(campos["preguntas"])) : default
+            Preguntas = campos.TryGetPropertyValue("preguntas", out var preguntas) ? Opcional.Con(Preguntas(preguntas)) : default
         };
     }
 
     private static bool Medida(JsonObject campos, string nombre, out Opcional<Medida?> medida)
     {
         medida = default;
-        if (!campos.ContainsKey(nombre))
+        if (!campos.TryGetPropertyValue(nombre, out var nodo))
         {
             return true;
         }
 
-        if (!InterpreteRespuesta.LeerMedida(campos[nombre], out var valor))
+        if (!InterpreteRespuesta.LeerMedida(nodo, out var valor))
         {
             return false;
         }
@@ -147,7 +147,7 @@ internal static class InterpreteCambios
     }
 
     private static Opcional<string?> Texto(JsonObject campos, string nombre, Func<JsonNode?, string?> leer) =>
-        campos.ContainsKey(nombre) ? Opcional.Con(leer(campos[nombre])) : default;
+        campos.TryGetPropertyValue(nombre, out var nodo) ? Opcional.Con(leer(nodo)) : default;
 
     private static string? Notas(JsonNode? nodo) =>
         InterpreteRespuesta.Cadena(nodo) is { } notas ? InterpreteRespuesta.Recortar(notas, InterpreteRespuesta.LongitudMaximaNotas) : null;

@@ -5,7 +5,7 @@ namespace CorteLimpio.Domain.Tests.Conversacion;
 
 public sealed class InspectorImagenTests
 {
-    private static byte[] Leer(string nombre) => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Recursos", "Imagenes", nombre));
+    private static byte[] Leer(string nombre) => File.ReadAllBytes(Path.Join(AppContext.BaseDirectory, "Recursos", "Imagenes", nombre));
 
     [Theory]
     [InlineData("croquis.jpg", FormatoImagen.Jpeg, 150, 120)]
