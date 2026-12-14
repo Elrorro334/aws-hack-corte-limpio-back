@@ -26,9 +26,9 @@
 
 - [ ] Todas las tareas de `tasks.md` están completas.
 - [ ] Todos los criterios de aceptación se verificaron.
-- [ ] Compila sin advertencias nuevas y las pruebas pasan.
-- [ ] Cobertura ≥ 90 % de líneas y ≥ 90 % de ramas.
-- [ ] Puntaje de mutación ≥ 90 %.
+- [x] Compila sin advertencias nuevas y las pruebas pasan (CI del PR #31: 1531 pruebas, con DynamoDB Local).
+- [x] Cobertura ≥ 90 % de líneas y ≥ 90 % de ramas (local sin DynamoDB Local: 96.9 % y 93.9 %; el CI exige el umbral).
+- [x] Puntaje de mutación ≥ 90 % (CI del PR #31: Domain 92.94 %, Application 90.77 %, Infrastructure 93.95 %, Api 94.54 %).
 - [x] Pruebas de integración y de smoke escritas y en verde.
 - [x] `requirements.md`, `memory.md` y ADR-0014 actualizados.
 
