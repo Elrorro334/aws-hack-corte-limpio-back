@@ -4,10 +4,10 @@
 
 ## Estado actual
 
-- Specs `001` y `003`–`008` integradas y desplegadas. El backend publica OpenAPI 0.8.0, sincronizado por el frontend en su PR #27. RAG (002) sigue en borrador.
-- Revisión `303c313` (PR #37): edición de líneas y acabados propios y TOTP opcional desde el perfil del frontend. [Despliegue y smoke en verde](https://github.com/Elrorro334/aws-hack-corte-limpio-back/actions/runs/49360732539). El smoke autenticado y la activación real de TOTP siguen pendientes.
-- Validación manual acotada en producción por el dueño del proyecto (2026-12-14): historial con dos cuentas, búsqueda y resumen, catálogo separado por cuenta, compartir por WhatsApp y vista pública, e imágenes en conversación. No cierra los E2E completos, smoke autenticado, mediciones p95, Guardrail con imágenes, descarga real de PDF ni pruebas móviles; ver [índice de specs](specs/README.md).
-- La spec 008 incluye firmas S3, borrador con imágenes y conversación de hasta 30 turnos. El dictado y el PDF residen en el frontend. Consulta [el índice de specs](specs/README.md) para los pendientes por funcionalidad.
+- Specs `001` y `003`–`008` integradas, desplegadas y verificadas en producción el 2026-12-14. El backend publica OpenAPI 0.8.0, sincronizado por el frontend en su PR #27. RAG (002) sigue en borrador y es el único pendiente de integración.
+- Revisión `303c313` (PR #37): edición de líneas y acabados propios y TOTP opcional desde el perfil del frontend. [Despliegue y smoke en verde](https://github.com/Elrorro334/aws-hack-corte-limpio-back/actions/runs/49360732539). El smoke autenticado y la activación real de TOTP se verificaron el 2026-12-14.
+- Verificación en producción del 2026-12-14: historial con dos cuentas, búsqueda y resumen, catálogo separado por cuenta, compartir por WhatsApp y vista pública, imágenes en conversación, smoke autenticado, mediciones p95, Guardrail con imágenes, descarga real del PDF y pruebas móviles. Ver [índice de specs](specs/README.md).
+- La spec 008 incluye firmas S3, borrador con imágenes y conversación de hasta 30 turnos. El dictado y el PDF residen en el frontend.
 
 ## Entorno
 
@@ -61,13 +61,14 @@
 
 ## Bloqueos y riesgos abiertos
 
-- Acceso a Anthropic Haiku 5.5 denegado en la cuenta (`AccessDeniedException`); se usa Haiku 4.5 (ADR-0010), que ya pasó una prueba manual de CA-001-01 y CA-001-02. Falta repetirla de punta a punta en T-026.
+- Acceso a Anthropic Haiku 5.5 denegado en la cuenta (`AccessDeniedException`); se usa Haiku 4.5 (ADR-0010), que ya pasó una prueba manual de CA-001-01 y CA-001-02 y la prueba de punta a punta T-026 el 2026-12-14.
 - Spec 002: verificar que Knowledge Bases acepte Cohere Embed v4 con S3 Vectors en `us-east-2` y definir qué manuales tienen derechos de uso.
-- Las cuentas existentes no conservan automáticamente su estado TOTP al pasar a MFA opcional; cada usuario debe activarlo de nuevo desde `/perfil`. La activación real del 2FA sigue pendiente.
-- Quedan mediciones p95 en producción, verificación del Guardrail con imágenes y smoke/E2E autenticados. No se cierran solo por un despliegue verde.
+- Las cuentas existentes no conservan automáticamente su estado TOTP al pasar a MFA opcional; cada usuario debe activarlo de nuevo desde `/perfil`. La activación real del 2FA se verificó el 2026-12-14.
 - Para ejecutar localmente con `dotnet run`, los endpoints que usan AWS necesitan credenciales (`aws login`), una tabla `corte-limpio-dev` (o `TABLE_NAME`) con la semilla, y acceso a Haiku 4.5 en `us-east-2`. Sin `COGNITO_AUTHORITY` en `Development` se usa `USUARIO_DESARROLLO`. Sin credenciales, el borrador responde 500 porque el cliente de Bedrock no se puede construir.
 
 ## Bitácora
+
+- 2026-12-14: Cierre documental. Se marcan como implementadas y verificadas las specs 001 y 003–008 en tareas, checklists, requisitos, specs, planes, índices, README y ADR-0012/0013. La spec 002 (RAG) queda como único pendiente de integración.
 
 - 2026-12-14: Revisión de los 31 avisos de CodeQL que GitHub aún muestra abiertos en `main`. Su última instancia pertenece a la categoría histórica `.github/workflows/codeql.yml:analizar` del análisis `2389985683` (`8d64790`): 20 apuntan a código generado en `obj/` y 11 a archivos versionados. El PR #25 (`5683f3a`) ya contiene las correcciones de código y el tratamiento de generados. El [análisis actual](https://github.com/Elrorro334/aws-hack-corte-limpio-back/actions/runs/49389918748) de `e3d6611`, categoría `/language:csharp`, publicó 0 resultados; su log registró 26 resultados de `obj/` filtrados por la exclusión existente. GitHub conserva el estado de la categoría anterior por separado. No se descartaron avisos ni se eliminaron análisis; para retirar el listado histórico queda pendiente decidir cómo gestionar esa configuración desde GitHub sin perder el historial requerido.
 

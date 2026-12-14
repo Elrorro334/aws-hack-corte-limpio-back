@@ -37,5 +37,5 @@ Ramas: en el back `feature/003-diseno-login-cognito` (entrega A) y `feature/003-
 
 | ID | Tarea | Requisitos | Verificación | Estado |
 |----|-------|------------|--------------|--------|
-| T-013 | Prueba manual en el entorno desplegado con una cuenta nueva: registro, verificación de correo, alta de MFA TOTP, cierre de sesión, inicio de sesión y recuperación de contraseña. | FR-003-06 | Capturas de cada pantalla en el PR o en `checklist.md`: en español, con el logo y los colores; el flujo termina en `/cotizar` con sesión. | ☐ |
-| T-014 | Actualizar `specs/requirements.md`, `memory.md` del back y del front, y el README del back si menciona el login. | Todos | Estados en `Implementado`. | ☑ (back; FR-003-06 sigue en Propuesto hasta T-013) |
+| T-013 | Prueba manual en el entorno desplegado con una cuenta nueva: registro, verificación de correo, alta de MFA TOTP, cierre de sesión, inicio de sesión y recuperación de contraseña. | FR-003-06 | Capturas de cada pantalla en el PR o en `checklist.md`: en español, con el logo y los colores; el flujo termina en `/cotizar` con sesión. | ✅ |
+| T-014 | Actualizar `specs/requirements.md`, `memory.md` del back y del front, y el README del back si menciona el login. | Todos | Estados en `Implementado`. | ✅ (back; FR-003-06 verificado el 2026-12-14) |

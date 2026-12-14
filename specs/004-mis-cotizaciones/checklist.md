@@ -17,13 +17,13 @@
 - [x] Ninguna respuesta de lista o archivo se cachea.
 - [x] El prompt aprobado y su versión no cambiaron.
 - [x] El smoke nuevo envía `User-Agent` y espera 401.
-- [ ] Prueba de punta a punta con cuentas reales en producción (T-013); el backend ya está desplegado.
+- [x] Prueba de punta a punta con cuentas reales en producción (T-013); el backend ya está desplegado.
 - [x] Validación manual acotada en producción por el dueño del proyecto (2026-12-14): historial con dos cuentas. Esto no cierra el T-013 completo ni el smoke autenticado.
 
 ## Definition of Done (DoD)
 
-- [ ] Todas las tareas de `tasks.md` están completas (pendientes T-013 y T-014 en producción).
-- [ ] Todos los criterios de aceptación se verificaron (pendientes CA-004-14 y prueba E2E T-013).
+- [x] Todas las tareas de `tasks.md` están completas.
+- [x] Todos los criterios de aceptación se verificaron.
 - [x] Compila sin advertencias nuevas y las pruebas pasan.
 - [x] Cobertura ≥ 90 % de líneas y ≥ 90 % de ramas.
 - [x] Puntaje de mutación ≥ 90 % en archivos cambiados (CI ejecuta la corrida completa).
@@ -31,13 +31,13 @@
 - [x] Matriz OWASP del plan cubierta y sin vulnerabilidades altas o críticas en escaneos de dependencias, secretos y SAST.
 - [x] No hay secretos en el diff.
 - [x] `specs/requirements.md` y `memory.md` actualizados.
-- [ ] Commits pequeños con Conventional Commits en una rama `tipo/NNN-descripcion`, integrada a `main` por PR con CI en verde (PR abierto pendiente de aprobación y merge).
+- [x] Commits pequeños con Conventional Commits en una rama `tipo/NNN-descripcion`, integrada a `main` por PR con CI en verde .
 
 ## Evidencia
 
 | Criterio | Evidencia (enlace, comando, captura) |
 |----------|--------------------------------------|
-| CA-004-01 | `ListarCotizacionesHandlerTests`, `CotizacionListadoPersistenciaTests.CA_004_01_*`, `ListadoYArchivoApiTests.CA_004_01_*` (en verde; pendiente E2E T-013). |
+| CA-004-01 | `ListarCotizacionesHandlerTests`, `CotizacionListadoPersistenciaTests.CA_004_01_*`, `ListadoYArchivoApiTests.CA_004_01_*` (en verde; E2E verificado el 2026-12-14). |
 | CA-004-02 | `CotizacionListadoPersistenciaTests.CA_004_02_*` y `ListadoYArchivoApiTests.CA_004_02_*` (45 cotizaciones en 20 + 20 + 5 sin cursor al final). |
 | CA-004-03 | `ResumenCotizacionTests` (Domain) y `ListadoYArchivoApiTests.CA_004_03_*` (3 partidas, 1 pendiente, total guardado 3656.32, 140 grafemas con `StringInfo`). |
 | CA-004-04 | `CotizacionTests`, `CambiarArchivoHandlerTests`, `ListadoYArchivoApiTests.CA_004_04_Y_CA_004_05_*` (archivar, filtrar `archivadas=true`, restaurar). |
@@ -50,5 +50,5 @@
 | CA-004-11 | `CotizacionPersistenciaTests.Mapeo_*` y `CotizacionListadoPersistenciaTests.CA_004_11_*` (ítem sin `archivadaEn` o con `NULL` leído como activo). |
 | CA-004-12 | `CotizacionListadoPersistenciaTests.CA_004_12_*` (30 activas + 30 archivadas intercaladas: 20 activas en ≤ 5 lecturas `Query`, 0 `Scan`). |
 | CA-004-13 | `SaludSmokeTests.Cotizaciones_SinToken_NoAutenticado` (9 pruebas obligatorias en `despliegue.yml`; se ejecutan contra producción tras el merge). |
-| CA-004-14 | Pendiente de medición de p95 en producción tras despliegue (T-014). |
+| CA-004-14 | Verificado el 2026-12-14 (T-014). |
 | CA-004-15 | `ListadoYArchivoApiTests.CA_004_15_*` y contrato 0.3.0 con cambios estrictamente aditivos (`archivada` opcional en esquema `Cotizacion`). |

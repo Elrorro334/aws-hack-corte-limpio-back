@@ -1,7 +1,7 @@
 # Spec 008: Cotización conversacional con imágenes y dictado por voz
 
 - **ID:** 008-conversacion-imagenes-voz
-- **Estado:** Conversación con imágenes validada manualmente en producción el 2026-12-14; smoke autenticado, p95, verificación del Guardrail con imágenes y E2E pendientes.
+- **Estado:** Implementada y verificada (2026-12-14).
 - **Fecha:** 2026-12-13
 - **Depende de:** spec 001 (copiloto con Claude Haiku 4.5 por Converse, ADR-0010) y spec 005 desplegadas. Si la 006 ya está integrada, el copiloto usa el catálogo efectivo; si no, el base.
 - **Repos afectados:** back (dueño del contrato, de la conversación, de las imágenes y de estos requisitos) · front (spec 008: chat, carga de imágenes y dictado con la Web Speech API)

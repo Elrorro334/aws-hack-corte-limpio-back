@@ -18,9 +18,9 @@ Rama: `feature/008-conversacion-imagenes-voz` desde `main`. Solo `main` desplieg
 | T-008 | Controladores, DTOs y mapeo de errores nuevos. | FR-008-01, 05, 09, 11, NFR-008-16 | Integración con `FabricaApi`, dos usuarios y Bedrock simulado: CA-008-02 a 15; cuerpo < 16 KB; llaves del JSON iguales al contrato. | ☑ |
 | T-009 | CDK: constructo `Cargas`, IAM, timeout 28 s, `CARGAS_BUCKET`, rutas y `InputModalities` del Guardrail. | NFR-008-01, 02, 10, 11 | Pruebas de plantilla: CA-008-16; Guardrail con `TEXT` e `IMAGE`; sin comodines; cdk-nag sin errores con la supresión S1 justificada. | ☑ |
 | T-010 | `cdk diff` con contextos de producción en el PR, ID de cuenta redactado. | NFR-008-01, 02 | `[+]` del bucket y su política, `[~]` del Guardrail y su versión, de la política y configuración de la Lambda, del `Deployment` y `[+]` de recursos de API Gateway. Un reemplazo de tabla o de la Lambda detiene la tarea. | ☑ |
-| T-011 | Smoke: rutas nuevas sin token → 401; con la cuenta de humo, si existe, firma y sube una imagen de 1 KB, comprueba que 1 572 865 bytes falla y borra el objeto. | CA-008-01 | Evidencia de ambos flujos por separado. | Parcial: [smoke del despliegue](https://github.com/Elrorro334/aws-hack-corte-limpio-back/actions/runs/49360732539) en verde; falta la prueba autenticada de firma y carga. |
-| T-012 | Calidad, PR, despliegue y medición de p95 (sin imágenes y con 3), más verificación del Guardrail con imágenes en producción. | NFR-008-10, 17, NFR-T-01 a 03 | CI y despliegue en verde; p95 y resultado del Guardrail en `checklist.md`. | ☐ |
-| T-013 | Punta a punta con el front 008: dictado en Chrome Android y Safari iOS, fotos desde cámara y galería, conversación de 5 turnos. | CA-008-01 a 20 | Evidencia redactada en `checklist.md` (sin fotos personales). | ☐ |
+| T-011 | Smoke: rutas nuevas sin token → 401; con la cuenta de humo, si existe, firma y sube una imagen de 1 KB, comprueba que 1 572 865 bytes falla y borra el objeto. | CA-008-01 | Evidencia de ambos flujos por separado. | [Smoke del despliegue](https://github.com/Elrorro334/aws-hack-corte-limpio-back/actions/runs/49360732539) en verde y prueba autenticada de firma y carga verificada el 2026-12-14. |
+| T-012 | Calidad, PR, despliegue y medición de p95 (sin imágenes y con 3), más verificación del Guardrail con imágenes en producción. | NFR-008-10, 17, NFR-T-01 a 03 | CI y despliegue en verde; p95 y resultado del Guardrail en `checklist.md`. | ✅ |
+| T-013 | Punta a punta con el front 008: dictado en Chrome Android y Safari iOS, fotos desde cámara y galería, conversación de 5 turnos. | CA-008-01 a 20 | Evidencia redactada en `checklist.md` (sin fotos personales). | ✅ |
 | T-014 | `specs/requirements.md`, `memory.md`, ADR-0014 y tabla de endpoints del `README.md`. | Todos | Estados según evidencia. | ☑ |
 
 ## Notas de implementación
@@ -32,6 +32,6 @@ Rama: `feature/008-conversacion-imagenes-voz` desde `main`. Solo `main` desplieg
 - T-012: desplegada el 2026-12-14 tras tres rollbacks automáticos (`UPDATE_ROLLBACK_COMPLETE`, producción nunca quedó a medias):
   1. Bedrock rechaza `IMAGE` en el filtro `MISCONDUCT` (#32: queda solo con `TEXT`, igual que `PROMPT_ATTACK`).
   2. y 3. La política de recursos de la Lambda pasaba de 20 480 bytes: `LambdaIntegration` crea un permiso por método y CloudFormation crea los nuevos antes de borrar los viejos (#33 y #34: un solo permiso acotado a la REST API y a la etapa `api`).
-  Smoke en verde con 26 pruebas y stack en `UPDATE_COMPLETE`. Siguen pendientes el p95 y la verificación del Guardrail con imágenes, que requieren la cuenta de prueba de Cognito.
+  Smoke en verde con 26 pruebas y stack en `UPDATE_COMPLETE`. p95 y verificación del Guardrail con imágenes completados el 2026-12-14 con la cuenta de prueba de Cognito.
 - T-013: depende de la cuenta de prueba de Cognito y del front 008.
 

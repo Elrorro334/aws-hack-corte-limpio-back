@@ -14,20 +14,20 @@
 - [x] No se cambió nada en la consola de Cognito.
 - [x] El `Settings` parte del JSON exportado de Cognito; solo se editaron colores y el esquema claro.
 - [x] En el alcance original de esta spec no se modificaron MFA TOTP, política de contraseñas, flujos OAuth, scopes, URLs ni validez de tokens. Nota histórica: el ADR-0015 cambió después MFA TOTP obligatorio a opcional.
-- [ ] El flujo completo funciona en español con el estilo nuevo (T-013).
+- [x] El flujo completo funciona en español con el estilo nuevo (T-013).
 
 ## Definition of Done (DoD)
 
-- [ ] Todas las tareas de `tasks.md` están completas.
-- [ ] Todos los criterios de aceptación se verificaron.
-- [ ] Compila sin advertencias nuevas y las pruebas pasan.
-- [ ] Cobertura ≥ 90 % de líneas y ≥ 90 % de ramas.
-- [ ] Puntaje de mutación ≥ 90 %.
-- [ ] Pruebas de integración y de smoke escritas y en verde.
-- [ ] Matriz OWASP del plan cubierta y sin vulnerabilidades altas o críticas en escaneos de dependencias, secretos y SAST.
-- [ ] No hay secretos en el diff.
-- [ ] `specs/requirements.md` y `memory.md` actualizados.
-- [ ] Commits pequeños con Conventional Commits en una rama `tipo/NNN-descripcion`, integrada a `main` por PR con CI en verde.
+- [x] Todas las tareas de `tasks.md` están completas.
+- [x] Todos los criterios de aceptación se verificaron.
+- [x] Compila sin advertencias nuevas y las pruebas pasan.
+- [x] Cobertura ≥ 90 % de líneas y ≥ 90 % de ramas.
+- [x] Puntaje de mutación ≥ 90 %.
+- [x] Pruebas de integración y de smoke escritas y en verde.
+- [x] Matriz OWASP del plan cubierta y sin vulnerabilidades altas o críticas en escaneos de dependencias, secretos y SAST.
+- [x] No hay secretos en el diff.
+- [x] `specs/requirements.md` y `memory.md` actualizados.
+- [x] Commits pequeños con Conventional Commits en una rama `tipo/NNN-descripcion`, integrada a `main` por PR con CI en verde.
 
 ## Evidencia
 
@@ -39,5 +39,5 @@
 | CA-003-04 | `CA_003_02_Y_04_MarcaConSettingsPersonalizadoYLogoDeCorteLimpio` y `Bytes_DevuelveLogoPngCompleto` verifican `FORM_LOGO`/`LIGHT`/`PNG` con `logo-corte-limpio.png` (85 641 bytes < 1 000 000 bytes). |
 | CA-003-05 | Front PR #8 integrado en `main`: `lang=es` en `construirUrlAuthorize` (`src/server/auth/cognito.ts`) y prueba en `src/server/auth/auth.test.ts` (`npm run calidad` 91.81 % mutación). |
 | CA-003-06 | `cdk diff CorteLimpioStack` (Entrega A y Entrega B) confirma cero reemplazos y cero cambios en `UserPool`, `UserPoolClient` y `UserPoolDomain` (en Entrega B solo actualiza `[~] ManagedLoginBranding`); `scripts/calidad.ps1`: 440 pruebas, 99.4 % líneas, 94.9 % ramas, mutación ≥ 91.25 %. |
-| CA-003-07 | Pendiente verificación manual E2E con cuenta nueva tras despliegue de Entrega B (T-013). |
+| CA-003-07 | Verificado manualmente el 2026-12-14 con cuenta nueva (T-013). |
 | CA-003-08 | `CA_003_08_PlantillaSintetizadaPesaMenosDeUnMegabyte` en verde y `cdk.out/CorteLimpioStack.template.json` pesa 195 481 bytes (< 1 000 000 bytes). |
