@@ -16,7 +16,7 @@ API y la infraestructura en AWS: recibe descripciones en lenguaje natural, las i
 | [004](specs/004-mis-cotizaciones/spec.md) | Mis cotizaciones: listado paginado, detalle y archivo reversible | Desplegada |
 | [005](specs/005-busqueda-filtros-resumen/spec.md) | Búsqueda, filtros y resumen del mes | Desplegada |
 | [006](specs/006-catalogo-personal/spec.md) | Catálogo personal: ajustar precios, desactivar materiales, vidrios y líneas propias, ajuste masivo por porcentaje | Desplegada |
-| [007](specs/007-compartir-cotizacion/spec.md) | Compartir por WhatsApp: perfil del taller, enlace público con instantánea, bloqueo por pendientes y datos para el PDF membretado | Implementada, en integración |
+| [007](specs/007-compartir-cotizacion/spec.md) | Compartir por WhatsApp: perfil del taller, enlace público con instantánea, bloqueo por pendientes y datos para el PDF membretado | Desplegada |
 | [008](specs/008-conversacion-imagenes-voz/spec.md) | Conversación de varios turnos, hasta 3 imágenes por mensaje y dictado por voz | Implementada, en integración |
 
 El estado de cada requisito está en [specs/requirements.md](specs/requirements.md).
