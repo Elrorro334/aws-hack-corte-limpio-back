@@ -103,7 +103,7 @@ Los cambios son aditivos. El borrador acepta además `imagenes` y una `descripci
 | `POST` | `/v1/cargas/imagenes` | 008 | Cognito Bearer (`access`) | POST prefirmado a S3 para subir hasta 3 imágenes sin pasar por API Gateway. |
 | `GET`, `POST` | `/v1/cotizaciones/{id}/mensajes` | 008 | Cognito Bearer (`access`) + `Idempotency-Key` en `POST` | Conversación de hasta 30 turnos con texto e imágenes; el modelo propone cambios y el sistema recalcula. |
 
-El diagrama usa los [iconos oficiales de arquitectura de AWS](https://aws.amazon.com/architecture/icons/) (paquete del 31 de julio de 2025); Amazon S3 y Amazon SNS aparecen como recuadros con el color de su categoría.
+El diagrama usa los [iconos oficiales de arquitectura de AWS](https://aws.amazon.com/architecture/icons/) (paquete del 31 de julio de 2025; los de Amazon S3 y Amazon SNS, del paquete del 31 de julio de 2026).
 
 ## Seguridad
 
