@@ -107,3 +107,4 @@
 - 2026-12-12: modelo `us.anthropic.claude-haiku-5-5` fijado (ADR-0007); spec 002 de RAG en borrador (ADR-0008).
 - 2026-12-12: Haiku sin acceso en la cuenta; cambio a `us.amazon.nova-2-lite-v1:0` (ADR-0009).
 - 2026-12-12: ADR-0003 (seguridad), ADR-0004 (pruebas) y ADR-0005 (caché); principios P12 a P14; proyectos de pruebas de infraestructura, integración, CDK y smoke.
+- 2026-12-14: README y diagrama de infraestructura alineados con lo desplegado (MFA opcional, límite de Lambda, S3 de cargas, alarmas con SNS y límite de la ruta pública).

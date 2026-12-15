@@ -12,7 +12,7 @@ API y la infraestructura en AWS: recibe descripciones en lenguaje natural, las i
 |------|---------------|--------|
 | [001](specs/001-cotizacion-copiloto/spec.md) | Copiloto: descripción en lenguaje natural → borrador con partidas, preguntas y totales calculados por el sistema | Verificada |
 | [002](specs/002-rag-manuales-tecnicos/spec.md) | Advertencias técnicas con RAG sobre manuales (Knowledge Bases + S3 Vectors) | Especificada |
-| [003](specs/003-diseno-login-cognito/spec.md) | Inicio de sesión con managed login de Cognito, PKCE y MFA | Verificada |
+| [003](specs/003-diseno-login-cognito/spec.md) | Inicio de sesión con managed login de Cognito, PKCE y MFA TOTP opcional | Verificada |
 | [004](specs/004-mis-cotizaciones/spec.md) | Mis cotizaciones: listado paginado, detalle y archivo reversible | Verificada |
 | [005](specs/005-busqueda-filtros-resumen/spec.md) | Búsqueda, filtros y resumen del mes | Verificada |
 | [006](specs/006-catalogo-personal/spec.md) | Catálogo personal: ajustar precios, desactivar materiales, vidrios y líneas propias, ajuste masivo por porcentaje | Verificada |
@@ -46,16 +46,17 @@ Todo se define con AWS CDK en C# (`infra/CorteLimpio.Infra`) y vive en `us-east-
 
 | Servicio | Recurso | Para qué |
 |----------|---------|----------|
-| AWS WAF | Web ACL `corte-limpio` asociada al stage | Reputación de IP, IP anónimas, reglas comunes y entradas maliciosas (grupos administrados de AWS); 1 000 solicitudes por IP cada 5 minutos; cuerpo de hasta 16 KB. |
+| AWS WAF | Web ACL `corte-limpio` asociada al stage | Reputación de IP, IP anónimas, reglas comunes y entradas maliciosas (grupos administrados de AWS); 1 000 solicitudes por IP cada 5 minutos y 300 en la ruta pública; cuerpo de hasta 16 KB. |
 | Amazon API Gateway | REST API regional, stage `api` | Rutas `/v1/...`, authorizer de Cognito, validación del cuerpo, throttling de 20 solicitudes por segundo con ráfaga de 40 y respuestas de error con el formato del contrato. |
-| AWS Lambda | Función .NET 10 en ARM64 | Ejecuta la API de ASP.NET Core (1 024 MB y límite de 28 s). |
+| AWS Lambda | Función .NET 10 en ARM64 | Ejecuta la API de ASP.NET Core (1 024 MB y límite de 28 s; API Gateway corta a los 29 s). |
 | Amazon Cognito | User Pool, cliente web y dominio | Managed login con PKCE y MFA TOTP opcional. El cliente web dispone del scope `aws.cognito.signin.user.admin`. |
 | Amazon S3 | Bucket privado de cargas | POST prefirmados de 15 min, cifrado SSE-KMS y expiración de objetos a un día. |
 | Amazon Bedrock | Claude Haiku 4.5 por Converse y un guardrail | Interpreta las descripciones; el guardrail filtra ataques de prompt y contenido dañino. La IA nunca calcula precios. |
 | Amazon DynamoDB | Tabla principal y tabla de caché con TTL | Cotizaciones, catálogo base y capa personal de cada usuario (`USR#<hash>` / `MAT#...`), idempotencia y caché de respuestas del modelo; on-demand. |
 | AWS Systems Manager | Parameter Store bajo `/corte-limpio` | Configuración de la Lambda: modelo, tablas, CORS. |
-| AWS KMS | Llave administrada por el cliente | Cifra las tablas, la caché y los logs. |
+| AWS KMS | Llave administrada por el cliente | Cifra las tablas, la caché, los logs, las cargas y las alertas. |
 | Amazon CloudWatch Logs | Logs de acceso del API y de Lambda | Retención de una semana, cifrados con KMS. |
+| Amazon CloudWatch Alarms y Amazon SNS | Cinco alarmas y un tema de alertas cifrado | Errores 5xx, picos de 4xx, errores de la Lambda, bloqueos del WAF y fallas de Bedrock; la suscripción por correo es opcional. |
 | AWS IAM | Roles de Lambda y de logs de API Gateway | Mínimo privilegio, sin comodines de acción. La Lambda solo escribe en la tabla principal dentro de particiones de usuario (`dynamodb:LeadingKeys` `USR#*`), así que no puede modificar el catálogo base. |
 
 **Stack `CorteLimpioDespliegue`**
@@ -102,7 +103,7 @@ Los cambios son aditivos. El borrador acepta además `imagenes` y una `descripci
 | `POST` | `/v1/cargas/imagenes` | 008 | Cognito Bearer (`access`) | POST prefirmado a S3 para subir hasta 3 imágenes sin pasar por API Gateway. |
 | `GET`, `POST` | `/v1/cotizaciones/{id}/mensajes` | 008 | Cognito Bearer (`access`) + `Idempotency-Key` en `POST` | Conversación de hasta 30 turnos con texto e imágenes; el modelo propone cambios y el sistema recalcula. |
 
-El diagrama usa los [iconos oficiales de arquitectura de AWS](https://aws.amazon.com/architecture/icons/) (paquete del 31 de julio de 2025).
+El diagrama usa los [iconos oficiales de arquitectura de AWS](https://aws.amazon.com/architecture/icons/) (paquete del 31 de julio de 2025); Amazon S3 y Amazon SNS aparecen como recuadros con el color de su categoría.
 
 ## Seguridad
 
@@ -118,7 +119,7 @@ El diagrama usa los [iconos oficiales de arquitectura de AWS](https://aws.amazon
 
 - .NET 10 y ASP.NET Core
 - AWS Lambda (`dotnet10`, ARM64) detrás de API Gateway REST API con AWS WAF
-- Amazon Cognito (MFA) para autenticación
+- Amazon Cognito (MFA TOTP opcional) para autenticación
 - Caché de dos niveles: memoria y DynamoDB con TTL
 - Amazon Bedrock (Converse API) con Claude Haiku 4.5 y guardrail
 - Amazon DynamoDB on-demand
